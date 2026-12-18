@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Dimensions,
   StyleSheet,
   View,
   type GestureResponderEvent,
@@ -86,7 +87,11 @@ export function RippleWater({
 }: RippleWaterProps) {
   const clock = useClock();
   const [a, b] = useMemo(() => colors.map(hexToRgb), [colors]);
-  const [box, setBox] = useState({ w: 0, h: 0 });
+  const [box, setBox] = useState(() => {
+    // Start from the window size so it draws on the first frame, then correct on layout.
+    const win = Dimensions.get("window");
+    return { w: win.width, h: win.height };
+  });
   const q = Math.min(Math.max(quality, 0.25), 1);
   const cw = box.w * q;
   const ch = box.h * q;
@@ -99,7 +104,7 @@ export function RippleWater({
 
   const spawn = (x: number, y: number) => {
     const list = ripples.value.slice();
-    list[next.current % SLOTS] = { x: x * q, y: y * q, t0: clock.value };
+    list[next.current % SLOTS] = { x: x * q, y: y * q, t0: Date.now() };
     next.current++;
     ripples.value = list;
   };
@@ -113,10 +118,13 @@ export function RippleWater({
   }, [idle, box.w, box.h]);
 
   const uniforms = useDerivedValue(() => {
-    const now = clock.value;
+    // Reading `clock` here also makes this re-run every frame. Ripples are
+    // timed with Date.now() because the JS thread can't read the clock reliably.
+    const frame = clock.value;
+    const now = Date.now();
     const out: Record<string, number | number[] | ReturnType<typeof vec>> = {
       resolution: vec(res.value.w, res.value.h),
-      time: now / 1000,
+      time: frame / 1000,
       colorA: a,
       colorB: b,
     };

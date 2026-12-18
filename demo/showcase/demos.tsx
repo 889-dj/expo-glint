@@ -30,6 +30,18 @@ import { ProgressRing } from "../components/glint/progress-ring";
 import { ConfettiBurst } from "../components/glint/confetti-burst";
 import { Shimmer } from "../components/glint/shimmer-skeleton";
 import { RippleWater } from "../components/glint/ripple-water";
+import { FlipCard } from "../components/glint/flip-card";
+import { MagneticButton } from "../components/glint/magnetic-button";
+import { PulseRings } from "../components/glint/pulse-rings";
+import { Sparkles } from "../components/glint/sparkles";
+import { Meteors } from "../components/glint/meteors";
+import { MeshGradient } from "../components/glint/mesh-gradient";
+import { RippleButton } from "../components/glint/ripple-button";
+import { LoadingDots } from "../components/glint/loading-dots";
+import { MorphBlob } from "../components/glint/morph-blob";
+import { HoldButton } from "../components/glint/hold-button";
+import { SlideConfirm } from "../components/glint/slide-confirm";
+import { Fireflies } from "../components/glint/fireflies";
 import { Backdrop, Hero, Stage } from "./ui";
 import { colors, type Category } from "./theme";
 
@@ -58,6 +70,38 @@ const big = { color: colors.text, fontWeight: "800" as const, letterSpacing: -1 
 
 function Label({ children }: { children: string }) {
   return <Text style={styles.label}>{children}</Text>;
+}
+
+function FlipDemo() {
+  const face = (bg: string, eyebrow: string, title: string, sub: string) => (
+    <View style={[styles.flipFace, { backgroundColor: bg }]}>
+      <Text style={styles.flipEyebrow}>{eyebrow}</Text>
+      <Text style={styles.flipTitle}>{title}</Text>
+      <Text style={styles.flipSub}>{sub}</Text>
+    </View>
+  );
+  return (
+    <Stage>
+      <FlipCard
+        front={face("#18181b", "Front", "Tap to flip", "A 3D turn with real perspective.")}
+        back={face("#27272a", "Back", "Other side", "Backface hidden, so it stays clean.")}
+      />
+    </Stage>
+  );
+}
+
+function MagneticDemo() {
+  const [n, setN] = useState(0);
+  return (
+    <Stage>
+      <MagneticButton onPress={() => setN((v) => v + 1)}>
+        <View style={styles.bigButton}>
+          <Text style={styles.bigButtonText}>Hold and drag</Text>
+        </View>
+      </MagneticButton>
+      <Label>{n === 0 ? "It leans toward your finger" : `Pressed ${n} time${n === 1 ? "" : "s"}`}</Label>
+    </Stage>
+  );
 }
 
 function CountUpDemo() {
@@ -620,7 +664,7 @@ export const DEMOS: Demo[] = [
   {
     id: "progress-ring",
     name: "Progress Ring",
-    category: "Cards",
+    category: "Loaders",
     accent: "#34d399",
     blurb: "A circular progress arc with a gradient. It glides to each new value; children sit in the middle.",
     props: ["value", "size", "strokeWidth", "colors", "trackColor"],
@@ -629,7 +673,7 @@ export const DEMOS: Demo[] = [
   {
     id: "shimmer-skeleton",
     name: "Shimmer",
-    category: "Cards",
+    category: "Loaders",
     accent: "#a78bfa",
     blurb: "Loading placeholders with a soft highlight sweeping across. Compose a few to sketch a screen.",
     props: ["width", "height", "borderRadius", "baseColor", "highlightColor"],
@@ -644,9 +688,186 @@ export const DEMOS: Demo[] = [
     props: ["trigger", "count", "colors", "origin", "spread", "gravity"],
     render: () => <ConfettiDemo />,
   },
+  {
+    id: "mesh-gradient",
+    name: "Mesh Gradient",
+    category: "Backgrounds",
+    accent: "#94a3b8",
+    blurb: "Four colors drift and melt into each other. Quiet enough to sit behind text.",
+    props: ["colors", "speed", "quality"],
+    render: () => (
+      <MeshGradient style={{ flex: 1 }}>
+        <Hero eyebrow="Mesh gradient" title={"Soft, slow,\nalive"} sub="Four colors, one shader." buttons={false} />
+      </MeshGradient>
+    ),
+  },
+  {
+    id: "meteors",
+    name: "Meteors",
+    category: "Backgrounds",
+    accent: "#e4e4e7",
+    blurb: "Thin streaks fall at an angle, each with a fading tail. Tails are batched, so it stays cheap.",
+    props: ["count", "color", "angle", "length", "speed"],
+    render: () => (
+      <Meteors style={{ flex: 1, backgroundColor: "#09090b" }}>
+        <Hero eyebrow="Meteors" title={"Look up"} sub="Streaks with fading tails." buttons={false} />
+      </Meteors>
+    ),
+  },
+  {
+    id: "sparkles",
+    name: "Sparkles",
+    category: "Text",
+    accent: "#fde68a",
+    blurb: "Four-point stars twinkle in and out around whatever you wrap, each on its own rhythm.",
+    props: ["count", "color", "size", "bleed", "speed"],
+    render: () => (
+      <Stage>
+        <Sparkles count={16} size={10} bleed={26}>
+          <Text style={{ ...big, fontSize: 54 }}>Sparkle</Text>
+        </Sparkles>
+      </Stage>
+    ),
+  },
+  {
+    id: "pulse-rings",
+    name: "Pulse Rings",
+    category: "Loaders",
+    accent: "#a1a1aa",
+    blurb: "Rings expand from a point and fade, like a radar ping or a live indicator.",
+    props: ["size", "rings", "color", "duration", "thickness", "core"],
+    render: () => (
+      <Stage>
+        <PulseRings size={260} rings={4} />
+        <Label>One shared clock drives every ring</Label>
+      </Stage>
+    ),
+  },
+  {
+    id: "flip-card",
+    name: "Flip Card",
+    category: "Cards",
+    accent: "#d4d4d8",
+    blurb: "Tap to turn a card over in 3D. Uncontrolled, or controlled with a flipped prop.",
+    props: ["front", "back", "width", "height", "flipped", "axis", "duration"],
+    render: () => <FlipDemo />,
+  },
+  {
+    id: "magnetic-button",
+    name: "Magnetic Button",
+    category: "Buttons",
+    accent: "#d4d4d8",
+    blurb: "The button leans toward your finger while held and eases back on release.",
+    props: ["strength", "maxShift", "pressScale", "onPress"],
+    render: () => <MagneticDemo />,
+  },
+  {
+    id: "fireflies",
+    name: "Fireflies",
+    category: "Backgrounds",
+    accent: "#fde68a",
+    blurb: "Soft glowing dots drift and twinkle in the dark. Six draw calls however many there are.",
+    props: ["count", "color", "size", "speed"],
+    render: () => (
+      <Fireflies style={{ flex: 1, backgroundColor: "#09090b" }}>
+        <Hero eyebrow="Fireflies" title={"After\ndark"} sub="Drifting, twinkling, cheap." buttons={false} />
+      </Fireflies>
+    ),
+  },
+  {
+    id: "morph-blob",
+    name: "Morph Blob",
+    category: "Cards",
+    accent: "#e4e4e7",
+    blurb: "A gradient blob that slowly changes shape. The outline is rebuilt every frame on the UI thread.",
+    props: ["size", "colors", "wobble", "speed"],
+    render: () => (
+      <Stage>
+        <MorphBlob size={280}>
+          <Text style={{ color: "#09090b", fontSize: 22, fontWeight: "800", letterSpacing: -0.5 }}>glint</Text>
+        </MorphBlob>
+        <Label>Fourteen points, smoothed into a curve</Label>
+      </Stage>
+    ),
+  },
+  {
+    id: "loading-dots",
+    name: "Loading Dots",
+    category: "Loaders",
+    accent: "#d4d4d8",
+    blurb: "Dots swell and fade in a travelling wave. One shared phase drives them all.",
+    props: ["count", "size", "gap", "color", "duration"],
+    render: () => (
+      <Stage>
+        <LoadingDots size={14} gap={12} />
+        <LoadingDots count={5} size={8} gap={8} color="#71717a" duration={1.6} />
+        <Label>Thinking…</Label>
+      </Stage>
+    ),
+  },
+  {
+    id: "ripple-button",
+    name: "Ripple Button",
+    category: "Buttons",
+    accent: "#fafafa",
+    blurb: "An ink ripple spreads from exactly where you touch, then fades.",
+    props: ["rippleColor", "intensity", "duration", "onPress"],
+    render: () => (
+      <Stage>
+        <RippleButton rippleColor="#09090b" intensity={0.22} style={styles.rippleLight}>
+          <View style={styles.rippleInner}>
+            <Text style={styles.bigButtonText}>Tap anywhere on me</Text>
+          </View>
+        </RippleButton>
+        <RippleButton style={styles.rippleDark}>
+          <View style={styles.rippleInner}>
+            <Text style={styles.rippleDarkText}>Dark variant</Text>
+          </View>
+        </RippleButton>
+      </Stage>
+    ),
+  },
+  {
+    id: "hold-button",
+    name: "Hold Button",
+    category: "Buttons",
+    accent: "#d4d4d8",
+    blurb: "Press and hold to confirm. A fill sweeps across; let go early and it drains back.",
+    props: ["label", "doneLabel", "holdMs", "onConfirm", "fillColor"],
+    render: () => (
+      <Stage>
+        <HoldButton />
+        <Label>Hold for 1.2 seconds</Label>
+      </Stage>
+    ),
+  },
+  {
+    id: "slide-confirm",
+    name: "Slide to Confirm",
+    category: "Buttons",
+    accent: "#d4d4d8",
+    blurb: "Drag the knob across to confirm. Stop short and it eases back; the label fades as you slide.",
+    props: ["label", "doneLabel", "onConfirm", "knobSize"],
+    render: () => (
+      <Stage>
+        <SlideConfirm style={{ alignSelf: "stretch" }} />
+        <Label>Drag the knob all the way</Label>
+      </Stage>
+    ),
+  },
 ];
 
 const styles = StyleSheet.create({
+  rippleLight: { borderRadius: 999, backgroundColor: "#fafafa", alignSelf: "stretch" },
+  rippleDark: { borderRadius: 999, backgroundColor: "#18181b", alignSelf: "stretch", borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(255,255,255,0.22)" },
+  rippleInner: { paddingVertical: 20, alignItems: "center" },
+  rippleDarkText: { color: "#fafafa", fontSize: 17, fontWeight: "700" },
+  flipFace: { flex: 1, borderRadius: 24, padding: 24, justifyContent: "flex-end", gap: 6, borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(255,255,255,0.14)" },
+  flipEyebrow: { color: colors.faint, fontSize: 12, letterSpacing: 1.4, textTransform: "uppercase" },
+  flipTitle: { color: colors.text, fontSize: 30, fontWeight: "800", letterSpacing: -0.8 },
+  flipSub: { color: colors.muted, fontSize: 15 },
+  bigButton: { paddingHorizontal: 34, paddingVertical: 20, borderRadius: 999, backgroundColor: "#fafafa" },
+  bigButtonText: { color: "#09090b", fontSize: 17, fontWeight: "700" },
   skelCard: {
     alignSelf: "stretch",
     gap: 18,

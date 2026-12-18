@@ -292,6 +292,119 @@
         "@shopify/react-native-skia",
         "react-native-reanimated"
       ]
+    },
+    "flip-card": {
+      "description": "Tap to turn a card over in 3D, controlled or uncontrolled.",
+      "files": [
+        "demo/components/glint/flip-card.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "magnetic-button": {
+      "description": "A button that leans toward your finger and eases back on release.",
+      "files": [
+        "demo/components/glint/magnetic-button.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "pulse-rings": {
+      "description": "Rings expand from a point and fade, like a radar ping or live dot.",
+      "files": [
+        "demo/components/glint/pulse-rings.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "sparkles": {
+      "description": "Four-point stars twinkle around whatever you wrap.",
+      "files": [
+        "demo/components/glint/sparkles.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    },
+    "meteors": {
+      "description": "Streaks with fading tails fall across the surface.",
+      "files": [
+        "demo/components/glint/meteors.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    },
+    "mesh-gradient": {
+      "description": "Four drifting colors melt into a soft mesh gradient.",
+      "files": [
+        "demo/components/glint/mesh-gradient.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    },
+    "ripple-button": {
+      "description": "Ink ripple that spreads from exactly where you touch.",
+      "files": [
+        "demo/components/glint/ripple-button.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "loading-dots": {
+      "description": "Dots swell and fade in a travelling wave.",
+      "files": [
+        "demo/components/glint/loading-dots.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "hold-button": {
+      "description": "Press and hold to confirm, with a sweeping fill.",
+      "files": [
+        "demo/components/glint/hold-button.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "slide-confirm": {
+      "description": "Drag the knob across to confirm; eases back if you stop short.",
+      "files": [
+        "demo/components/glint/slide-confirm.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "morph-blob": {
+      "description": "A gradient blob that slowly changes shape.",
+      "files": [
+        "demo/components/glint/morph-blob.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    },
+    "fireflies": {
+      "description": "Soft glowing dots drift and twinkle in the dark.",
+      "files": [
+        "demo/components/glint/fireflies.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
     }
   }
 }

@@ -49,6 +49,18 @@ GLINT_REGISTRY=$(pwd) node packages/cli/bin/glint.mjs list
 - `confetti-burst` — fire-on-demand confetti (Skia)
 - `shimmer-skeleton` — loading shimmer blocks (Skia)
 - `ripple-water` — touch ripples on a calm surface (Skia shader)
+- `flip-card` — tap-to-flip 3D card
+- `magnetic-button` — button that leans toward your finger
+- `pulse-rings` — radar-style expanding rings
+- `sparkles` — twinkling stars around anything (Skia)
+- `meteors` — falling streaks with fading tails (Skia)
+- `mesh-gradient` — drifting four-color mesh (Skia shader)
+- `ripple-button` — ink ripple from the touch point
+- `loading-dots` — travelling-wave dots
+- `hold-button` — press and hold to confirm
+- `slide-confirm` — slide the knob to confirm
+- `morph-blob` — shape-shifting gradient blob (Skia)
+- `fireflies` — drifting, twinkling glow dots (Skia)
 
 ### Shared helper
 `use-drag-scrub.ts` makes drags scrub an animation with momentum. Aurora, Plasma, Orbs, Starfield and Marquee use it; the CLI copies it automatically.
