@@ -99,7 +99,7 @@ export function MeshGradient({
       onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
     >
       {effect && box.w > 0 ? (
-        <Canvas
+        <View
           pointerEvents="none"
           style={{
             position: "absolute",
@@ -110,10 +110,12 @@ export function MeshGradient({
             transform: [{ translateX: (box.w - cw) / 2 }, { translateY: (box.h - ch) / 2 }, { scale: 1 / q }],
           }}
         >
+        <Canvas style={{ width: cw, height: ch }}>
           <Fill>
             <Shader source={effect} uniforms={uniforms} />
           </Fill>
         </Canvas>
+        </View>
       ) : null}
       {children}
     </View>

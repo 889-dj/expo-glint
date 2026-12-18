@@ -158,7 +158,7 @@ export function RippleWater({
       onTouchMove={onMove}
     >
       {effect && box.w > 0 ? (
-        <Canvas
+        <View
           pointerEvents="none"
           style={{
             position: "absolute",
@@ -173,10 +173,12 @@ export function RippleWater({
             ],
           }}
         >
+        <Canvas style={{ width: cw, height: ch }}>
           <Fill>
             <Shader source={effect} uniforms={uniforms} />
           </Fill>
         </Canvas>
+        </View>
       ) : null}
       {children}
     </View>

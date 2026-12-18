@@ -64,3 +64,14 @@ GLINT_REGISTRY=$(pwd) node packages/cli/bin/glint.mjs list
 
 ### Shared helper
 `use-drag-scrub.ts` makes drags scrub an animation with momentum. Aurora, Plasma, Orbs, Starfield and Marquee use it; the CLI copies it automatically.
+
+## Docs site
+
+`docs/` is a static site (no build step to serve it) with a page per component: install command, props, source, and a live in-browser preview (plus an Expo Snack for devices).
+
+- After changing components or the showcase metadata: `node docs/build.mjs` (regenerates `docs/data.js`)
+- Examples shown on each page live in `docs/examples.mjs`; the Docs pages are in `docs/content.js`
+- `node docs/build.mjs` also writes `docs/llms.txt`, an index for coding agents
+- The live previews are the demo app exported for the web into `docs/app/`. Rebuild it after changing a component: `node docs/build-app.mjs`
+- Preview locally: `cd docs && python3 -m http.server 8000`, then open http://localhost:8000
+- Deploy: GitHub → Settings → Pages → Deploy from branch `main`, folder `/docs`

@@ -94,7 +94,7 @@ export function OrbsBackground({
       {...drag.handlers}
     >
       {box.w > 0 ? (
-        <Canvas
+        <View
           pointerEvents="none"
           style={{
             position: "absolute",
@@ -109,6 +109,7 @@ export function OrbsBackground({
             ],
           }}
         >
+        <Canvas style={{ width: cw, height: ch }}>
           <Group
             layer={
               <Paint>
@@ -131,6 +132,7 @@ export function OrbsBackground({
             ))}
           </Group>
         </Canvas>
+        </View>
       ) : null}
       {children}
     </View>

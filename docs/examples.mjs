@@ -1,0 +1,392 @@
+// Per-component Snack examples. Each one becomes the App.tsx of a runnable Expo Snack.
+// `body` is JSX; `setup` runs before the return; `full` means the component fills the screen
+// itself instead of sitting centered on a dark stage.
+
+export const COMMON = {
+  Center: `function Center({ title, sub }: { title: string; sub?: string }) {
+  return (
+    <View style={s.center} pointerEvents="none">
+      <Text style={s.title}>{title}</Text>
+      {sub ? <Text style={s.sub}>{sub}</Text> : null}
+    </View>
+  );
+}`,
+  Label: `function Label({ children }: { children: string }) {
+  return <Text style={s.label}>{children}</Text>;
+}`,
+  Pill: `function Pill({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={s.pill}>
+      <Text style={s.pillText}>{label}</Text>
+    </Pressable>
+  );
+}`,
+};
+
+const ITEMS = `const ITEMS = Array.from({ length: 12 }, (_, i) => ({
+  source: "https://picsum.photos/seed/glint-" + i + "/640/400",
+  title: "Frame " + (i + 1),
+}));`;
+
+export const EXAMPLES = {
+  "aurora-background": {
+    full: true,
+    imports: `import { AuroraBackground } from "./glint/aurora-background";`,
+    body: `<AuroraBackground>
+      <Center title={"Light that never\\nsits still"} sub="Drag to move the sky." />
+    </AuroraBackground>`,
+  },
+  "plasma-background": {
+    full: true,
+    imports: `import { PlasmaBackground } from "./glint/plasma-background";`,
+    body: `<PlasmaBackground>
+      <Center title={"Liquid\\ncolour"} sub="Press and move." />
+    </PlasmaBackground>`,
+  },
+  "orbs-background": {
+    full: true,
+    imports: `import { OrbsBackground } from "./glint/orbs-background";
+import { GrainOverlay } from "./glint/grain-overlay";`,
+    extraFiles: ["grain-overlay"],
+    body: `<OrbsBackground>
+      <Center title={"Quiet,\\nglowing depth"} sub="Soft shapes under a veil of grain." />
+      <GrainOverlay amount={0.16} />
+    </OrbsBackground>`,
+  },
+  "starfield-background": {
+    full: true,
+    imports: `import { StarfieldBackground } from "./glint/starfield-background";`,
+    body: `<StarfieldBackground>
+      <Center title={"An endless,\\nquiet sky"} sub="Drag up or down to travel." />
+    </StarfieldBackground>`,
+  },
+  "particles-background": {
+    full: true,
+    imports: `import { ParticlesBackground } from "./glint/particles-background";`,
+    body: `<ParticlesBackground count={110}>
+      <Center title={"Scatter\\nthe dust"} sub="Put a finger down and push them around." />
+    </ParticlesBackground>`,
+  },
+  "dot-grid": {
+    full: true,
+    imports: `import { DotGrid } from "./glint/dot-grid";`,
+    body: `<DotGrid>
+      <Center title={"Every dot\\nis listening"} sub="Drag across the grid." />
+    </DotGrid>`,
+  },
+  "grain-overlay": {
+    full: true,
+    imports: `import { AuroraBackground } from "./glint/aurora-background";
+import { GrainOverlay } from "./glint/grain-overlay";`,
+    extraFiles: ["aurora-background"],
+    body: `<AuroraBackground colors={["#f97316", "#ec4899", "#6366f1"]} interactive={false}>
+      <Center title={"Texture,\\nlike film"} sub="Noise makes flat gradients feel physical." />
+      <GrainOverlay amount={0.34} grainSize={1.6} />
+    </AuroraBackground>`,
+  },
+  "ripple-water": {
+    full: true,
+    imports: `import { RippleWater } from "./glint/ripple-water";`,
+    body: `<RippleWater>
+      <Center title={"Touch the\\nsurface"} sub="Tap or drag. Rings spread and fade." />
+    </RippleWater>`,
+  },
+  "mesh-gradient": {
+    full: true,
+    imports: `import { MeshGradient } from "./glint/mesh-gradient";`,
+    body: `<MeshGradient style={{ flex: 1 }}>
+      <Center title={"Soft, slow,\\nalive"} sub="Four colors, one shader." />
+    </MeshGradient>`,
+  },
+  meteors: {
+    full: true,
+    imports: `import { Meteors } from "./glint/meteors";`,
+    body: `<Meteors style={{ flex: 1, backgroundColor: "#09090b" }}>
+      <Center title="Look up" sub="Streaks with fading tails." />
+    </Meteors>`,
+  },
+  fireflies: {
+    full: true,
+    imports: `import { Fireflies } from "./glint/fireflies";`,
+    body: `<Fireflies style={{ flex: 1, backgroundColor: "#09090b" }}>
+      <Center title={"After\\ndark"} sub="Drifting, twinkling, cheap." />
+    </Fireflies>`,
+  },
+
+  "flow-gallery": {
+    full: true,
+    imports: `import { FlowGallery } from "./glint/flow-gallery";`,
+    helpers: ITEMS,
+    body: `<FlowGallery items={ITEMS} dark>
+      <Center title={"Drift. Smudge.\\nLift."} sub="Drag to scroll · hold a card to lift it" />
+    </FlowGallery>`,
+  },
+  "goo-trail": {
+    full: true,
+    imports: `import { GooTrail } from "./glint/goo-trail";`,
+    body: `<View style={{ flex: 1, backgroundColor: "#0b0b12" }}>
+      <GooTrail color="#a78bfa" size={26}>
+        <Center title={"Touch is\\nliquid"} sub="Drag a finger anywhere." />
+      </GooTrail>
+    </View>`,
+  },
+  dock: {
+    imports: `import { Dock, DockEmoji } from "./glint/dock";`,
+    body: `<Dock
+        items={[
+          { key: "a", icon: <DockEmoji emoji="🚀" color="#312e81" /> },
+          { key: "b", icon: <DockEmoji emoji="🎨" color="#831843" /> },
+          { key: "c", icon: <DockEmoji emoji="⚡️" color="#713f12" /> },
+          { key: "d", icon: <DockEmoji emoji="🔥" color="#7f1d1d" /> },
+          { key: "e", icon: <DockEmoji emoji="🌊" color="#164e63" /> },
+        ]}
+      />
+      <Label>Slide your finger across the dock</Label>`,
+  },
+  "click-spark": {
+    full: true,
+    imports: `import { ClickSpark } from "./glint/click-spark";`,
+    body: `<ClickSpark>
+      <View style={s.stage}>
+        <Text style={s.big}>{"Tap\\nanywhere"}</Text>
+        <Label>Sparks follow every touch</Label>
+      </View>
+    </ClickSpark>`,
+  },
+  marquee: {
+    imports: `import { Marquee } from "./glint/marquee";`,
+    body: `<View style={{ alignSelf: "stretch", marginHorizontal: -24, gap: 16 }}>
+        <Marquee speed={55}>
+          {["Expo", "Reanimated", "Skia", "Haptics", "Router"].map((t) => (
+            <View key={t} style={s.chip}><Text style={s.chipText}>{t}</Text></View>
+          ))}
+        </Marquee>
+        <Marquee reverse speed={38}>
+          {["Springs", "Shaders", "Gestures", "Skia", "UI thread"].map((t) => (
+            <View key={t} style={s.chip}><Text style={s.chipText}>{t}</Text></View>
+          ))}
+        </Marquee>
+      </View>
+      <Label>Drag a row sideways</Label>`,
+  },
+
+  "spotlight-card": {
+    imports: `import { SpotlightCard } from "./glint/spotlight-card";`,
+    body: `{[
+        ["⚡️", "Instant", "Runs on the UI thread, never blocks JS."],
+        ["🎛", "Tunable", "Every colour, size and speed is a prop."],
+      ].map(([e, t, sub]) => (
+        <SpotlightCard key={t} style={{ alignSelf: "stretch", padding: 22 }}>
+          <Text style={{ fontSize: 26, marginBottom: 10 }}>{e}</Text>
+          <Text style={s.cardTitle}>{t}</Text>
+          <Text style={s.cardSub}>{sub}</Text>
+        </SpotlightCard>
+      ))}
+      <Label>Drag a finger across the cards</Label>`,
+  },
+  "tilt-card": {
+    imports: `import { TiltCard } from "./glint/tilt-card";`,
+    body: `<TiltCard style={{ width: 270, height: 350, padding: 26, justifyContent: "space-between" }}>
+        <Text style={{ fontSize: 64 }}>🪐</Text>
+        <View>
+          <Text style={[s.cardTitle, { fontSize: 28 }]}>Saturn</Text>
+          <Text style={s.cardSub}>Press and move your finger across the card.</Text>
+        </View>
+      </TiltCard>`,
+  },
+  "border-beam": {
+    imports: `import { BorderBeam } from "./glint/border-beam";`,
+    body: `<BorderBeam style={{ alignSelf: "stretch", padding: 26 }}>
+        <Text style={s.kicker}>PRO</Text>
+        <Text style={[s.cardTitle, { fontSize: 34, marginTop: 6 }]}>$12 / mo</Text>
+        <Text style={[s.cardSub, { marginTop: 8 }]}>Everything in free, plus priority builds.</Text>
+      </BorderBeam>`,
+  },
+  "swipe-deck": {
+    imports: `import { SwipeDeck } from "./glint/swipe-deck";`,
+    helpers: `const CARDS = [
+  ["#6366f1", "#312e81", "Focus", "Block out the noise."],
+  ["#ec4899", "#831843", "Create", "Make something new."],
+  ["#22d3ee", "#164e63", "Explore", "Go somewhere unplanned."],
+  ["#f59e0b", "#713f12", "Build", "Ship the small thing."],
+];`,
+    body: `<SwipeDeck
+        style={{ width: "100%", height: 400 }}
+        cards={CARDS.map(([c, d, t, sub]) => (
+          <View key={t} style={[s.deckCard, { backgroundColor: d, borderColor: c }]}>
+            <Text style={s.cardTitle}>{t}</Text>
+            <Text style={s.cardSub}>{sub}</Text>
+          </View>
+        ))}
+      />
+      <Label>Swipe the top card away</Label>`,
+  },
+  "flip-card": {
+    imports: `import { FlipCard } from "./glint/flip-card";`,
+    helpers: `const face = (bg: string, title: string, sub: string) => (
+  <View style={[s.deckCard, { backgroundColor: bg, flex: 1 }]}>
+    <Text style={s.cardTitle}>{title}</Text>
+    <Text style={s.cardSub}>{sub}</Text>
+  </View>
+);`,
+    body: `<FlipCard
+        front={face("#18181b", "Tap to flip", "A 3D turn with real perspective.")}
+        back={face("#27272a", "Other side", "Backface hidden, so it stays clean.")}
+      />`,
+  },
+  "morph-blob": {
+    imports: `import { MorphBlob } from "./glint/morph-blob";`,
+    body: `<MorphBlob size={280}>
+        <Text style={{ color: "#09090b", fontSize: 22, fontWeight: "800" }}>glint</Text>
+      </MorphBlob>`,
+  },
+
+  "shuffle-text": {
+    imports: `import { ShuffleText } from "./glint/shuffle-text";`,
+    body: `<ShuffleText text="Make it move." style={s.big} />
+      <Label>Tap to replay</Label>`,
+  },
+  "shiny-text": {
+    imports: `import { ShinyText } from "./glint/shiny-text";`,
+    body: `<ShinyText text="Premium feel." fontSize={54} color="#52525b" />`,
+  },
+  "gradient-text": {
+    imports: `import { GradientText } from "./glint/gradient-text";`,
+    body: `<GradientText text="Flowing colour" fontSize={52} />`,
+  },
+  "split-text": {
+    imports: `import { SplitText } from "./glint/split-text";`,
+    body: `<SplitText text="Small details make the whole thing feel alive." style={{ ...s.big, fontSize: 36, lineHeight: 42 }} />
+      <Label>Tap to replay</Label>`,
+  },
+  "rotating-text": {
+    imports: `import { RotatingText } from "./glint/rotating-text";`,
+    body: `<View style={{ alignItems: "flex-start", gap: 2 }}>
+        <Text style={{ ...s.big, fontSize: 38 }}>Built for</Text>
+        <RotatingText words={["Expo.", "speed.", "delight.", "shaders."]} style={{ ...s.big, fontSize: 38, color: "#a78bfa" }} />
+      </View>`,
+  },
+  "type-text": {
+    imports: `import { TypeText } from "./glint/type-text";`,
+    body: `<TypeText
+        text={["Animated components for Expo.", "Copy, paste, ship.", "Skia + Reanimated."]}
+        loop
+        style={{ ...s.big, fontSize: 30, lineHeight: 38 }}
+      />`,
+  },
+  "glitch-text": {
+    imports: `import { GlitchText } from "./glint/glitch-text";`,
+    body: `<GlitchText text="SIGNAL LOST" style={{ ...s.big, fontSize: 50, fontWeight: "900" }} />
+      <Label>Wait for it…</Label>`,
+  },
+  "count-up": {
+    imports: `import { CountUp } from "./glint/count-up";`,
+    setup: `const [run, setRun] = useState(0);`,
+    body: `<View key={run} style={{ gap: 20 }}>
+        <CountUp to={12480} suffix="+" style={s.big} />
+        <CountUp to={99.9} decimals={1} suffix="%" delay={180} style={s.big} />
+      </View>
+      <Pill label="↻  Replay" onPress={() => setRun((r) => r + 1)} />`,
+  },
+  "wave-text": {
+    imports: `import { WaveText } from "./glint/wave-text";`,
+    body: `<WaveText text="Make waves" amplitude={12} style={{ ...s.big, fontSize: 52 }} />`,
+  },
+  "number-ticker": {
+    imports: `import { NumberTicker } from "./glint/number-ticker";`,
+    setup: `const [v, setV] = useState(1284);`,
+    body: `<NumberTicker value={v} prefix="$" style={{ ...s.big, fontSize: 64 }} />
+      <View style={{ flexDirection: "row", gap: 10 }}>
+        <Pill label="− 137" onPress={() => setV((x) => Math.max(0, x - 137))} />
+        <Pill label="+ 842" onPress={() => setV((x) => x + 842)} />
+        <Pill label="Random" onPress={() => setV(Math.floor(Math.random() * 99999))} />
+      </View>`,
+  },
+  sparkles: {
+    imports: `import { Sparkles } from "./glint/sparkles";`,
+    body: `<Sparkles count={16} size={10} bleed={26}>
+        <Text style={{ ...s.big, fontSize: 54 }}>Sparkle</Text>
+      </Sparkles>`,
+  },
+
+  "magnetic-button": {
+    imports: `import { MagneticButton } from "./glint/magnetic-button";`,
+    body: `<MagneticButton>
+        <View style={s.bigButton}><Text style={s.bigButtonText}>Hold and drag</Text></View>
+      </MagneticButton>
+      <Label>It leans toward your finger</Label>`,
+  },
+  "ripple-button": {
+    imports: `import { RippleButton } from "./glint/ripple-button";`,
+    body: `<RippleButton rippleColor="#09090b" intensity={0.22} style={{ borderRadius: 999, backgroundColor: "#fafafa", alignSelf: "stretch" }}>
+        <View style={{ paddingVertical: 20, alignItems: "center" }}><Text style={s.bigButtonText}>Tap anywhere on me</Text></View>
+      </RippleButton>
+      <RippleButton style={{ borderRadius: 999, backgroundColor: "#18181b", alignSelf: "stretch" }}>
+        <View style={{ paddingVertical: 20, alignItems: "center" }}><Text style={{ color: "#fafafa", fontSize: 17, fontWeight: "700" }}>Dark variant</Text></View>
+      </RippleButton>`,
+  },
+  "hold-button": {
+    imports: `import { HoldButton } from "./glint/hold-button";`,
+    body: `<HoldButton />
+      <Label>Hold for 1.2 seconds</Label>`,
+  },
+  "slide-confirm": {
+    imports: `import { SlideConfirm } from "./glint/slide-confirm";`,
+    body: `<SlideConfirm style={{ alignSelf: "stretch" }} />
+      <Label>Drag the knob all the way</Label>`,
+  },
+  "confetti-burst": {
+    full: true,
+    imports: `import { ConfettiBurst } from "./glint/confetti-burst";`,
+    setup: `const [n, setN] = useState(0);`,
+    body: `<View style={{ flex: 1 }}>
+      <View style={s.stage}>
+        <Text style={{ ...s.big, textAlign: "center" }}>{"You did\\nit."}</Text>
+        <Pill label="Celebrate  🎉" onPress={() => setN((x) => x + 1)} />
+      </View>
+      <ConfettiBurst trigger={n} origin={{ x: 0.5, y: 0.5 }} />
+    </View>`,
+  },
+
+  "loading-dots": {
+    imports: `import { LoadingDots } from "./glint/loading-dots";`,
+    body: `<LoadingDots size={14} gap={12} />
+      <LoadingDots count={5} size={8} gap={8} color="#71717a" duration={1.6} />
+      <Label>Thinking…</Label>`,
+  },
+  "pulse-rings": {
+    imports: `import { PulseRings } from "./glint/pulse-rings";`,
+    body: `<PulseRings size={260} rings={4} />`,
+  },
+  "progress-ring": {
+    imports: `import { ProgressRing } from "./glint/progress-ring";
+import { NumberTicker } from "./glint/number-ticker";`,
+    extraFiles: ["number-ticker"],
+    setup: `const [v, setV] = useState(0.72);`,
+    body: `<ProgressRing value={v} size={220} strokeWidth={16}>
+        <NumberTicker value={Math.round(v * 100)} suffix="%" style={{ ...s.big, fontSize: 46 }} />
+      </ProgressRing>
+      <View style={{ flexDirection: "row", gap: 10 }}>
+        {[0.25, 0.6, 1].map((n) => (
+          <Pill key={n} label={n * 100 + "%"} onPress={() => setV(n)} />
+        ))}
+      </View>`,
+  },
+  "shimmer-skeleton": {
+    imports: `import { Shimmer } from "./glint/shimmer-skeleton";`,
+    body: `<View style={[s.deckCard, { alignSelf: "stretch", gap: 18, backgroundColor: "#10101a" }]}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+          <Shimmer width={52} height={52} borderRadius={26} />
+          <View style={{ flex: 1, gap: 10 }}>
+            <Shimmer width="55%" height={14} />
+            <Shimmer width="35%" height={12} />
+          </View>
+        </View>
+        <Shimmer height={150} borderRadius={18} />
+        <View style={{ gap: 10 }}>
+          <Shimmer height={12} />
+          <Shimmer width="70%" height={12} />
+        </View>
+      </View>`,
+  },
+};

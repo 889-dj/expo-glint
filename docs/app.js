@@ -1,0 +1,287 @@
+(function () {
+  var DATA = window.GLINT;
+  var DOCS = window.GLINT_DOCS;
+  var comps = DATA.components;
+  var byId = {};
+  comps.forEach(function (c) { byId[c.id] = c; });
+  var docById = {};
+  DOCS.forEach(function (d) { docById[d.id] = d; });
+
+  var RAW = "https://raw.githubusercontent.com/889-dj/expo-glint/main";
+  var CLI = "curl -fsSL " + RAW + "/packages/cli/bin/glint.mjs | node -";
+
+  var shell = document.getElementById("shell");
+  var nav = document.getElementById("nav");
+  var main = document.getElementById("main");
+  var search = document.getElementById("search");
+  var query = "";
+  var catFilter = "All";
+  var tab = "preview";
+  var activeFile = 0;
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function addCmd(id) { return CLI + " add " + id; }
+  function matches(c) {
+    if (!query) return true;
+    var q = query.toLowerCase();
+    return c.name.toLowerCase().indexOf(q) > -1 || c.id.indexOf(q) > -1 || c.category.toLowerCase().indexOf(q) > -1;
+  }
+
+  /* ---------- tiny markdown ---------- */
+  function inline(s) {
+    return esc(s)
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, function (_, t, u) {
+        var ext = /^https?:/.test(u);
+        return '<a href="' + u + '"' + (ext ? ' target="_blank" rel="noreferrer"' : "") + ">" + t + "</a>";
+      });
+  }
+  function md(src) {
+    var lines = src.replace(/\{\{count\}\}/g, comps.length).trim().split("\n");
+    var out = [], i = 0, list = null;
+    function closeList() { if (list) { out.push("</" + list + ">"); list = null; } }
+    while (i < lines.length) {
+      var l = lines[i];
+      var fence = l.match(/^```(\w*)/);
+      if (fence) {
+        closeList();
+        var code = [];
+        i++;
+        while (i < lines.length && !/^```/.test(lines[i])) { code.push(lines[i]); i++; }
+        var lang = fence[1] || "plaintext";
+        var text = code.join("\n");
+        out.push('<div class="code"><div class="bar"><span>' + (fence[1] || "") + '</span><button class="copy" data-copy="' + esc(text) + '">Copy</button></div><pre><code class="language-' + lang + '">' + esc(text) + "</code></pre></div>");
+        i++;
+        continue;
+      }
+      var h = l.match(/^(#{2,3}) (.*)/);
+      if (h) { closeList(); out.push("<h" + h[1].length + ">" + inline(h[2]) + "</h" + h[1].length + ">"); i++; continue; }
+      var ul = l.match(/^- (.*)/);
+      var ol = l.match(/^\d+\. (.*)/);
+      if (ul || ol) {
+        var kind = ul ? "ul" : "ol";
+        if (list !== kind) { closeList(); out.push("<" + kind + ">"); list = kind; }
+        out.push("<li>" + inline((ul || ol)[1]) + "</li>");
+        i++;
+        continue;
+      }
+      if (!l.trim()) { closeList(); i++; continue; }
+      closeList();
+      var para = [l];
+      i++;
+      while (i < lines.length && lines[i].trim() && !/^(```|#{2,3} |- |\d+\. )/.test(lines[i])) { para.push(lines[i]); i++; }
+      out.push("<p>" + inline(para.join(" ")) + "</p>");
+    }
+    closeList();
+    return out.join("\n");
+  }
+
+  /* ---------- routing ---------- */
+  function route() {
+    var parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+    if (!parts.length) return { name: "home" };
+    if (parts[0] === "docs") return { name: "doc", id: docById[parts[1]] ? parts[1] : "introduction" };
+    if (parts[0] === "components") return parts[1] && byId[parts[1]] ? { name: "component", id: parts[1] } : { name: "components" };
+    if (byId[parts[0]]) return { name: "component", id: parts[0], legacy: true };
+    return { name: "home" };
+  }
+
+  /* ---------- sidebar ---------- */
+  function renderNav(r) {
+    document.querySelectorAll(".links a").forEach(function (a) {
+      var on = (a.dataset.link === "docs" && r.name === "doc") || (a.dataset.link === "components" && (r.name === "components" || r.name === "component"));
+      a.classList.toggle("on", on);
+    });
+    if (r.name === "home") { shell.classList.add("nosidebar"); nav.innerHTML = ""; return; }
+    shell.classList.remove("nosidebar");
+    var html = "";
+    if (r.name === "doc") {
+      html += "<h4>Get started</h4>";
+      DOCS.forEach(function (d) {
+        html += '<a href="#/docs/' + d.id + '" class="' + (d.id === r.id ? "on" : "") + '">' + esc(d.title) + "</a>";
+      });
+    } else {
+      html += '<a href="#/components" class="' + (r.name === "components" ? "on" : "") + '">All components</a>';
+      DATA.order.forEach(function (cat) {
+        var list = comps.filter(function (c) { return c.category === cat && matches(c); });
+        if (!list.length) return;
+        html += "<h4>" + cat + "</h4>";
+        list.forEach(function (c) {
+          html += '<a href="#/components/' + c.id + '" class="' + (c.id === r.id ? "on" : "") + '">' + esc(c.name) + "</a>";
+        });
+      });
+    }
+    nav.innerHTML = html;
+  }
+
+  function cmdHtml(text, prompt) {
+    return '<div class="cmd"><code>' + (prompt === false ? "" : '<span class="p">$</span> ') + esc(text) + '</code><button class="copy" data-copy="' + esc(text) + '">Copy</button></div>';
+  }
+
+  /* ---------- pages ---------- */
+  function renderHome() {
+    var cats = DATA.order.map(function (cat) {
+      var n = comps.filter(function (c) { return c.category === cat; }).length;
+      return '<a class="cat" href="#/components" data-cat="' + cat + '"><b>' + cat + '</b><span>' + n + " components</span></a>";
+    }).join("");
+    var feat = ["aurora-background", "ripple-water", "flip-card", "slide-confirm", "mesh-gradient", "shuffle-text"]
+      .filter(function (id) { return byId[id]; })
+      .map(function (id) {
+        var c = byId[id];
+        return '<a class="card" href="#/components/' + id + '"><b>' + esc(c.name) + "</b><span>" + esc(c.blurb) + "</span><i>" + c.category + "</i></a>";
+      }).join("");
+    main.innerHTML =
+      '<section class="landing"><div class="glow"></div>' +
+      '<div class="pill-new">Skia · Reanimated · Expo</div>' +
+      "<h1>Animated components<br>for Expo.</h1>" +
+      "<p class=\"lead\">Copy " + comps.length + " animated components into your React Native app. Shaders, text effects, buttons, loaders and touch interactions. You own the code.</p>" +
+      '<div class="cta"><a class="btn primary" href="#/components">Browse components →</a><a class="btn" href="#/docs/introduction">Read the docs</a></div>' +
+      '<div class="center-cmd">' + cmdHtml(addCmd("aurora-background")) + "</div></section>" +
+      '<section class="block"><h2>Categories</h2><div class="cats">' + cats + "</div></section>" +
+      '<section class="block"><h2>A few to start with</h2><div class="grid">' + feat + "</div></section>" +
+      '<section class="block three"><div><h3>You own the code</h3><p>Components land as source files in your project, so you can change anything.</p></div>' +
+      "<div><h3>Props first</h3><p>The details you would tweak are props: colors, speed, quality, counts.</p></div>" +
+      "<div><h3>UI thread</h3><p>Reanimated worklets and Skia run the animation, so a busy JS thread will not stutter it.</p></div></section>";
+    window.scrollTo(0, 0);
+  }
+
+  function renderDoc(id) {
+    var d = docById[id];
+    var idx = DOCS.indexOf(d);
+    var prev = DOCS[idx - 1], next = DOCS[idx + 1];
+    main.innerHTML = '<article class="doc"><div class="doc-head"><h1>' + esc(d.title) + '</h1><button class="copy" data-copy-doc="' + id + '">Copy as Markdown</button></div>' + md(d.md) +
+      '<div class="pager">' + (prev ? '<a href="#/docs/' + prev.id + '">← ' + esc(prev.title) + "</a>" : "<span></span>") + (next ? '<a href="#/docs/' + next.id + '">' + esc(next.title) + " →</a>" : "<span></span>") + "</div></article>";
+    highlight();
+    window.scrollTo(0, 0);
+  }
+
+  function renderComponents() {
+    var chips = ["All"].concat(DATA.order).map(function (c) {
+      return '<button data-cat="' + c + '" class="' + (c === catFilter ? "on" : "") + '">' + c + "</button>";
+    }).join("");
+    var list = comps.filter(function (c) { return (catFilter === "All" || c.category === catFilter) && matches(c); });
+    var cards = list.map(function (c) {
+      return '<a class="card" href="#/components/' + c.id + '"><b>' + esc(c.name) + "</b><span>" + esc(c.blurb) + "</span><i>" + c.category + " · " + (c.skia ? "Skia" : "Reanimated") + "</i></a>";
+    }).join("");
+    main.innerHTML = '<div class="page"><h1>Components</h1><p class="blurb">' + comps.length + " animated components. Pick one to see it running, copy the source, and check its props.</p>" +
+      '<div class="chipbar">' + chips + '</div><div class="grid">' + (cards || '<div class="empty">No matches</div>') + "</div></div>";
+    window.scrollTo(0, 0);
+  }
+
+  function snackFiles(c) {
+    var files = { "App.tsx": { type: "CODE", contents: c.example } };
+    c.files.forEach(function (f) { files[f.path] = { type: "CODE", contents: f.contents }; });
+    return files;
+  }
+
+  function mountSnack(c) {
+    var holder = document.getElementById("snack");
+    if (!holder) return;
+    holder.innerHTML = "";
+    var box = document.createElement("div");
+    holder.appendChild(box);
+    (function go() {
+      if (!window.ExpoSnack) return setTimeout(go, 150);
+      window.ExpoSnack.append(box, {
+        name: "expo-glint · " + c.name,
+        files: JSON.stringify(snackFiles(c)),
+        dependencies: c.dependencies.join(","),
+        platform: c.skia ? "ios" : "web",
+        supportedPlatforms: "ios,android,web",
+        preview: "true",
+        theme: "dark",
+      });
+    })();
+  }
+
+  function highlight() {
+    if (!window.hljs) return;
+    document.querySelectorAll(".code pre code").forEach(function (el) { try { hljs.highlightElement(el); } catch (e) {} });
+  }
+
+  function componentMarkdown(c) {
+    return "# " + c.name + " (expo-glint)\n\n" + c.blurb + "\n\n## Install\n\n```bash\n" + addCmd(c.id) + "\n```\n\nDependencies: " +
+      c.dependencies.join(", ") + "\n\nProps: " + c.props.join(", ") + "\n\n## Example\n\n```tsx\n" + c.example + "\n```\n\n" +
+      c.files.map(function (f) { return "## " + f.path + "\n\n```tsx\n" + f.contents + "\n```\n"; }).join("\n");
+  }
+
+  function renderComponent(c) {
+    var html = '<div class="page"><div class="crumb"><a href="#/components">Components</a> / ' + c.category + "</div>" +
+      '<div class="doc-head"><h1>' + esc(c.name) + '</h1><button class="copy" data-copy-ai="1">Copy for AI</button></div><p class="blurb">' + esc(c.blurb) + "</p>" + cmdHtml(addCmd(c.id)) +
+      '<div class="tabs">' + ["preview", "snack", "code", "usage", "props"].map(function (t) {
+        return '<button data-tab="' + t + '" class="' + (t === tab ? "on" : "") + '">' + { preview: "Preview", snack: "Try in Snack", code: "Source", usage: "Example", props: "Props" }[t] + "</button>";
+      }).join("") + "</div>";
+
+    if (tab === "preview" && c.noWeb) {
+      html += '<div class="note"><b>Native only.</b> ' + (c.id === "flow-gallery"
+        ? "This one uses a Skia feature the browser build doesn't have (runtime shaders over images)."
+        : "This one draws text with Skia and a system font, and browsers don't provide system fonts to Skia.") +
+        ' Open <b>Try in Snack</b> to run it on an iOS or Android simulator, or scan the QR code with Expo Go.</div>' +
+        '<div class="empty"><button class="btn" data-tab="snack">Open in Snack →</button></div>';
+    } else if (tab === "preview") {
+      html += '<div class="note"><b>Live in your browser.</b> This is the real component, drawn with Skia\'s WebAssembly build. Click and drag on it. It runs smoother on a phone, and the <b>Try in Snack</b> tab opens it in Expo Go.</div>' +
+        '<div class="phone"><iframe title="' + esc(c.name) + ' preview" src="app/?demo=' + c.id + '" loading="lazy"></iframe></div>';
+    } else if (tab === "snack") {
+      html += '<div class="note"><b>Runs in an Expo Snack.</b> ' +
+        (c.skia
+          ? "This one uses Skia, which can't draw in a plain web preview, so it opens in the <b>iOS</b> simulator: press <b>Tap to Start</b> inside the phone. Or scan the Snack's QR code with Expo Go."
+          : "This runs live in the browser. Use the <b>iOS / Android</b> toggle under the preview for the real device feel, or scan the Snack's QR code with Expo Go.") +
+        '</div><div class="snack-wrap" id="snack"></div>';
+    } else if (tab === "code") {
+      var f = c.files[Math.min(activeFile, c.files.length - 1)];
+      html += '<div class="filebar">' + c.files.map(function (x, i) {
+        return '<button data-file="' + i + '" class="' + (i === activeFile ? "on" : "") + '">' + esc(x.path.replace("glint/", "")) + "</button>";
+      }).join("") + '</div><div class="code"><div class="bar"><span>components/glint/' + esc(f.path.replace("glint/", "")) + '</span><button class="copy" data-copy-file="' + c.files.indexOf(f) + '">Copy</button></div><pre><code class="language-typescript">' + esc(f.contents) + "</code></pre></div>";
+      html += '<p class="deps">Dependencies: ' + c.dependencies.map(function (d) { return "<code>" + esc(d) + "</code>"; }).join(", ") + ". See <a href=\"#/docs/installation\">Installation</a>.</p>";
+    } else if (tab === "usage") {
+      html += '<div class="code"><div class="bar"><span>App.tsx</span><button class="copy" data-copy-example="1">Copy</button></div><pre><code class="language-typescript">' + esc(c.example) + "</code></pre></div>";
+    } else {
+      html += '<div class="chips">' + c.props.map(function (p) { return "<span>" + esc(p) + "</span>"; }).join("") + "</div>" +
+        '<p class="deps">The full prop types are at the top of the source file. Dependencies: ' + c.dependencies.map(function (d) { return "<code>" + esc(d) + "</code>"; }).join(", ") + ".</p>";
+    }
+    html += "</div>";
+    main.innerHTML = html;
+    if (tab === "snack") mountSnack(c);
+    if (tab === "code" || tab === "usage") highlight();
+  }
+
+  function render() {
+    var r = route();
+    if (r.legacy) { location.replace("#/components/" + r.id); return; }
+    renderNav(r);
+    if (r.name === "home") renderHome();
+    else if (r.name === "doc") renderDoc(r.id);
+    else if (r.name === "components") renderComponents();
+    else renderComponent(byId[r.id]);
+  }
+
+  window.addEventListener("hashchange", function () { tab = "preview"; activeFile = 0; render(); });
+  search.addEventListener("input", function () {
+    query = search.value.trim();
+    var r = route();
+    if (r.name === "home" || r.name === "doc") { if (query) location.hash = "#/components"; return; }
+    render();
+  });
+
+  document.addEventListener("click", function (e) {
+    var cat = e.target.closest("[data-cat]");
+    if (cat && cat.dataset.cat) { catFilter = cat.dataset.cat; if (route().name === "components") { e.preventDefault(); renderComponents(); } return; }
+    var t = e.target.closest("button");
+    if (!t) return;
+    var r = route();
+    if (t.dataset.tab) { tab = t.dataset.tab; renderComponent(byId[r.id]); return; }
+    if (t.dataset.file) { activeFile = +t.dataset.file; renderComponent(byId[r.id]); return; }
+    var text = null;
+    if (t.hasAttribute("data-copy")) text = t.dataset.copy;
+    else if (t.hasAttribute("data-copy-file")) text = byId[r.id].files[+t.dataset.copyFile].contents;
+    else if (t.hasAttribute("data-copy-example")) text = byId[r.id].example;
+    else if (t.hasAttribute("data-copy-ai")) text = componentMarkdown(byId[r.id]);
+    else if (t.hasAttribute("data-copy-doc")) text = "# " + docById[t.dataset.copyDoc].title + "\n\n" + docById[t.dataset.copyDoc].md.replace(/\{\{count\}\}/g, comps.length).trim();
+    if (text !== null) {
+      navigator.clipboard.writeText(text).then(function () { var o = t.textContent; t.textContent = "Copied"; setTimeout(function () { t.textContent = o; }, 1200); });
+    }
+  });
+
+  render();
+})();
