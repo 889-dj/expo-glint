@@ -7,11 +7,12 @@ export const colors = {
   faint: "rgba(245,245,250,0.38)",
 };
 
+// Deliberately neutral: the showcase chrome stays quiet so the components stand out.
 export const categories = {
-  Backgrounds: { color: "#8b5cf6", emoji: "🌌" },
-  Text: { color: "#38bdf8", emoji: "✦" },
-  Cards: { color: "#f472b6", emoji: "🃏" },
-  Touch: { color: "#34d399", emoji: "👆" },
+  Backgrounds: { color: "#d4d4d8" },
+  Text: { color: "#d4d4d8" },
+  Cards: { color: "#d4d4d8" },
+  Touch: { color: "#d4d4d8" },
 } as const;
 
 export type Category = keyof typeof categories;

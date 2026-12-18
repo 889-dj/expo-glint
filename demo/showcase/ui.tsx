@@ -4,17 +4,17 @@ import { Canvas, Fill, RadialGradient, vec } from "@shopify/react-native-skia";
 import { colors } from "./theme";
 
 /** Static soft glows behind a stage. Drawn once, so it costs nothing per frame. */
-export function Backdrop({ a = "#6d28d9", b = "#0ea5e9" }: { a?: string; b?: string }) {
+export function Backdrop({ a = "#3f3f5a", b = "#27324a" }: { a?: string; b?: string }) {
   const [s, setS] = useState({ w: 0, h: 0 });
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none" onLayout={(e) => setS({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       {s.w > 0 ? (
         <Canvas style={StyleSheet.absoluteFill}>
           <Fill color={colors.bg} />
-          <Fill opacity={0.5}>
+          <Fill opacity={0.32}>
             <RadialGradient c={vec(s.w * 0.15, s.h * 0.1)} r={s.w * 1.1} colors={[a, "transparent"]} />
           </Fill>
-          <Fill opacity={0.35}>
+          <Fill opacity={0.2}>
             <RadialGradient c={vec(s.w * 0.95, s.h * 0.85)} r={s.w * 1.0} colors={[b, "transparent"]} />
           </Fill>
         </Canvas>
@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: "rgba(255,255,255,0.18)",
   },
-  eyebrowDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#34d399" },
+  eyebrowDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#e4e4e7" },
   eyebrowText: { color: colors.text, fontSize: 12, fontWeight: "600", letterSpacing: 1.2, textTransform: "uppercase" },
   heroTitle: { color: colors.text, fontSize: 44, lineHeight: 48, fontWeight: "800", letterSpacing: -1.2, textAlign: "center" },
   heroSub: { color: colors.muted, fontSize: 16, lineHeight: 23, textAlign: "center", maxWidth: 320 },

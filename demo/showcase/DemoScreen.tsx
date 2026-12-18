@@ -31,7 +31,7 @@ export function DemoScreen({ demo, onBack }: { demo: Demo; onBack: () => void })
       {/* Info card */}
       {info ? (
         <Animated.View
-          entering={FadeInDown.springify().damping(20)}
+          entering={FadeInDown.duration(260)}
           exiting={FadeOutDown.duration(160)}
           style={[styles.info, { marginBottom: insets.bottom + 14 }]}
         >

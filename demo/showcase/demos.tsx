@@ -222,7 +222,7 @@ export const DEMOS: Demo[] = [
     props: ["color", "count", "size", "tightness"],
     render: () => (
       <View style={{ flex: 1 }}>
-        <Backdrop a="#4c1d95" b="#0e7490" />
+        <Backdrop />
         <GooTrail color="#a78bfa" size={26}>
           <Hero eyebrow="Goo" title={"Touch is\nliquid"} sub="Drag a finger anywhere." buttons={false} />
         </GooTrail>
@@ -324,7 +324,7 @@ export const DEMOS: Demo[] = [
     blurb: "The card tilts in 3D toward your finger, with a shadow that shifts, then springs back.",
     props: ["maxTilt", "perspective", "pressedScale", "borderRadius"],
     render: () => (
-      <Stage a="#9d174d" b="#4338ca">
+      <Stage>
         <TiltCard style={{ width: 270, height: 350, padding: 26, justifyContent: "space-between" }}>
           <Text style={{ fontSize: 64 }}>🪐</Text>
           <View>
@@ -466,7 +466,7 @@ export const DEMOS: Demo[] = [
     blurb: "Calm for a few seconds, then it splits into red and cyan ghosts and snaps back.",
     props: ["text", "intensity", "interval", "colorA", "colorB"],
     render: () => (
-      <Stage a="#7f1d1d" b="#0e7490">
+      <Stage>
         <GlitchText text="SIGNAL LOST" style={{ ...big, fontSize: 50, fontWeight: "900", letterSpacing: 2 }} />
         <Label>Wait for it…</Label>
       </Stage>

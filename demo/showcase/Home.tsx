@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
-import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { Canvas, Fill, RadialGradient, vec } from "@shopify/react-native-skia";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GradientText } from "../components/glint/gradient-text";
@@ -18,16 +18,16 @@ function DemoCard({ demo, width, index, onPress }: { demo: Demo; width: number; 
   const cat = categories[demo.category];
 
   return (
-    <Animated.View entering={FadeInDown.delay(Math.min(index, 10) * 40).springify().damping(18)} style={{ width }}>
+    <Animated.View entering={FadeInDown.delay(Math.min(index, 10) * 30).duration(380)} style={{ width }}>
       <Pressable
         onPress={onPress}
-        onPressIn={() => (press.value = withSpring(0.96, { damping: 15, stiffness: 300 }))}
-        onPressOut={() => (press.value = withSpring(1, { damping: 12, stiffness: 220 }))}
+        onPressIn={() => (press.value = withTiming(0.98, { duration: 100 }))}
+        onPressOut={() => (press.value = withTiming(1, { duration: 160 }))}
       >
         <Animated.View style={[styles.card, { width, height: CARD_H }, style]}>
           <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
             <Fill>
-              <RadialGradient c={vec(0, 0)} r={width * 1.05} colors={[alpha(demo.accent, 0.38), alpha(demo.accent, 0)]} />
+              <RadialGradient c={vec(0, 0)} r={width * 1.05} colors={[alpha("#ffffff", 0.07), alpha("#ffffff", 0)]} />
             </Fill>
           </Canvas>
           <View style={styles.cardTop}>
@@ -58,16 +58,22 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
 
   return (
     <View style={styles.root}>
-      <Backdrop a="#4c1d95" b="#075985" />
+      <Backdrop />
       <ScrollView
         contentContainerStyle={{ paddingTop: insets.top + 20, paddingBottom: insets.bottom + 40, paddingHorizontal: PAD }}
         showsVerticalScrollIndicator={false}
       >
-        <Animated.View entering={FadeInDown.springify().damping(20)}>
+        <Animated.View entering={FadeInDown.duration(420)}>
           <View style={styles.badge}>
             <Text style={styles.badgeText}>{DEMOS.length} components · Skia + Reanimated</Text>
           </View>
-          <GradientText text="expo-glint" fontSize={52} style={{ marginTop: 14, marginLeft: -2 }} />
+          <GradientText
+            text="expo-glint"
+            fontSize={52}
+            colors={["#ffffff", "#a1a1aa", "#ffffff"]}
+            duration={9000}
+            style={{ marginTop: 14, marginLeft: -2 }}
+          />
           <Text style={styles.sub}>
             Animated, copy-paste components for Expo and React Native. Shaders, springs and gestures — all on the UI thread.
           </Text>
@@ -77,17 +83,21 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
           </View>
         </Animated.View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filters} contentContainerStyle={{ gap: 8 }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.filters}
+          contentContainerStyle={{ gap: 8, paddingHorizontal: PAD }}
+        >
           {(["All", ...CATEGORY_LIST] as const).map((c) => {
             const on = c === filter;
-            const tint = c === "All" ? "#ffffff" : categories[c].color;
             return (
               <Pressable
                 key={c}
                 onPress={() => setFilter(c)}
-                style={[styles.chip, on && { backgroundColor: alpha(tint, 0.2), borderColor: alpha(tint, 0.6) }]}
+                style={[styles.chip, on && styles.chipOn]}
               >
-                <Text style={[styles.chipText, on && { color: colors.text }]}>{c}</Text>
+                <Text style={[styles.chipText, on && styles.chipTextOn]}>{c}</Text>
               </Pressable>
             );
           })}
@@ -131,7 +141,7 @@ const styles = StyleSheet.create({
   },
   prompt: { color: "#34d399", fontSize: 14, fontWeight: "700" },
   commandText: { color: colors.text, fontSize: 13, fontFamily: "Menlo" },
-  filters: { marginTop: 26, marginBottom: 18, marginHorizontal: -PAD, paddingHorizontal: PAD, flexGrow: 0 },
+  filters: { marginTop: 26, marginBottom: 18, marginHorizontal: -PAD, flexGrow: 0 },
   chip: {
     paddingHorizontal: 14,
     paddingVertical: 8,
@@ -140,7 +150,9 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: "rgba(255,255,255,0.04)",
   },
+  chipOn: { backgroundColor: "white", borderColor: "white" },
   chipText: { color: colors.muted, fontWeight: "600", fontSize: 14 },
+  chipTextOn: { color: "#0a0a12" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: GAP },
   card: {
     borderRadius: 22,
