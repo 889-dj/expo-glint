@@ -1,9 +1,23 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Demo } from "./demos";
 import { alpha, categories, colors } from "./theme";
+
+/** Demos the browser build can't run (see docs). They show a note instead of crashing. */
+export const NATIVE_ONLY = ["flow-gallery", "gradient-text", "shiny-text"];
+
+export function NativeOnlyNote() {
+  return (
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 32, backgroundColor: colors.bg }}>
+      <Text style={{ color: colors.text, fontSize: 20, fontWeight: "700", marginBottom: 8 }}>Native only</Text>
+      <Text style={{ color: colors.muted, fontSize: 15, textAlign: "center", lineHeight: 22 }}>
+        This one needs Skia features the browser build doesn't have. Run the demo app on iOS or Android to see it.
+      </Text>
+    </View>
+  );
+}
 
 export function DemoScreen({ demo, onBack }: { demo: Demo; onBack: () => void }) {
   const insets = useSafeAreaInsets();
@@ -12,7 +26,7 @@ export function DemoScreen({ demo, onBack }: { demo: Demo; onBack: () => void })
 
   return (
     <Animated.View style={styles.root} entering={FadeIn.duration(220)} exiting={FadeOut.duration(160)}>
-      {demo.render()}
+      {Platform.OS === "web" && NATIVE_ONLY.includes(demo.id) ? <NativeOnlyNote /> : demo.render()}
 
       {/* Top bar */}
       <View style={[styles.top, { paddingTop: insets.top + 8 }]} pointerEvents="box-none">

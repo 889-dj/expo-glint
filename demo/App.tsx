@@ -3,7 +3,7 @@ import { BackHandler, Platform, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Home } from "./showcase/Home";
-import { DemoScreen } from "./showcase/DemoScreen";
+import { DemoScreen, NATIVE_ONLY, NativeOnlyNote } from "./showcase/DemoScreen";
 import { DEMOS } from "./showcase/demos";
 import { colors } from "./showcase/theme";
 
@@ -33,7 +33,7 @@ export default function App() {
     const only = DEMOS.find((d) => d.id === standalone);
     return (
       <SafeAreaProvider>
-        <View style={styles.root}>{only ? only.render() : null}</View>
+        <View style={styles.root}>{only ? (NATIVE_ONLY.includes(only.id) ? <NativeOnlyNote /> : only.render()) : null}</View>
       </SafeAreaProvider>
     );
   }

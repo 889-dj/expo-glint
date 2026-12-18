@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { Canvas, Fill, RadialGradient, vec } from "@shopify/react-native-skia";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -25,11 +25,14 @@ function DemoCard({ demo, width, index, onPress }: { demo: Demo; width: number; 
         onPressOut={() => (press.value = withTiming(1, { duration: 160 }))}
       >
         <Animated.View style={[styles.card, { width, height: CARD_H }, style]}>
-          <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
-            <Fill>
-              <RadialGradient c={vec(0, 0)} r={width * 1.05} colors={[alpha("#ffffff", 0.07), alpha("#ffffff", 0)]} />
-            </Fill>
-          </Canvas>
+          {/* Browsers allow only ~16 WebGL contexts, and every card would be one, so skip the glow on web. */}
+          {Platform.OS === "web" ? null : (
+            <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
+              <Fill>
+                <RadialGradient c={vec(0, 0)} r={width * 1.05} colors={[alpha("#ffffff", 0.07), alpha("#ffffff", 0)]} />
+              </Fill>
+            </Canvas>
+          )}
           <View style={styles.cardTop}>
             <View style={[styles.dot, { backgroundColor: cat.color }]} />
             <Text style={styles.cardCat}>{demo.category}</Text>
@@ -67,13 +70,20 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
           <View style={styles.badge}>
             <Text style={styles.badgeText}>{DEMOS.length} components · Skia + Reanimated</Text>
           </View>
-          <GradientText
-            text="expo-glint"
-            fontSize={52}
-            colors={["#ffffff", "#a1a1aa", "#ffffff"]}
-            duration={9000}
-            style={{ marginTop: 14, marginLeft: -2 }}
-          />
+          {Platform.OS === "web" ? (
+            // GradientText draws with a system font, which Skia can't reach in a browser.
+            <Text style={{ marginTop: 14, marginLeft: -2, color: "#fafafa", fontSize: 52, fontWeight: "800", letterSpacing: -1.5 }}>
+              expo-glint
+            </Text>
+          ) : (
+            <GradientText
+              text="expo-glint"
+              fontSize={52}
+              colors={["#ffffff", "#a1a1aa", "#ffffff"]}
+              duration={9000}
+              style={{ marginTop: 14, marginLeft: -2 }}
+            />
+          )}
           <Text style={styles.sub}>
             Animated, copy-paste components for Expo and React Native. Shaders, springs and gestures — all on the UI thread.
           </Text>
