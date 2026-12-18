@@ -1,0 +1,24 @@
+export const colors = {
+  bg: "#07070c",
+  surface: "#10101a",
+  border: "rgba(255,255,255,0.08)",
+  text: "#f5f5fa",
+  muted: "rgba(245,245,250,0.62)",
+  faint: "rgba(245,245,250,0.38)",
+};
+
+export const categories = {
+  Backgrounds: { color: "#8b5cf6", emoji: "🌌" },
+  Text: { color: "#38bdf8", emoji: "✦" },
+  Cards: { color: "#f472b6", emoji: "🃏" },
+  Touch: { color: "#34d399", emoji: "👆" },
+} as const;
+
+export type Category = keyof typeof categories;
+export const CATEGORY_LIST = Object.keys(categories) as Category[];
+
+/** "#rrggbb" + alpha (0–1) -> rgba() string. */
+export function alpha(hex: string, a: number) {
+  const n = parseInt(hex.replace("#", ""), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+}

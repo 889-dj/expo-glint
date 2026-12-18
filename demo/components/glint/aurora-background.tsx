@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { Canvas, Fill, Shader, Skia, useClock, vec } from "@shopify/react-native-skia";
 import { useDerivedValue, useSharedValue } from "react-native-reanimated";
+import { useDragScrub } from "./use-drag-scrub";
 
 /**
  * AuroraBackground — soft, drifting aurora curtains rendered with a Skia shader.
@@ -10,7 +11,11 @@ import { useDerivedValue, useSharedValue } from "react-native-reanimated";
  * `quality` renders the shader at a lower resolution and scales it up. The
  * effect is smooth by nature, so 0.5 looks the same and costs ~4x less GPU.
  *
+ * Drag up or down and the aurora flows with your finger (then coasts back to
+ * its idle drift). Set `interactive={false}` to turn that off.
+ *
  * Dependencies: @shopify/react-native-skia, react-native-reanimated
+ * Also copy: use-drag-scrub.ts
  */
 
 const SKSL = `
@@ -101,6 +106,8 @@ export type AuroraBackgroundProps = {
   blend?: number;
   /** Render scale, 0.25–1. Lower is cheaper; 0.5 is visually identical. */
   quality?: number;
+  /** Let dragging scrub the animation. */
+  interactive?: boolean;
   background?: string;
   style?: StyleProp<ViewStyle>;
   children?: React.ReactNode;
@@ -112,11 +119,13 @@ export function AuroraBackground({
   amplitude = 1,
   blend = 0.6,
   quality = 0.5,
+  interactive = true,
   background = "#04040c",
   style,
   children,
 }: AuroraBackgroundProps) {
   const clock = useClock();
+  const drag = useDragScrub({ axis: "y", enabled: interactive });
   const [a, b, c] = useMemo(() => colors.map(hexToRgb), [colors]);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const q = Math.min(Math.max(quality, 0.25), 1);
@@ -127,7 +136,7 @@ export function AuroraBackground({
 
   const uniforms = useDerivedValue(() => ({
     resolution: vec(res.value.w, res.value.h),
-    time: (clock.value / 1000) * speed,
+    time: (clock.value / 1000) * speed + drag.offset.value * 0.006,
     amplitude,
     blend,
     colorA: a,
@@ -139,6 +148,7 @@ export function AuroraBackground({
     <View
       style={[styles.root, { backgroundColor: background }, style]}
       onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+      {...drag.handlers}
     >
       {effect && box.w > 0 ? (
         <Canvas

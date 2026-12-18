@@ -20,7 +20,7 @@ GLINT_REGISTRY=$(pwd) node packages/cli/bin/glint.mjs list
 
 ## Components
 - `aurora-background` — Skia shader aurora
-- `flow-gallery` — drifting curved image wall; drag to smudge, hold to lift
+- `flow-gallery` — drifting curved image wall; drag to scroll and smudge, hold to lift
 - `plasma-background` — Skia shader plasma
 - `shuffle-text` — scramble-then-resolve text (no native deps)
 - `shiny-text` — Skia text with a sweeping highlight
@@ -37,3 +37,12 @@ GLINT_REGISTRY=$(pwd) node packages/cli/bin/glint.mjs list
 - `click-spark` — tap bursts of sparks (Skia)
 - `glitch-text` — periodic red/cyan glitch
 - `goo-trail` — gooey metaball finger trail (Skia)
+- `particles-background` — drifting particles that flee your finger (Skia)
+- `dot-grid` — dots that swell and shove aside around your finger (Skia shader)
+- `swipe-deck` — swipeable card stack
+- `rotating-text` — inline word cycler
+- `type-text` — typewriter with cursor
+- `grain-overlay` — film grain overlay (Skia shader)
+
+### Shared helper
+`use-drag-scrub.ts` makes drags scrub an animation with momentum. Aurora, Plasma, Orbs, Starfield and Marquee use it; the CLI copies it automatically.

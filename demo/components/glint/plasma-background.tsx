@@ -13,6 +13,7 @@ import {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { useDragScrub } from "./use-drag-scrub";
 
 /**
  * PlasmaBackground — domain-warped plasma rendered with a Skia shader.
@@ -21,7 +22,10 @@ import {
  * `quality` renders at a lower resolution and scales up (plasma is smooth, so
  * 0.5 looks the same at ~4x less GPU cost).
  *
+ * Drag and the plasma flows with your finger (and coasts back to idle).
+ *
  * Dependencies: @shopify/react-native-skia, react-native-reanimated
+ * Also copy: use-drag-scrub.ts
  */
 
 const SKSL = `
@@ -117,6 +121,7 @@ export function PlasmaBackground({
   children,
 }: PlasmaBackgroundProps) {
   const clock = useClock();
+  const drag = useDragScrub({ axis: "y", enabled: interactive });
   const [a, b, c] = useMemo(() => colors.map(hexToRgb), [colors]);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const q = Math.min(Math.max(quality, 0.25), 1);
@@ -142,7 +147,7 @@ export function PlasmaBackground({
 
   const uniforms = useDerivedValue(() => ({
     resolution: vec(res.value.w, res.value.h),
-    time: (clock.value / 1000) * speed,
+    time: (clock.value / 1000) * speed + drag.offset.value * 0.006,
     scale,
     touch: vec(cur.value.x * q, cur.value.y * q),
     touchStrength: strength.value,
@@ -152,15 +157,18 @@ export function PlasmaBackground({
   }));
 
   const down = (e: GestureResponderEvent) => {
+    drag.handlers.onTouchStart?.(e);
     const { locationX: x, locationY: y } = e.nativeEvent;
     target.value = { x, y };
     cur.value = { x, y };
     strength.value = withTiming(1, { duration: 300 });
   };
   const move = (e: GestureResponderEvent) => {
+    drag.handlers.onTouchMove?.(e);
     target.value = { x: e.nativeEvent.locationX, y: e.nativeEvent.locationY };
   };
   const up = () => {
+    drag.handlers.onTouchEnd?.();
     strength.value = withTiming(0, { duration: 700 });
   };
 

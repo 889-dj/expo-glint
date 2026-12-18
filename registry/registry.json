@@ -5,7 +5,8 @@
     "aurora-background": {
       "description": "Animated aurora background rendered with a Skia runtime shader.",
       "files": [
-        "demo/components/glint/aurora-background.tsx"
+        "demo/components/glint/aurora-background.tsx",
+        "demo/components/glint/use-drag-scrub.ts"
       ],
       "dependencies": [
         "@shopify/react-native-skia",
@@ -13,7 +14,7 @@
       ]
     },
     "flow-gallery": {
-      "description": "Drifting curved wall of images. Drag to smudge, press and hold a card to lift it.",
+      "description": "Drifting curved image wall. Drag to scroll it, smudge it, or hold a card to lift it.",
       "files": [
         "demo/components/glint/flow-gallery.tsx"
       ],
@@ -25,7 +26,8 @@
     "plasma-background": {
       "description": "Flowing plasma background rendered with a Skia runtime shader.",
       "files": [
-        "demo/components/glint/plasma-background.tsx"
+        "demo/components/glint/plasma-background.tsx",
+        "demo/components/glint/use-drag-scrub.ts"
       ],
       "dependencies": [
         "@shopify/react-native-skia",
@@ -62,7 +64,8 @@
     "starfield-background": {
       "description": "Three-layer twinkling parallax starfield from a Skia shader.",
       "files": [
-        "demo/components/glint/starfield-background.tsx"
+        "demo/components/glint/starfield-background.tsx",
+        "demo/components/glint/use-drag-scrub.ts"
       ],
       "dependencies": [
         "@shopify/react-native-skia",
@@ -100,7 +103,8 @@
     "marquee": {
       "description": "Endless seamless horizontal scroller for any children. Hold to pause.",
       "files": [
-        "demo/components/glint/marquee.tsx"
+        "demo/components/glint/marquee.tsx",
+        "demo/components/glint/use-drag-scrub.ts"
       ],
       "dependencies": [
         "react-native-reanimated"
@@ -128,7 +132,8 @@
     "orbs-background": {
       "description": "Large soft gradient blobs drifting under a blur layer.",
       "files": [
-        "demo/components/glint/orbs-background.tsx"
+        "demo/components/glint/orbs-background.tsx",
+        "demo/components/glint/use-drag-scrub.ts"
       ],
       "dependencies": [
         "@shopify/react-native-skia",
@@ -167,6 +172,63 @@
       "description": "Gooey metaball blob that follows your finger like liquid.",
       "files": [
         "demo/components/glint/goo-trail.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    },
+    "particles-background": {
+      "description": "Drifting particles that wrap around and flee your finger.",
+      "files": [
+        "demo/components/glint/particles-background.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    },
+    "dot-grid": {
+      "description": "Field of dots that swell, glow and shove aside around your finger (one shader).",
+      "files": [
+        "demo/components/glint/dot-grid.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    },
+    "swipe-deck": {
+      "description": "Stack of cards; drag the top one away. No gesture-handler needed.",
+      "files": [
+        "demo/components/glint/swipe-deck.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "rotating-text": {
+      "description": "Cycles through words with a slide-up transition, usable inline.",
+      "files": [
+        "demo/components/glint/rotating-text.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "type-text": {
+      "description": "Typewriter with blinking cursor; can delete and cycle strings.",
+      "files": [
+        "demo/components/glint/type-text.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "grain-overlay": {
+      "description": "Animated film-grain overlay (Skia shader), ignores touches.",
+      "files": [
+        "demo/components/glint/grain-overlay.tsx"
       ],
       "dependencies": [
         "@shopify/react-native-skia",

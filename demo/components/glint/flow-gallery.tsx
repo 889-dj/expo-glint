@@ -27,20 +27,24 @@ import Animated, {
   useDerivedValue,
   useFrameCallback,
   useSharedValue,
+  withDelay,
   withSpring,
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
 
 /**
- * FlowGallery — a drifting, curved wall of images. Drag to smudge the wall
- * under your finger; press and hold a card to pause the wall and lift it.
+ * FlowGallery — a drifting, curved wall of images.
+ *  - Drag up/down to scroll the wall; it coasts, then goes back to drifting.
+ *  - Dragging also smudges the images under your finger.
+ *  - Press and hold a card to pause the wall and lift that card.
  *
- * Performance notes:
+ * Smoothness notes:
  *  - Each image is downloaded and decoded once and shared by every tile.
- *  - The smudge layer only exists while you are touching (and briefly after).
- *  - The pointer is eased on the UI thread, so the smear is smooth regardless
- *    of how irregularly touch events arrive.
+ *  - Images are pre-loaded into React Native's cache too, so the lifted card
+ *    never flashes empty.
+ *  - The lifted card matches the wall tile's position and curvature exactly,
+ *    and the wall stays frozen until it has been put back.
  *
  * Dependencies: @shopify/react-native-skia, react-native-reanimated
  */
@@ -62,7 +66,7 @@ export type FlowGalleryProps = {
   borderRadius?: number;
   /** 0 = flat, ~1.3 = strongly bent toward the viewer. */
   curvature?: number;
-  /** Vertical drift in px/second. Negative moves up, 0 stops. */
+  /** Idle vertical drift in px/second. Negative moves up, 0 stops. */
   speed?: number;
   opacity?: number;
   /** Fraction of the shorter side that fades at the edges. */
@@ -75,6 +79,8 @@ export type FlowGalleryProps = {
   holdDelay?: number;
   /** How far the held card rises, in px. */
   lift?: number;
+  /** Let dragging scroll the wall. */
+  scrollable?: boolean;
   grayscale?: boolean;
   dark?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -84,9 +90,12 @@ export type FlowGalleryProps = {
 
 const imageCache = new Map<string, Promise<SkImageType | null>>();
 
+function uriOf(source: string | number) {
+  return typeof source === "number" ? RNImage.resolveAssetSource(source)?.uri : source;
+}
+
 function loadImage(source: string | number): Promise<SkImageType | null> {
-  const uri =
-    typeof source === "number" ? RNImage.resolveAssetSource(source)?.uri : source;
+  const uri = uriOf(source);
   if (!uri) return Promise.resolve(null);
   let p = imageCache.get(uri);
   if (!p) {
@@ -142,6 +151,8 @@ const GRAY = [
   0, 0, 0, 1, 0,
 ];
 
+// ---------- geometry ----------
+
 const RATIO = 5 / 8;
 
 function mod(n: number, m: number) {
@@ -170,9 +181,27 @@ function computeGeometry(W: number, H: number, tileWidth: number, gap: number): 
   return { cols, rows, tw, th, gap, stride, wallH: rows * stride, W, H };
 }
 
-function slotTop(g: Geometry, row: number, col: number, offset: number) {
+/** Where a tile is drawn: center, scale and edge fade. Used on both threads. */
+function tileFrame(g: Geometry, row: number, col: number, offset: number, curvature: number, fade: number) {
+  "worklet";
   const shift = (col % 2) * (g.stride / 2);
-  return mod(row * g.stride + shift - offset, g.wallH) - g.stride;
+  const y = mod(row * g.stride + shift - offset, g.wallH) - g.stride;
+  const x = col * (g.tw + g.gap);
+  const cx = x + g.tw / 2;
+  const cy = y + g.th / 2;
+
+  // Edges bend toward the viewer: bigger and pushed outward as r grows.
+  const nx = (cx - g.W / 2) / (g.W / 2);
+  const ny = (cy - g.H / 2) / (g.H / 2);
+  const r2 = Math.min(nx * nx + ny * ny, 2);
+  const s = 1 + curvature * 0.14 * r2;
+  const px = g.W / 2 + (cx - g.W / 2) * (1 + curvature * 0.06 * r2);
+  const py = g.H / 2 + (cy - g.H / 2) * (1 + curvature * 0.06 * r2);
+
+  const fadePx = fade * Math.min(g.W, g.H);
+  const edge = Math.min(cx, g.W - cx, cy, g.H - cy);
+  const t = fadePx > 0 ? Math.max(0, Math.min(1, edge / fadePx)) : 1;
+  return { px, py, s, a: t * t * (3 - 2 * t) };
 }
 
 type TileProps = {
@@ -200,38 +229,17 @@ const Tile = memo(function Tile({
     if (image) loaded.value = withTiming(1, { duration: 650 });
   }, [image, loaded]);
 
-  const state = useDerivedValue(() => {
-    const shift = (col % 2) * (g.stride / 2);
-    const y = mod(row * g.stride + shift - offset.value, g.wallH) - g.stride;
-    const x = col * (tw + g.gap);
-    const cx = x + tw / 2;
-    const cy = y + th / 2;
-
-    // Edges bend toward the viewer: bigger and pushed outward as r grows.
-    const nx = (cx - g.W / 2) / (g.W / 2);
-    const ny = (cy - g.H / 2) / (g.H / 2);
-    const r2 = Math.min(nx * nx + ny * ny, 2);
-    const s = 1 + curvature * 0.14 * r2;
-    const px = g.W / 2 + (cx - g.W / 2) * (1 + curvature * 0.06 * r2);
-    const py = g.H / 2 + (cy - g.H / 2) * (1 + curvature * 0.06 * r2);
-
-    const fadePx = fade * Math.min(g.W, g.H);
-    const edge = Math.min(cx, g.W - cx, cy, g.H - cy);
-    const a = fadePx > 0 ? Math.max(0, Math.min(1, edge / fadePx)) : 1;
-    const eased = a * a * (3 - 2 * a);
-
-    return { px, py, s, a: eased * opacity };
-  });
+  const state = useDerivedValue(() => tileFrame(g, row, col, offset.value, curvature, fade));
 
   const transform = useDerivedValue(() => [
     { translateX: state.value.px },
     { translateY: state.value.py },
     { scale: state.value.s },
   ]);
-  const alpha = useDerivedValue(() => state.value.a);
+  const alpha = useDerivedValue(() => state.value.a * opacity);
   // Placeholder fades out as the image fades in (no pop).
-  const placeholderAlpha = useDerivedValue(() => state.value.a * (1 - loaded.value));
-  const imageAlpha = useDerivedValue(() => state.value.a * loaded.value);
+  const placeholderAlpha = useDerivedValue(() => 1 - loaded.value);
+  const imageAlpha = useDerivedValue(() => loaded.value);
 
   const clip = useMemo(
     () => rrect(rect(-tw / 2, -th / 2, tw, th), borderRadius, borderRadius),
@@ -239,7 +247,7 @@ const Tile = memo(function Tile({
   );
 
   return (
-    <Group transform={transform}>
+    <Group transform={transform} opacity={alpha}>
       <Group clip={clip}>
         <RoundedRect
           x={-tw / 2}
@@ -268,7 +276,9 @@ const Tile = memo(function Tile({
   );
 });
 
-type Focus = { x: number; y: number; w: number; h: number; item: FlowGalleryItem };
+type Focus = { px: number; py: number; s: number; item: FlowGalleryItem };
+
+// ---------- component ----------
 
 export function FlowGallery({
   items,
@@ -284,16 +294,18 @@ export function FlowGallery({
   brushSize = 88,
   holdDelay = 380,
   lift = 54,
+  scrollable = true,
   grayscale = false,
   dark = false,
   style,
 }: FlowGalleryProps) {
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [focus, setFocus] = useState<Focus | null>(null);
-  const [smudging, setSmudging] = useState(false);
 
   const offset = useSharedValue(0);
-  const run = useSharedValue(1);
+  const run = useSharedValue(1); // idle drift on/off
+  const fling = useSharedValue(0); // extra px/s left over from a released scroll
+  const touching = useSharedValue(0);
   const speedSV = useSharedValue(speed);
   const target = useSharedValue({ x: -10000, y: -10000 });
   const cur = useSharedValue({ x: -10000, y: -10000 });
@@ -304,9 +316,18 @@ export function FlowGallery({
     speedSV.value = speed;
   }, [speed, speedSV]);
 
+  // Warm React Native's image cache so the lifted card never flashes empty.
+  useEffect(() => {
+    items.forEach((it) => {
+      const uri = uriOf(it.source);
+      if (uri && typeof it.source === "string") RNImage.prefetch(uri).catch(() => {});
+    });
+  }, [items]);
+
   useFrameCallback((info) => {
     const dt = Math.min((info.timeSincePreviousFrame ?? 16) / 1000, 0.05);
-    offset.value += speedSV.value * run.value * dt;
+    offset.value += (speedSV.value * run.value + fling.value) * dt;
+    if (!touching.value) fling.value *= Math.exp(-dt * 2.4);
 
     // Ease the brush toward the finger on the UI thread; derive velocity from
     // the eased path so the smear is smooth and decays naturally at rest.
@@ -346,33 +367,39 @@ export function FlowGallery({
     };
   });
 
-  // --- touch handling (drag = smudge, hold = lift) ---
+  // --- touch: drag scrolls + smudges, hold lifts, tap presses ---
   const touch = useRef({
     startX: 0,
     startY: 0,
+    lastY: 0,
+    lastT: 0,
+    scrollV: 0,
     moved: false,
     held: false,
     timer: null as ReturnType<typeof setTimeout> | null,
     releaseTimer: null as ReturnType<typeof setTimeout> | null,
-    smudgeTimer: null as ReturnType<typeof setTimeout> | null,
   });
 
   const hitTest = useCallback(
-    (x: number, y: number): Focus | null => {
+    (x: number, y: number): { row: number; col: number; frame: ReturnType<typeof tileFrame> } | null => {
       if (!g || items.length === 0) return null;
-      const col = Math.floor(x / (g.tw + g.gap));
-      if (col < 0 || col >= g.cols) return null;
-      const left = col * (g.tw + g.gap);
-      if (x > left + g.tw) return null;
+      let best: { row: number; col: number; frame: ReturnType<typeof tileFrame> } | null = null;
+      let bestD = Infinity;
       for (let row = 0; row < g.rows; row++) {
-        const top = slotTop(g, row, col, offset.value);
-        if (y >= top && y <= top + g.th) {
-          return { x: left, y: top, w: g.tw, h: g.th, item: items[(row * g.cols + col) % items.length] };
+        for (let col = 0; col < g.cols; col++) {
+          const f = tileFrame(g, row, col, offset.value, curvature, fade);
+          if (Math.abs(x - f.px) <= (g.tw * f.s) / 2 && Math.abs(y - f.py) <= (g.th * f.s) / 2) {
+            const d = Math.hypot(x - f.px, y - f.py);
+            if (d < bestD) {
+              bestD = d;
+              best = { row, col, frame: f };
+            }
+          }
         }
       }
-      return null;
+      return best;
     },
-    [g, items, offset],
+    [g, items.length, offset, curvature, fade],
   );
 
   const clearHold = () => {
@@ -382,55 +409,71 @@ export function FlowGallery({
   };
 
   const onGrant = (e: GestureResponderEvent) => {
-    const { locationX: x, locationY: y } = e.nativeEvent;
+    const { locationX: x, locationY: y, timestamp } = e.nativeEvent;
     const t = touch.current;
-    if (t.releaseTimer) clearTimeout(t.releaseTimer);
-    t.releaseTimer = null;
-    if (t.smudgeTimer) clearTimeout(t.smudgeTimer);
-    t.smudgeTimer = null;
-    Object.assign(t, { startX: x, startY: y, moved: false, held: false });
+    if (t.releaseTimer) {
+      clearTimeout(t.releaseTimer);
+      t.releaseTimer = null;
+    }
+    Object.assign(t, { startX: x, startY: y, lastY: y, lastT: timestamp, scrollV: 0, moved: false, held: false });
+
+    touching.value = 1;
+    fling.value = 0; // catch a coasting wall
+    run.value = withTiming(0, { duration: 140 });
 
     // Start the brush at the finger with no residual velocity.
     target.value = { x, y };
     cur.value = { x, y };
     vel.value = { x: 0, y: 0 };
-    if (smudge > 0) setSmudging(true);
 
     clearHold();
     t.timer = setTimeout(() => {
-      if (t.moved) return;
+      if (t.moved || !g) return;
       const hit = hitTest(x, y);
       if (!hit) return;
       t.held = true;
-      setFocus(hit);
-      run.value = withTiming(0, { duration: 380 });
+      setFocus({ px: hit.frame.px, py: hit.frame.py, s: hit.frame.s, item: items[(hit.row * g.cols + hit.col) % items.length] });
       liftSV.value = withSpring(1, { damping: 15, stiffness: 170, mass: 0.8 });
     }, holdDelay);
   };
 
   const onMove = (e: GestureResponderEvent) => {
-    const { locationX: x, locationY: y } = e.nativeEvent;
+    const { locationX: x, locationY: y, timestamp } = e.nativeEvent;
     const t = touch.current;
-    if (Math.hypot(x - t.startX, y - t.startY) > 10) {
+    target.value = { x, y };
+    if (Math.hypot(x - t.startX, y - t.startY) > 10 && !t.held) {
       t.moved = true;
       clearHold();
     }
-    target.value = { x, y };
+    if (scrollable && !t.held) {
+      const dy = y - t.lastY;
+      offset.value -= dy; // the wall follows the finger
+      const dt = Math.max(timestamp - t.lastT, 1);
+      t.scrollV = t.scrollV * 0.4 + ((-dy / dt) * 1000) * 0.6;
+    }
+    t.lastY = y;
+    t.lastT = timestamp;
   };
 
   const onRelease = () => {
     const t = touch.current;
     clearHold();
+    touching.value = 0;
     if (t.held) {
-      run.value = withTiming(1, { duration: 700 });
       liftSV.value = withSpring(0, { damping: 18, stiffness: 190 });
-      t.releaseTimer = setTimeout(() => setFocus(null), 380);
-    } else if (!t.moved) {
-      hitTest(t.startX, t.startY)?.item.onPress?.();
+      // Keep the wall frozen until the card is back exactly on its tile.
+      run.value = withDelay(500, withTiming(1, { duration: 900 }));
+      t.releaseTimer = setTimeout(() => setFocus(null), 480);
+    } else {
+      if (!t.moved) {
+        const hit = hitTest(t.startX, t.startY);
+        if (hit && g) items[(hit.row * g.cols + hit.col) % items.length].onPress?.();
+      } else if (scrollable && Math.abs(t.scrollV) > 40) {
+        fling.value = t.scrollV; // coast, then settle back into the drift
+      }
+      run.value = withDelay(250, withTiming(1, { duration: 900 }));
     }
     t.held = false;
-    // Keep the smudge layer alive until the smear has fully settled.
-    t.smudgeTimer = setTimeout(() => setSmudging(false), 1100);
   };
 
   useEffect(
@@ -438,21 +481,22 @@ export function FlowGallery({
       const t = touch.current;
       if (t.timer) clearTimeout(t.timer);
       if (t.releaseTimer) clearTimeout(t.releaseTimer);
-      if (t.smudgeTimer) clearTimeout(t.smudgeTimer);
     },
     [],
   );
 
   const liftStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: -lift * liftSV.value }, { scale: 1 + 0.12 * liftSV.value }],
+    transform: [
+      { translateY: -lift * liftSV.value },
+      { scale: (focus?.s ?? 1) * (1 + 0.12 * liftSV.value) },
+    ],
     shadowOpacity: 0.5 * Math.min(liftSV.value, 1),
   }));
   const titleStyle = useAnimatedStyle(() => ({
     opacity: Math.max(0, Math.min(1, (liftSV.value - 0.3) / 0.7)),
-    transform: [{ translateY: 6 * (1 - Math.min(liftSV.value, 1)) }],
   }));
 
-  const useSmudge = smudging && smudge > 0 && smudgeEffect != null;
+  const useSmudge = smudge > 0 && smudgeEffect != null;
   const wall = g
     ? Array.from({ length: g.rows * g.cols }, (_, i) => {
         const row = Math.floor(i / g.cols);
@@ -488,33 +532,38 @@ export function FlowGallery({
       onResponderTerminate={onRelease}
     >
       <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
-        {useSmudge ? (
-          <Group
-            layer={
+        {/* Always the same tree: the layer never mounts or unmounts, so nothing flashes. */}
+        <Group
+          layer={
+            useSmudge ? (
               <Paint>
                 <RuntimeShader source={smudgeEffect!} uniforms={uniforms} />
               </Paint>
-            }
-          >
-            {wall}
-          </Group>
-        ) : (
-          <Group>{wall}</Group>
-        )}
+            ) : undefined
+          }
+        >
+          {wall}
+        </Group>
       </Canvas>
 
-      {focus ? (
+      {focus && g ? (
         <Animated.View
           pointerEvents="none"
           style={[
             styles.lifted,
-            { left: focus.x, top: focus.y, width: focus.w, height: focus.h, borderRadius },
+            {
+              left: focus.px - g.tw / 2,
+              top: focus.py - g.th / 2,
+              width: g.tw,
+              height: g.th,
+              borderRadius,
+            },
             liftStyle,
           ]}
         >
           <RNImage
             source={typeof focus.item.source === "string" ? { uri: focus.item.source } : focus.item.source}
-            style={{ width: focus.w, height: focus.h, borderRadius }}
+            style={{ width: g.tw, height: g.th, borderRadius }}
             resizeMode="cover"
           />
           {focus.item.title ? (

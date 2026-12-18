@@ -2,13 +2,18 @@ import { useMemo, useState } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { Canvas, Fill, Shader, Skia, useClock, vec } from "@shopify/react-native-skia";
 import { useDerivedValue, useSharedValue } from "react-native-reanimated";
+import { useDragScrub } from "./use-drag-scrub";
 
 /**
  * StarfieldBackground — three layers of twinkling stars drifting at different
  * speeds (parallax), rendered with a cheap Skia shader. Transparent between
  * stars, so `background` shows through.
  *
+ * Drag up or down and the stars glide with you, with the near layers moving
+ * faster than the far ones. They coast, then return to their slow drift.
+ *
  * Dependencies: @shopify/react-native-skia, react-native-reanimated
+ * Also copy: use-drag-scrub.ts
  */
 
 const SKSL = `
@@ -16,6 +21,7 @@ uniform float2 resolution;
 uniform float time;
 uniform float density;
 uniform float speed;
+uniform float scroll;
 uniform float3 tint;
 
 float hash21(float2 p) {
@@ -44,7 +50,7 @@ half4 main(float2 xy) {
   float3 col = float3(0.0);
   for (int i = 0; i < 3; i++) {
     float fi = float(i);
-    float2 p = uv + float2(fi * 3.7, time * speed * 0.02 * (1.0 + fi));
+    float2 p = uv + float2(fi * 3.7, time * speed * 0.02 * (1.0 + fi) - scroll * (0.45 + 0.35 * fi));
     float s = starLayer(p, 8.0 + fi * 9.0, time);
     float3 c = mix(float3(1.0), tint, fract(fi * 0.37 + 0.2));
     col += c * s * (0.55 + 0.15 * fi);
@@ -69,6 +75,8 @@ export type StarfieldBackgroundProps = {
   density?: number;
   /** Drift speed multiplier. Negative drifts the other way. */
   speed?: number;
+  /** Let dragging scroll the sky. */
+  interactive?: boolean;
   /** Secondary star color (hex) mixed in for variety. */
   tint?: string;
   background?: string;
@@ -79,12 +87,14 @@ export type StarfieldBackgroundProps = {
 export function StarfieldBackground({
   density = 0.35,
   speed = 1,
+  interactive = true,
   tint = "#93c5fd",
   background = "#03030a",
   style,
   children,
 }: StarfieldBackgroundProps) {
   const clock = useClock();
+  const drag = useDragScrub({ axis: "y", enabled: interactive });
   const tintRgb = useMemo(() => hexToRgb(tint), [tint]);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const res = useSharedValue({ w: 1, h: 1 });
@@ -95,6 +105,7 @@ export function StarfieldBackground({
     time: clock.value / 1000,
     density,
     speed,
+    scroll: drag.offset.value / res.value.h,
     tint: tintRgb,
   }));
 
@@ -102,6 +113,7 @@ export function StarfieldBackground({
     <View
       style={[styles.root, { backgroundColor: background }, style]}
       onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+      {...drag.handlers}
     >
       {effect && box.w > 0 ? (
         <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
