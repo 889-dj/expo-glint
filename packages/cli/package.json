@@ -1,0 +1,8 @@
+{
+  "name": "expo-glint",
+  "version": "0.1.0",
+  "description": "Copy-paste animated Skia components for Expo / React Native",
+  "type": "module",
+  "bin": { "expo-glint": "bin/glint.mjs" },
+  "license": "MIT"
+}

@@ -1,0 +1,177 @@
+{
+  "name": "expo-glint",
+  "version": "0.1.0",
+  "components": {
+    "aurora-background": {
+      "description": "Animated aurora background rendered with a Skia runtime shader.",
+      "files": [
+        "demo/components/glint/aurora-background.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    },
+    "flow-gallery": {
+      "description": "Drifting curved wall of images. Drag to smudge, press and hold a card to lift it.",
+      "files": [
+        "demo/components/glint/flow-gallery.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    },
+    "plasma-background": {
+      "description": "Flowing plasma background rendered with a Skia runtime shader.",
+      "files": [
+        "demo/components/glint/plasma-background.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    },
+    "shuffle-text": {
+      "description": "Characters scramble then resolve left to right. Tap to replay.",
+      "files": [
+        "demo/components/glint/shuffle-text.tsx"
+      ],
+      "dependencies": []
+    },
+    "shiny-text": {
+      "description": "Text with a highlight sweeping across it, drawn with Skia.",
+      "files": [
+        "demo/components/glint/shiny-text.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    },
+    "spotlight-card": {
+      "description": "Card with a soft light that follows your finger.",
+      "files": [
+        "demo/components/glint/spotlight-card.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    },
+    "starfield-background": {
+      "description": "Three-layer twinkling parallax starfield from a Skia shader.",
+      "files": [
+        "demo/components/glint/starfield-background.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    },
+    "gradient-text": {
+      "description": "Text filled with a seamlessly looping flowing gradient (Skia).",
+      "files": [
+        "demo/components/glint/gradient-text.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    },
+    "split-text": {
+      "description": "Letters or words rise and fade in, staggered. Wraps across lines.",
+      "files": [
+        "demo/components/glint/split-text.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "count-up": {
+      "description": "Number that counts smoothly on the UI thread, no re-renders.",
+      "files": [
+        "demo/components/glint/count-up.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "marquee": {
+      "description": "Endless seamless horizontal scroller for any children. Hold to pause.",
+      "files": [
+        "demo/components/glint/marquee.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "tilt-card": {
+      "description": "Card that tilts in 3D toward your finger and springs back.",
+      "files": [
+        "demo/components/glint/tilt-card.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "border-beam": {
+      "description": "A comet of light travelling around a card's border, with glow.",
+      "files": [
+        "demo/components/glint/border-beam.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    },
+    "orbs-background": {
+      "description": "Large soft gradient blobs drifting under a blur layer.",
+      "files": [
+        "demo/components/glint/orbs-background.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    },
+    "dock": {
+      "description": "Icon row that magnifies under your finger, like the macOS dock.",
+      "files": [
+        "demo/components/glint/dock.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "click-spark": {
+      "description": "Wrap anything; taps emit a burst of sparks.",
+      "files": [
+        "demo/components/glint/click-spark.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    },
+    "glitch-text": {
+      "description": "Text that periodically splits into red/cyan ghosts and snaps back.",
+      "files": [
+        "demo/components/glint/glitch-text.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "goo-trail": {
+      "description": "Gooey metaball blob that follows your finger like liquid.",
+      "files": [
+        "demo/components/glint/goo-trail.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    }
+  }
+}
