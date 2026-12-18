@@ -43,6 +43,12 @@ GLINT_REGISTRY=$(pwd) node packages/cli/bin/glint.mjs list
 - `rotating-text` — inline word cycler
 - `type-text` — typewriter with cursor
 - `grain-overlay` — film grain overlay (Skia shader)
+- `wave-text` — letters on a sine wave
+- `number-ticker` — odometer digits that roll
+- `progress-ring` — gradient circular progress (Skia)
+- `confetti-burst` — fire-on-demand confetti (Skia)
+- `shimmer-skeleton` — loading shimmer blocks (Skia)
+- `ripple-water` — touch ripples on a calm surface (Skia shader)
 
 ### Shared helper
 `use-drag-scrub.ts` makes drags scrub an animation with momentum. Aurora, Plasma, Orbs, Starfield and Marquee use it; the CLI copies it automatically.

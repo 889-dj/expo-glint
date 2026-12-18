@@ -234,6 +234,64 @@
         "@shopify/react-native-skia",
         "react-native-reanimated"
       ]
+    },
+    "wave-text": {
+      "description": "Letters ride a continuous sine wave, each a beat behind the last.",
+      "files": [
+        "demo/components/glint/wave-text.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "number-ticker": {
+      "description": "Odometer: change the value and each digit rolls to its new place.",
+      "files": [
+        "demo/components/glint/number-ticker.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "progress-ring": {
+      "description": "Circular progress arc with gradient; glides to each value.",
+      "files": [
+        "demo/components/glint/progress-ring.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    },
+    "confetti-burst": {
+      "description": "Raise a number to fire a burst of confetti with UI-thread physics.",
+      "files": [
+        "demo/components/glint/confetti-burst.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    },
+    "shimmer-skeleton": {
+      "description": "Loading placeholder with a soft sweeping highlight. Exports Shimmer.",
+      "files": [
+        "demo/components/glint/shimmer-skeleton.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    },
+    "ripple-water": {
+      "description": "Calm gradient surface; touches (and idle drops) spread fading rings.",
+      "files": [
+        "demo/components/glint/ripple-water.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
     }
   }
 }

@@ -24,6 +24,12 @@ import { BorderBeam } from "../components/glint/border-beam";
 import { SwipeDeck } from "../components/glint/swipe-deck";
 import { Dock, DockEmoji } from "../components/glint/dock";
 import { ClickSpark } from "../components/glint/click-spark";
+import { WaveText } from "../components/glint/wave-text";
+import { NumberTicker } from "../components/glint/number-ticker";
+import { ProgressRing } from "../components/glint/progress-ring";
+import { ConfettiBurst } from "../components/glint/confetti-burst";
+import { Shimmer } from "../components/glint/shimmer-skeleton";
+import { RippleWater } from "../components/glint/ripple-water";
 import { Backdrop, Hero, Stage } from "./ui";
 import { colors, type Category } from "./theme";
 
@@ -99,6 +105,100 @@ function DeckDemo() {
         ))}
       />
       <Label>Swipe the top card away</Label>
+    </Stage>
+  );
+}
+
+function Pill({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={styles.pill}>
+      <Text style={styles.pillText}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function TickerDemo() {
+  const [v, setV] = useState(1284);
+  return (
+    <Stage>
+      <NumberTicker value={v} prefix="$" style={{ ...big, fontSize: 64 }} />
+      <View style={{ flexDirection: "row", gap: 10 }}>
+        <Pill label="− 137" onPress={() => setV((x) => Math.max(0, x - 137))} />
+        <Pill label="+ 842" onPress={() => setV((x) => x + 842)} />
+        <Pill label="Random" onPress={() => setV(Math.floor(Math.random() * 99999))} />
+      </View>
+    </Stage>
+  );
+}
+
+function RingDemo() {
+  const [v, setV] = useState(0.72);
+  return (
+    <Stage>
+      <ProgressRing value={v} size={220} strokeWidth={16}>
+        <NumberTicker value={Math.round(v * 100)} suffix="%" style={{ ...big, fontSize: 46 }} />
+      </ProgressRing>
+      <View style={{ flexDirection: "row", gap: 10 }}>
+        {[0.25, 0.6, 1].map((n) => (
+          <Pill key={n} label={`${n * 100}%`} onPress={() => setV(n)} />
+        ))}
+      </View>
+    </Stage>
+  );
+}
+
+function ConfettiDemo() {
+  const [n, setN] = useState(0);
+  return (
+    <View style={{ flex: 1 }}>
+      <Stage>
+        <Text style={[big, { fontSize: 46, textAlign: "center", lineHeight: 50 }]}>{"You did\nit."}</Text>
+        <Pill label="Celebrate  🎉" onPress={() => setN((x) => x + 1)} />
+      </Stage>
+      <ConfettiBurst trigger={n} origin={{ x: 0.5, y: 0.5 }} />
+    </View>
+  );
+}
+
+function SkeletonDemo() {
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <Stage>
+      <View style={styles.skelCard}>
+        {loaded ? (
+          <>
+            <View style={styles.skelRow}>
+              <View style={styles.avatar}>
+                <Text style={{ fontSize: 24 }}>🌿</Text>
+              </View>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={styles.cardTitle}>Fern Studio</Text>
+                <Text style={[styles.cardSub, { marginTop: 0 }]}>Posted 2 minutes ago</Text>
+              </View>
+            </View>
+            <View style={[styles.skelImage, { backgroundColor: "#1f2a24", alignItems: "center", justifyContent: "center" }]}>
+              <Text style={{ fontSize: 54 }}>🪴</Text>
+            </View>
+            <Text style={styles.cardSub}>Loaded. Tap the button to bring the skeleton back.</Text>
+          </>
+        ) : (
+          <>
+            <View style={styles.skelRow}>
+              <Shimmer width={52} height={52} borderRadius={26} />
+              <View style={{ flex: 1, gap: 10 }}>
+                <Shimmer width="55%" height={14} />
+                <Shimmer width="35%" height={12} />
+              </View>
+            </View>
+            <Shimmer height={150} borderRadius={18} />
+            <View style={{ gap: 10 }}>
+              <Shimmer height={12} />
+              <Shimmer width="70%" height={12} />
+            </View>
+          </>
+        )}
+      </View>
+      <Pill label={loaded ? "Show skeleton" : "Load content"} onPress={() => setLoaded((v) => !v)} />
     </Stage>
   );
 }
@@ -481,9 +581,84 @@ export const DEMOS: Demo[] = [
     props: ["to", "from", "duration", "decimals", "prefix / suffix"],
     render: () => <CountUpDemo />,
   },
+  {
+    id: "ripple-water",
+    name: "Ripple Water",
+    category: "Backgrounds",
+    accent: "#60a5fa",
+    blurb: "A calm surface. Touch it and rings spread, overlap and fade. It drops its own ripples when idle.",
+    props: ["colors", "idle", "quality"],
+    render: () => (
+      <RippleWater>
+        <Hero eyebrow="Ripple water" title={"Touch the\nsurface"} sub="Tap or drag. Rings spread and fade." buttons={false} />
+      </RippleWater>
+    ),
+  },
+  {
+    id: "wave-text",
+    name: "Wave Text",
+    category: "Text",
+    accent: "#38bdf8",
+    blurb: "Letters ride a continuous sine wave, each one a beat behind the last.",
+    props: ["text", "amplitude", "speed", "spread"],
+    render: () => (
+      <Stage>
+        <WaveText text="Make waves" amplitude={12} style={{ ...big, fontSize: 52 }} />
+        <Label>One shared phase drives every letter</Label>
+      </Stage>
+    ),
+  },
+  {
+    id: "number-ticker",
+    name: "Number Ticker",
+    category: "Text",
+    accent: "#fbbf24",
+    blurb: "An odometer. Change the value and each digit rolls to its new place.",
+    props: ["value", "decimals", "separator", "prefix / suffix", "duration"],
+    render: () => <TickerDemo />,
+  },
+  {
+    id: "progress-ring",
+    name: "Progress Ring",
+    category: "Cards",
+    accent: "#34d399",
+    blurb: "A circular progress arc with a gradient. It glides to each new value; children sit in the middle.",
+    props: ["value", "size", "strokeWidth", "colors", "trackColor"],
+    render: () => <RingDemo />,
+  },
+  {
+    id: "shimmer-skeleton",
+    name: "Shimmer",
+    category: "Cards",
+    accent: "#a78bfa",
+    blurb: "Loading placeholders with a soft highlight sweeping across. Compose a few to sketch a screen.",
+    props: ["width", "height", "borderRadius", "baseColor", "highlightColor"],
+    render: () => <SkeletonDemo />,
+  },
+  {
+    id: "confetti-burst",
+    name: "Confetti Burst",
+    category: "Touch",
+    accent: "#f472b6",
+    blurb: "Raise a number to fire a burst. Pieces fly up, tumble and fall, then fade.",
+    props: ["trigger", "count", "colors", "origin", "spread", "gravity"],
+    render: () => <ConfettiDemo />,
+  },
 ];
 
 const styles = StyleSheet.create({
+  skelCard: {
+    alignSelf: "stretch",
+    gap: 18,
+    padding: 18,
+    borderRadius: 22,
+    backgroundColor: "#10101a",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "rgba(255,255,255,0.1)",
+  },
+  skelRow: { flexDirection: "row", alignItems: "center", gap: 14 },
+  skelImage: { height: 150, borderRadius: 18 },
+  avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: "#1f2a24", alignItems: "center", justifyContent: "center" },
   label: { color: colors.faint, fontSize: 13, letterSpacing: 0.3 },
   stat: { color: colors.text, fontSize: 48, fontWeight: "800", letterSpacing: -1 },
   statRow: { gap: 2 },
