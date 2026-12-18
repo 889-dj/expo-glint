@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Image as RNImage, Platform, Pressable, StyleSheet, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from "react-native";
 import {
+  Blur,
   Canvas,
   Fill,
+  Group,
+  Paint,
   Image as SkImage,
   ImageShader,
   Shader,
@@ -14,10 +17,10 @@ import { Easing, useDerivedValue, useSharedValue, withTiming } from "react-nativ
 /**
  * MorphSlider — an image slider that melts from one picture into the next.
  *  - Swipe left or right, tap a dot, or let it autoplay.
- *  - A noise field pushes each image sideways while the two blend, so the
- *    pictures seem to flow into each other instead of just fading.
+ *  - Each picture is smeared along a swirl and its colours are split while the
+ *    two blend, then both settle sharp again.
  *  - On the web build (no runtime shaders over images) it falls back to a
- *    plain crossfade.
+ *    blurred crossfade.
  *
  * Dependencies: @shopify/react-native-skia, react-native-reanimated
  */
@@ -28,7 +31,7 @@ export type MorphSliderProps = {
   width?: number;
   height?: number;
   borderRadius?: number;
-  /** How far the pictures are pushed while they melt, in px. */
+  /** How hard the pictures swirl and split colour mid-transition, 0–1. */
   strength?: number;
   /** Transition time in ms. */
   duration?: number;
@@ -78,28 +81,37 @@ uniform float2 size;
 uniform float progress;
 uniform float strength;
 
-float hash(float2 p) {
-  return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453);
-}
-float noise(float2 p) {
-  float2 i = floor(p);
-  float2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + float2(1.0, 0.0)), f.x),
-             mix(hash(i + float2(0.0, 1.0)), hash(i + float2(1.0, 1.0)), f.x), f.y);
+float2 rot(float2 d, float ang) {
+  float c = cos(ang);
+  float s = sin(ang);
+  return float2(d.x * c - d.y * s, d.x * s + d.y * c);
 }
 
+// Each picture is blurred along a swirl around the centre. The red, green and
+// blue channels use slightly different angles, which splits the colours.
 half4 main(float2 xy) {
-  float2 uv = xy / size;
-  float n = noise(uv * float2(3.0, 5.0)) * 0.6 + noise(uv * float2(7.0, 11.0)) * 0.4;
   float p = progress;
-  // Each picture is pushed along the noise field; the one leaving moves away, the one arriving settles in.
-  float2 push = float2(n - 0.5, (n - 0.5) * 0.4) * strength;
-  half4 from = a.eval(xy + push * p * 2.0);
-  half4 to = b.eval(xy - push * (1.0 - p) * 2.0);
-  // The blend edge follows the noise so it melts in patches.
-  float edge = smoothstep(0.0, 1.0, clamp((p * 1.6 - n * 0.6) * 1.4, 0.0, 1.0));
-  return mix(from, to, half(edge));
+  // 0 at both ends, 1 in the middle, so the picture rests sharp.
+  float peak = sin(p * 3.14159265);
+  float amt = peak * strength * 0.8;
+  float split = peak * strength * 0.03;
+  float2 c = size * 0.5;
+  float2 d = xy - c;
+  half3 fa = half3(0.0);
+  half3 fb = half3(0.0);
+  for (int i = 0; i < 12; i++) {
+    float t = float(i) / 11.0 - 0.5;
+    float zoom = 1.0 + amt * abs(t) * 0.2;
+    float2 pa0 = c + rot(d, amt * t + split) * zoom;
+    float2 pa1 = c + rot(d, amt * t) * zoom;
+    float2 pa2 = c + rot(d, amt * t - split) * zoom;
+    fa += half3(a.eval(pa0).r, a.eval(pa1).g, a.eval(pa2).b);
+    float2 pb0 = c + rot(d, -amt * t + split) * zoom;
+    float2 pb1 = c + rot(d, -amt * t) * zoom;
+    float2 pb2 = c + rot(d, -amt * t - split) * zoom;
+    fb += half3(b.eval(pb0).r, b.eval(pb1).g, b.eval(pb2).b);
+  }
+  return half4(mix(fa, fb, half(smoothstep(0.25, 0.75, p))) / 12.0, 1.0);
 }
 `;
 const meltEffect = Platform.OS === "web" ? null : Skia.RuntimeEffect.Make(MELT_SKSL);
@@ -112,7 +124,7 @@ export function MorphSlider({
   width = 320,
   height = 400,
   borderRadius = 24,
-  strength = 90,
+  strength = 0.7,
   duration = 1100,
   interval = 0,
   dots = true,
@@ -169,6 +181,7 @@ export function MorphSlider({
     strength,
   }));
   const fade = useDerivedValue(() => progress.value);
+  const blur = useDerivedValue(() => Math.sin(progress.value * Math.PI) * strength * 14);
 
   const onStart = (e: GestureResponderEvent) => {
     touchX.current = e.nativeEvent.pageX;
@@ -195,15 +208,15 @@ export function MorphSlider({
           {a && b && meltEffect ? (
             <Fill>
               <Shader source={meltEffect} uniforms={uniforms}>
-                <ImageShader image={a} fit="cover" rect={{ x: 0, y: 0, width, height }} />
-                <ImageShader image={b} fit="cover" rect={{ x: 0, y: 0, width, height }} />
+                <ImageShader image={a} fit="cover" tx="clamp" ty="clamp" rect={{ x: 0, y: 0, width, height }} />
+                <ImageShader image={b} fit="cover" tx="clamp" ty="clamp" rect={{ x: 0, y: 0, width, height }} />
               </Shader>
             </Fill>
           ) : (
-            <>
+            <Group layer={<Paint><Blur blur={blur} /></Paint>}>
               {a ? <SkImage image={a} x={0} y={0} width={width} height={height} fit="cover" /> : null}
               {b ? <SkImage image={b} x={0} y={0} width={width} height={height} fit="cover" opacity={fade} /> : null}
-            </>
+            </Group>
           )}
         </Canvas>
       </View>
