@@ -405,6 +405,16 @@
         "@shopify/react-native-skia",
         "react-native-reanimated"
       ]
+    },
+    "morph-slider": {
+      "description": "An image slider that melts from one picture into the next.",
+      "files": [
+        "demo/components/glint/morph-slider.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
     }
   }
 }

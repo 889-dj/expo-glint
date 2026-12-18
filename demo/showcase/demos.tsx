@@ -8,6 +8,7 @@ import { ParticlesBackground } from "../components/glint/particles-background";
 import { DotGrid } from "../components/glint/dot-grid";
 import { GrainOverlay } from "../components/glint/grain-overlay";
 import { FlowGallery, type FlowGalleryItem } from "../components/glint/flow-gallery";
+import { MorphSlider } from "../components/glint/morph-slider";
 import { GooTrail } from "../components/glint/goo-trail";
 import { ShuffleText } from "../components/glint/shuffle-text";
 import { ShinyText } from "../components/glint/shiny-text";
@@ -65,6 +66,8 @@ const GALLERY: FlowGalleryItem[] = TITLES.map((title, i) => ({
   source: `https://picsum.photos/seed/glint-arch-${i}/640/400`,
   title,
 }));
+
+const SLIDES = [0, 1, 2, 3, 4].map((i) => `https://picsum.photos/seed/glint-melt-${i}/640/800`);
 
 const big = { color: colors.text, fontWeight: "800" as const, letterSpacing: -1 };
 
@@ -355,6 +358,20 @@ export const DEMOS: Demo[] = [
       <FlowGallery items={GALLERY} dark>
         <Hero eyebrow="Gallery" title={"Drift. Smudge.\nLift."} sub="Drag to scroll · hold a card to lift it" buttons={false} />
       </FlowGallery>
+    ),
+  },
+  {
+    id: "morph-slider",
+    name: "Morph Slider",
+    category: "Touch",
+    accent: "#f472b6",
+    blurb: "An image slider that melts from one picture into the next. Swipe, tap a dot, or let it autoplay.",
+    props: ["images", "strength", "duration", "interval", "borderRadius"],
+    render: () => (
+      <Stage>
+        <MorphSlider images={SLIDES} width={300} height={380} interval={4500} />
+        <Label>Swipe or tap a dot</Label>
+      </Stage>
     ),
   },
   {

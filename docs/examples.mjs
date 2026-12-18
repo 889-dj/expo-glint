@@ -234,6 +234,11 @@ import { GrainOverlay } from "./glint/grain-overlay";`,
         back={face("#27272a", "Other side", "Backface hidden, so it stays clean.")}
       />`,
   },
+  "morph-slider": {
+    imports: `import { MorphSlider } from "./glint/morph-slider";`,
+    helpers: `const SLIDES = [0, 1, 2, 3, 4].map((i) => "https://picsum.photos/seed/glint-melt-" + i + "/640/800");`,
+    body: `<MorphSlider images={SLIDES} width={300} height={380} interval={4500} />`,
+  },
   "morph-blob": {
     imports: `import { MorphBlob } from "./glint/morph-blob";`,
     body: `<MorphBlob size={280}>
