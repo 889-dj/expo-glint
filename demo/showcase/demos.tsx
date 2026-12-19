@@ -1005,7 +1005,7 @@ export const DEMOS: Demo[] = [
 
 const styles = StyleSheet.create({
   switchList: { alignSelf: "stretch", gap: 22, paddingHorizontal: 24 },
-  switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 16 },
   switchLabel: { color: colors.text, fontSize: 18, fontWeight: "600" },
   rippleLight: { borderRadius: 999, backgroundColor: "#fafafa", alignSelf: "stretch" },
   rippleDark: { borderRadius: 999, backgroundColor: "#18181b", alignSelf: "stretch", borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(255,255,255,0.22)" },
