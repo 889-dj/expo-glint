@@ -259,7 +259,7 @@ export function CameraIsland({
   }));
 
   return (
-    <View pointerEvents="box-none" style={[styles.root, { top }, style]}>
+    <View pointerEvents="box-none" style={[styles.root, { top, height: openHeight + 260 }, style]}>
       <Animated.View
         style={[styles.island, island]}
         onTouchStart={down}
