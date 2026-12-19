@@ -251,6 +251,12 @@ export function CameraIsland({
   }));
   const content = useAnimatedStyle(() => ({ opacity: Math.max(0, (p.value - 0.35) / 0.65) }));
   const flashStyle = useAnimatedStyle(() => ({ opacity: flash.value }));
+  // Swipes that start in the status-bar strip belong to the OS (notification shade),
+  // so the pull happens on a grabber just below the pill instead.
+  const grab = useAnimatedStyle(() => ({
+    opacity: Math.max(0, 1 - p.value * 3),
+    height: p.value > 0.05 ? 0 : 52, // collapses once open so it never blocks the photos
+  }));
 
   return (
     <View pointerEvents="box-none" style={[styles.root, { top }, style]}>
@@ -296,6 +302,16 @@ export function CameraIsland({
       </Animated.View>
 
       {/* Instant-film photos hang under the island. */}
+      <Animated.View
+        style={[styles.grabZone, { top: pillHeight, transform: [{ translateX: off }] }, grab]}
+        onTouchStart={down}
+        onTouchMove={move}
+        onTouchEnd={up}
+        onTouchCancel={up}
+      >
+        <View style={styles.grabBar} />
+      </Animated.View>
+
       <View pointerEvents="box-none" style={[styles.film, { top: pillHeight + 14, transform: [{ translateX: off }] }]}>
         {photos.map((ph, i) => (
           <Polaroid
@@ -403,6 +419,8 @@ function Polaroid({
 
 const styles = StyleSheet.create({
   root: { position: "absolute", left: 0, right: 0, alignItems: "center", zIndex: 1000 },
+  grabZone: { position: "absolute", width: 190, height: 52, alignItems: "center", paddingTop: 10 },
+  grabBar: { width: 38, height: 5, borderRadius: 3, backgroundColor: "rgba(120,120,128,0.55)" },
   island: { backgroundColor: "#000", overflow: "hidden", alignItems: "center" },
   controls: {
     position: "absolute",
