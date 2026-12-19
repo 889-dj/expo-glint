@@ -135,13 +135,24 @@ export function ReceiptPrinter({
 
   const paper = useAnimatedStyle(() => {
     const t = ph.value;
-    // Steps of one line at a time while printing.
-    const lines = Math.min(rows.length, Math.floor((t / printMs) * rows.length));
-    const printed = t >= printMs ? paperH : TOP_PAD + lines * LINE;
-    let y = -paperH + printed;
+    const f = Math.min(rows.length, (t / printMs) * rows.length);
+    const whole = Math.floor(f);
+    // Each line is fed with a quick ease, then the roller pauses, like the real thing.
+    const u = Math.min(1, (f - whole) / 0.55);
+    const eased = u * u * (3 - 2 * u);
+    const feed = t >= printMs ? paperH : TOP_PAD + (whole + eased) * LINE;
+    let y = -paperH + Math.min(paperH, feed);
+    // A faint shudder while the roller is turning.
+    const printing = t < printMs && u < 1 ? 1 : 0;
+    const shake = printing * Math.sin(t * 0.09) * 0.5;
+    let rot = 0;
     const tt = (t - printMs - hold) / tearMs;
-    if (tt > 0) y -= Math.min(1, tt) * Math.min(1, tt) * (paperH + 120);
-    return { transform: [{ translateY: y - pull.value }], opacity: tt > 0 ? 1 - Math.min(1, tt) * 0.2 : 1 };
+    if (tt > 0) {
+      const e = Math.min(1, tt);
+      y -= e * e * (paperH + 120);
+      rot = e * -4;
+    }
+    return { opacity: 1, transform: [{ translateX: shake }, { translateY: y - pull.value }, { rotate: `${rot}deg` }] };
   });
 
   const blink = useAnimatedStyle(() => ({

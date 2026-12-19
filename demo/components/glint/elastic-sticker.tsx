@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Image, StyleSheet, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from "react-native";
 import Animated, {
   useAnimatedStyle,
@@ -11,10 +11,12 @@ import Animated, {
 } from "react-native-reanimated";
 
 /**
- * ElasticSticker — a die-cut sticker you can pick up.
+ * ElasticSticker — a die-cut sticker you can pick up and peel.
  *  - Drag it anywhere: it lifts, tilts with your movement and wobbles to a stop.
- *  - Press near a corner to peel it back; now and then a corner lifts by
- *    itself so people know it can be peeled.
+ *  - Press near a corner and pull toward the middle: the corner curls back
+ *    along a straight fold, showing the sticker's back. Let go and it
+ *    sticks down again with a bounce.
+ *  - Now and then a corner lifts by itself so people know it can be peeled.
  *
  * Dependencies: react-native-reanimated
  */
@@ -29,7 +31,7 @@ export type ElasticStickerProps = {
   /** White die-cut border width. */
   border?: number;
   borderColor?: string;
-  /** Color of the sticker's back, seen when a corner peels. */
+  /** Color of the sticker's back, seen on the peeled flap. */
   backColor?: string;
   /** 0..1 — strength of the gloss that slides across when it tilts. */
   sheen?: number;
@@ -39,7 +41,7 @@ export type ElasticStickerProps = {
   tilt?: number;
   /** 0..1 — how bouncy the wobble is. */
   elasticity?: number;
-  /** Lift a corner every few seconds. */
+  /** Lift a corner every few seconds until someone touches it. */
   idleHint?: boolean;
   draggable?: boolean;
   /** Spring back to where it started when released. */
@@ -50,7 +52,23 @@ export type ElasticStickerProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-type Corner = 0 | 1 | 2 | 3; // top-left, top-right, bottom-right, bottom-left
+const R2 = Math.SQRT2;
+
+/**
+ * Geometry of a peel, in the sticker's own pixels.
+ * The fold is a straight line across the corner, `p` px in from it along the
+ * diagonal. Everything on the corner side of the line is cut away, and its
+ * mirror image lies on top as the flap.
+ */
+function geo(c: number, p: number, W: number, H: number) {
+  "worklet";
+  const cx = c === 1 || c === 2 ? W : 0;
+  const cy = c >= 2 ? H : 0;
+  const dx = (c === 1 || c === 2 ? -1 : 1) / R2;
+  const dy = (c >= 2 ? -1 : 1) / R2;
+  const phi = Math.atan2(-dx, dy); // rotation that turns "down" into the inward diagonal
+  return { cx, cy, dx, dy, phi, fx: cx + dx * p, fy: cy + dy * p };
+}
 
 export function ElasticSticker({
   src,
@@ -72,27 +90,31 @@ export function ElasticSticker({
   children,
   style,
 }: ElasticStickerProps) {
+  const W = width;
+  const H = height;
+  const S = Math.max(W, H) * 3;
+  const pmax = Math.min(W, H) * 0.5;
+
   const x = useSharedValue(0);
   const y = useSharedValue(0);
   const lift = useSharedValue(0);
-  const tx = useSharedValue(0); // tilt around the x axis (from vertical motion)
+  const tx = useSharedValue(0);
   const ty = useSharedValue(0);
-  const peel = useSharedValue(0);
-  const [corner, setCorner] = useState<Corner>(2);
-  const start = useRef({ px: 0, py: 0, x: 0, y: 0, lastX: 0, lastY: 0, held: false });
+  const peel = useSharedValue(0); // 0..1 of pmax
+  const corner = useSharedValue(2); // 0 TL, 1 TR, 2 BR, 3 BL
+  const g = useRef({ px: 0, py: 0, x: 0, y: 0, lastX: 0, lastY: 0, mode: "none" as "none" | "drag" | "peel", c: 2, base: 0 });
   const pos = useRef({ x: 0, y: 0 });
 
   const damping = 18 - 14 * Math.max(0, Math.min(1, elasticity));
 
-  // A corner lifts on its own now and then.
   useEffect(() => {
     if (!idleHint) return;
     peel.value = withDelay(
       1800,
       withRepeat(
         withSequence(
-          withTiming(0.55, { duration: 700 }),
-          withTiming(0.55, { duration: 500 }),
+          withTiming(0.3, { duration: 800 }),
+          withTiming(0.3, { duration: 500 }),
           withSpring(0, { damping: 8, stiffness: 140 }),
           withTiming(0, { duration: 3600 }),
         ),
@@ -104,49 +126,65 @@ export function ElasticSticker({
 
   const down = (e: GestureResponderEvent) => {
     const { locationX: lx, locationY: ly, pageX, pageY } = e.nativeEvent;
-    start.current = { px: pageX, py: pageY, x: pos.current.x, y: pos.current.y, lastX: pageX, lastY: pageY, held: true };
-    const right = lx > width / 2;
-    const bottom = ly > height / 2;
-    const nearCorner = Math.min(right ? width - lx : lx, bottom ? height - ly : ly) < Math.min(width, height) * 0.3;
-    if (nearCorner || !draggable) {
-      setCorner((bottom ? (right ? 2 : 3) : right ? 1 : 0) as Corner);
-      peel.value = withSpring(1, { damping: 14, stiffness: 160 });
-    }
-    if (draggable) {
+    const right = lx > W / 2;
+    const bottom = ly > H / 2;
+    const c = bottom ? (right ? 2 : 3) : right ? 1 : 0;
+    const dxc = right ? W - lx : lx;
+    const dyc = bottom ? H - ly : ly;
+    const near = Math.hypot(dxc, dyc) < Math.min(W, H) * 0.34;
+    g.current = { px: pageX, py: pageY, x: pos.current.x, y: pos.current.y, lastX: pageX, lastY: pageY, mode: near ? "peel" : draggable ? "drag" : "none", c, base: 0.14 };
+    if (near) {
+      corner.value = c;
+      peel.value = withTiming(0.14, { duration: 90 });
+    } else if (draggable) {
       lift.value = withSpring(1, { damping: 12, stiffness: 180 });
       onDragStart?.();
     }
   };
+
   const move = (e: GestureResponderEvent) => {
-    if (!draggable || !start.current.held) return;
+    const s = g.current;
     const { pageX, pageY } = e.nativeEvent;
-    const nx = start.current.x + (pageX - start.current.px);
-    const ny = start.current.y + (pageY - start.current.py);
+    if (s.mode === "peel") {
+      const dx = (s.c === 1 || s.c === 2 ? -1 : 1) / R2;
+      const dy = (s.c >= 2 ? -1 : 1) / R2;
+      // Pull toward the middle to peel; push back to lay it flat again.
+      const along = (pageX - s.px) * dx + (pageY - s.py) * dy;
+      peel.value = Math.max(0, Math.min(1, s.base + along / pmax));
+      return;
+    }
+    if (s.mode !== "drag") return;
+    const nx = s.x + (pageX - s.px);
+    const ny = s.y + (pageY - s.py);
     pos.current = { x: nx, y: ny };
     x.value = nx;
     y.value = ny;
-    // Tilt follows how fast the finger is moving.
-    const vx = pageX - start.current.lastX;
-    const vy = pageY - start.current.lastY;
-    start.current.lastX = pageX;
-    start.current.lastY = pageY;
+    const vx = pageX - s.lastX;
+    const vy = pageY - s.lastY;
+    s.lastX = pageX;
+    s.lastY = pageY;
     ty.value = withSpring(Math.max(-1, Math.min(1, vx / 14)), { damping: 14, stiffness: 200 });
     tx.value = withSpring(Math.max(-1, Math.min(1, -vy / 14)), { damping: 14, stiffness: 200 });
   };
+
   const up = () => {
-    start.current.held = false;
-    peel.value = withSpring(0, { damping: 9, stiffness: 150 });
-    // Let go: wobble to a stop.
-    const wobble = { damping, stiffness: 160, mass: 0.9 };
-    lift.value = withSpring(0, wobble);
-    tx.value = withSpring(0, { damping: damping * 0.45, stiffness: 120 });
-    ty.value = withSpring(0, { damping: damping * 0.45, stiffness: 120 });
-    if (snapBack) {
-      pos.current = { x: 0, y: 0 };
-      x.value = withSpring(0, wobble);
-      y.value = withSpring(0, wobble);
+    const s = g.current;
+    if (s.mode === "peel") {
+      // Sticks back down with a little bounce.
+      peel.value = withSpring(0, { damping: 9, stiffness: 150, mass: 0.8 });
+    } else if (s.mode === "drag") {
+      const wobble = { damping, stiffness: 160, mass: 0.9 };
+      lift.value = withSpring(0, wobble);
+      tx.value = withSpring(0, { damping: damping * 0.45, stiffness: 120 });
+      ty.value = withSpring(0, { damping: damping * 0.45, stiffness: 120 });
+      if (snapBack) {
+        pos.current = { x: 0, y: 0 };
+        x.value = withSpring(0, wobble);
+        y.value = withSpring(0, wobble);
+      }
+      onDragEnd?.();
     }
-    if (draggable) onDragEnd?.();
+    s.mode = "none";
   };
 
   const card = useAnimatedStyle(() => ({
@@ -171,25 +209,85 @@ export function ElasticSticker({
   }));
   const gloss = useAnimatedStyle(() => ({
     opacity: sheen * (0.35 + Math.abs(ty.value) * 0.5 + Math.abs(tx.value) * 0.3),
-    transform: [{ translateX: ty.value * width * 0.5 - width * 0.1 }, { rotate: "24deg" }],
+    transform: [{ translateX: ty.value * W * 0.5 - W * 0.1 }, { rotate: "24deg" }],
   }));
-  const fold = useAnimatedStyle(() => {
-    const p = Math.max(0, peel.value) * Math.min(width, height) * 0.38;
-    const s = p * 1.4142;
-    return { width: s, height: s, transform: [{ rotate: "45deg" }] };
+
+  // A: a big square, rotated so its far edge lies on the fold line. It clips
+  // the sticker to the part that is still stuck down.
+  const clipA = useAnimatedStyle(() => {
+    const k = geo(corner.value, peel.value * pmax, W, H);
+    const ax = k.fx + k.dx * (S / 2);
+    const ay = k.fy + k.dy * (S / 2);
+    return { left: ax - S / 2, top: ay - S / 2, transform: [{ rotate: `${k.phi}rad` }] };
+  });
+  // B: the sticker itself, counter-rotated and moved back to its true place.
+  const faceB = useAnimatedStyle(() => {
+    const k = geo(corner.value, peel.value * pmax, W, H);
+    const ax = k.fx + k.dx * (S / 2);
+    const ay = k.fy + k.dy * (S / 2);
+    const vx = W / 2 - ax;
+    const vy = H / 2 - ay;
+    const c = Math.cos(k.phi);
+    const s = Math.sin(k.phi);
+    const lx = vx * c + vy * s;
+    const ly = -vx * s + vy * c;
+    return { left: S / 2 + lx - W / 2, top: S / 2 + ly - H / 2, transform: [{ rotate: `${-k.phi}rad` }] };
+  });
+  // The flap (and its shadow): the cut-off corner, mirrored across the fold.
+  const flap = useAnimatedStyle(() => {
+    const p = peel.value * pmax;
+    const q = Math.max(p, 0.01);
+    const k = geo(corner.value, p, W, H);
+    return {
+      opacity: p < 1.5 ? 0 : 1,
+      width: 2 * q,
+      height: q,
+      left: k.fx + k.dx * (q / 2) - q,
+      top: k.fy + k.dy * (q / 2) - q / 2,
+      transform: [{ rotate: `${k.phi}rad` }],
+    };
+  });
+  const flapShadow = useAnimatedStyle(() => {
+    const p = peel.value * pmax;
+    const q = Math.max(p * 1.22, 0.01);
+    const k = geo(corner.value, p, W, H);
+    return {
+      opacity: p < 1.5 ? 0 : 0.22,
+      width: 2 * q,
+      height: q,
+      left: k.fx + k.dx * (q / 2) - q,
+      top: k.fy + k.dy * (q / 2) - q / 2,
+      transform: [{ rotate: `${k.phi}rad` }],
+    };
+  });
+  const flapSquare = useAnimatedStyle(() => {
+    const q = Math.max(peel.value * pmax, 0.01);
+    const L = q * R2;
+    return { width: L, height: L, left: q - L / 2, top: -L / 2 };
+  });
+  const shadowSquare = useAnimatedStyle(() => {
+    const q = Math.max(peel.value * pmax * 1.22, 0.01);
+    const L = q * R2;
+    return { width: L, height: L, left: q - L / 2, top: -L / 2 };
   });
 
-  const foldPos: ViewStyle =
-    corner === 0
-      ? { left: 0, top: 0 }
-      : corner === 1
-        ? { right: 0, top: 0 }
-        : corner === 2
-          ? { right: 0, bottom: 0 }
-          : { left: 0, bottom: 0 };
+  const face = (
+    <View style={{ width: W, height: H, borderRadius: radius, backgroundColor: borderColor, padding: border, overflow: "hidden" }}>
+      <View style={{ flex: 1, borderRadius: Math.max(0, radius - border), overflow: "hidden", backgroundColor: "#27272a" }}>
+        {src ? <Image source={{ uri: src }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : children}
+      </View>
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          { position: "absolute", top: -H * 0.2, bottom: -H * 0.2, width: W * 0.28, left: W * 0.35, backgroundColor: "#fff" },
+          gloss,
+        ]}
+      />
+    </View>
+  );
 
   return (
-    <View style={[{ width, height }, style]}>
+    <View style={[{ width: W, height: H }, style]}>
       <Animated.View
         pointerEvents="none"
         style={[
@@ -198,52 +296,44 @@ export function ElasticSticker({
           shadow,
         ]}
       />
-      <Animated.View
-        style={[
-          {
-            width,
-            height,
-            borderRadius: radius,
-            backgroundColor: borderColor,
-            padding: border,
-            overflow: "hidden",
-          },
-          card,
-        ]}
-        onTouchStart={down}
-        onTouchMove={move}
-        onTouchEnd={up}
-        onTouchCancel={up}
-      >
-        <View style={{ flex: 1, borderRadius: Math.max(0, radius - border), overflow: "hidden", backgroundColor: "#27272a" }}>
-          {src ? <Image source={{ uri: src }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : children}
+      <Animated.View style={[{ width: W, height: H }, card]}>
+        {/* Sticker, clipped to the part that is still stuck down. */}
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: W, height: H }}>
+            <Animated.View pointerEvents="none" style={[{ position: "absolute", width: S, height: S, overflow: "hidden" }, clipA]}>
+              <Animated.View pointerEvents="none" style={[{ position: "absolute", width: W, height: H }, faceB]}>
+                {face}
+              </Animated.View>
+            </Animated.View>
+            {/* Shadow the flap casts, then the flap: the sticker's back. */}
+            <Animated.View pointerEvents="none" style={[{ position: "absolute", overflow: "hidden" }, flapShadow]}>
+              <Animated.View style={[{ position: "absolute", backgroundColor: "#000", transform: [{ rotate: "45deg" }] }, shadowSquare]} />
+            </Animated.View>
+            <Animated.View pointerEvents="none" style={[{ position: "absolute", overflow: "hidden" }, flap]}>
+              <Animated.View
+                style={[
+                  { position: "absolute", backgroundColor: backColor, transform: [{ rotate: "45deg" }] },
+                  flapSquare,
+                ]}
+              />
+              {/* Light falling off the curl, and a crease on the fold. */}
+              <View style={styles.crease} />
+            </Animated.View>
+          </View>
         </View>
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            { position: "absolute", top: -height * 0.2, bottom: -height * 0.2, width: width * 0.28, left: width * 0.35, backgroundColor: "#fff" },
-            gloss,
-          ]}
+        {/* Touch surface. */}
+        <View
+          style={StyleSheet.absoluteFill}
+          onTouchStart={down}
+          onTouchMove={move}
+          onTouchEnd={up}
+          onTouchCancel={up}
         />
-        {/* The peeled corner: a folded triangle showing the sticker's back. */}
-        <View pointerEvents="none" style={[styles.foldBox, foldPos]}>
-          <Animated.View
-            style={[
-              {
-                position: "absolute",
-                backgroundColor: backColor,
-                borderWidth: 1,
-                borderColor: "rgba(0,0,0,0.15)",
-              },
-              fold,
-            ]}
-          />
-        </View>
       </Animated.View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  foldBox: { position: "absolute", width: 0, height: 0, alignItems: "center", justifyContent: "center" },
+  crease: { position: "absolute", left: 0, right: 0, top: 0, height: 2, backgroundColor: "rgba(0,0,0,0.14)" },
 });
