@@ -234,6 +234,46 @@ import { GrainOverlay } from "./glint/grain-overlay";`,
         back={face("#27272a", "Other side", "Backface hidden, so it stays clean.")}
       />`,
   },
+  "toggle-switch": {
+    imports: `import { ToggleSwitch } from "./glint/toggle-switch";`,
+    setup: `const [on, setOn] = useState(true);`,
+    body: `<ToggleSwitch value={on} onValueChange={setOn} />
+      <Label>{on ? "On" : "Off"}</Label>`,
+  },
+  "like-button": {
+    imports: `import { LikeButton } from "./glint/like-button";`,
+    body: `<LikeButton size={64} />
+      <Label>Tap the heart</Label>`,
+  },
+  "animated-tabs": {
+    imports: `import { AnimatedTabs } from "./glint/animated-tabs";`,
+    setup: `const [i, setI] = useState(0);`,
+    body: `<AnimatedTabs tabs={["Live", "Drafts", "Archive"]} index={i} onChange={setI} />
+      <Label>{"Tab " + (i + 1)}</Label>`,
+  },
+  "star-rating": {
+    imports: `import { StarRating } from "./glint/star-rating";`,
+    body: `<StarRating defaultValue={3} size={46} />
+      <Label>Tap again to clear</Label>`,
+  },
+  "accordion": {
+    imports: `import { Accordion } from "./glint/accordion";`,
+    body: `<View style={{ alignSelf: "stretch", paddingHorizontal: 8 }}>
+        <Accordion
+          items={[
+            { title: "What is glint?", content: "Copy-paste animated components for Expo." },
+            { title: "Does it need a native build?", content: "No. It runs in Expo Go." },
+            { title: "Can I change the look?", content: "Yes. Colors and timing are props." },
+          ]}
+        />
+      </View>`,
+  },
+  "toast": {
+    imports: `import { Toast } from "./glint/toast";`,
+    setup: `const [shown, setShown] = useState(false);`,
+    body: `<Pill label="Show toast" onPress={() => setShown(true)} />
+      <Toast visible={shown} message="Saved to your library" onHide={() => setShown(false)} offset={60} />`,
+  },
   "morph-slider": {
     imports: `import { MorphSlider } from "./glint/morph-slider";`,
     helpers: `const SLIDES = [0, 1, 2, 3, 4].map((i) => "https://picsum.photos/seed/glint-melt-" + i + "/640/800");`,

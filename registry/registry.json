@@ -415,6 +415,60 @@
         "@shopify/react-native-skia",
         "react-native-reanimated"
       ]
+    },
+    "toggle-switch": {
+      "description": "A springy on/off switch with a stretching knob.",
+      "files": [
+        "demo/components/glint/toggle-switch.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "like-button": {
+      "description": "A heart that pops and throws a ring of sparks.",
+      "files": [
+        "demo/components/glint/like-button.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "animated-tabs": {
+      "description": "A segmented control with a gliding pill.",
+      "files": [
+        "demo/components/glint/animated-tabs.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "star-rating": {
+      "description": "Stars light up in turn, each with a pop.",
+      "files": [
+        "demo/components/glint/star-rating.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "accordion": {
+      "description": "Sections that open with a springy height.",
+      "files": [
+        "demo/components/glint/accordion.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "toast": {
+      "description": "A message that springs in, counts down, and slips away.",
+      "files": [
+        "demo/components/glint/toast.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
     }
   }
 }

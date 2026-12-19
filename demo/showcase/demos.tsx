@@ -8,6 +8,12 @@ import { ParticlesBackground } from "../components/glint/particles-background";
 import { DotGrid } from "../components/glint/dot-grid";
 import { GrainOverlay } from "../components/glint/grain-overlay";
 import { FlowGallery, type FlowGalleryItem } from "../components/glint/flow-gallery";
+import { ToggleSwitch } from "../components/glint/toggle-switch";
+import { AnimatedTabs } from "../components/glint/animated-tabs";
+import { LikeButton } from "../components/glint/like-button";
+import { Accordion } from "../components/glint/accordion";
+import { StarRating } from "../components/glint/star-rating";
+import { Toast } from "../components/glint/toast";
 import { MorphSlider } from "../components/glint/morph-slider";
 import { GooTrail } from "../components/glint/goo-trail";
 import { ShuffleText } from "../components/glint/shuffle-text";
@@ -68,6 +74,59 @@ const GALLERY: FlowGalleryItem[] = TITLES.map((title, i) => ({
 }));
 
 const SLIDES = [0, 1, 2, 3, 4].map((i) => `https://picsum.photos/seed/glint-melt-${i}/640/800`);
+
+const FAQ = [
+  { title: "What is glint?", content: "Copy-paste animated components for Expo. Each one is a single file you own." },
+  { title: "Does it need a native build?", content: "No. Everything runs in Expo Go with Skia and Reanimated." },
+  { title: "Can I change the look?", content: "Yes. Colors, sizes and timing are all props, and the source is yours to edit." },
+];
+
+function SwitchDemo() {
+  const [wifi, setWifi] = useState(true);
+  const [dark, setDark] = useState(false);
+  const [alerts, setAlerts] = useState(true);
+  return (
+    <Stage>
+      <View style={styles.switchList}>
+        {(
+          [
+            ["Wi-Fi", wifi, setWifi],
+            ["Dark mode", dark, setDark],
+            ["Notifications", alerts, setAlerts],
+          ] as const
+        ).map(([label, value, set]) => (
+          <View key={label} style={styles.switchRow}>
+            <Text style={styles.switchLabel}>{label}</Text>
+            <ToggleSwitch value={value} onValueChange={set} />
+          </View>
+        ))}
+      </View>
+    </Stage>
+  );
+}
+
+function TabsDemo() {
+  const [i, setI] = useState(0);
+  const copy = ["Everything you have shipped lives here.", "Drafts wait here until they are ready.", "Old work, kept out of the way."];
+  return (
+    <Stage>
+      <AnimatedTabs tabs={["Live", "Drafts", "Archive"]} index={i} onChange={setI} width={300} />
+      <Label>{copy[i]}</Label>
+    </Stage>
+  );
+}
+
+function ToastDemo() {
+  const [shown, setShown] = useState(false);
+  return (
+    <Stage>
+      <Pressable style={styles.bigButton} onPress={() => setShown(true)}>
+        <Text style={styles.bigButtonText}>Show toast</Text>
+      </Pressable>
+      <Toast visible={shown} message="Saved to your library" onHide={() => setShown(false)} offset={60} />
+    </Stage>
+  );
+}
 
 const big = { color: colors.text, fontWeight: "800" as const, letterSpacing: -1 };
 
@@ -373,6 +432,76 @@ export const DEMOS: Demo[] = [
         <Label>Swipe or tap a dot</Label>
       </Stage>
     ),
+  },
+  {
+    id: "toggle-switch",
+    name: "Toggle Switch",
+    category: "Buttons",
+    accent: "#4ade80",
+    blurb: "A springy on/off switch. The knob stretches under your thumb and the track blends colors.",
+    props: ["value", "onValueChange", "width", "onColor", "offColor"],
+    render: () => <SwitchDemo />,
+  },
+  {
+    id: "like-button",
+    name: "Like Button",
+    category: "Buttons",
+    accent: "#fb7185",
+    blurb: "A heart that pops and throws a ring of sparks when you like it.",
+    props: ["liked", "onChange", "size", "color", "sparks"],
+    render: () => (
+      <Stage>
+        <LikeButton size={64} />
+        <Label>Tap the heart</Label>
+      </Stage>
+    ),
+  },
+  {
+    id: "animated-tabs",
+    name: "Animated Tabs",
+    category: "Touch",
+    accent: "#60a5fa",
+    blurb: "A segmented control with a pill that glides to the tab you pick.",
+    props: ["tabs", "index", "onChange", "width", "pillColor"],
+    render: () => <TabsDemo />,
+  },
+  {
+    id: "star-rating",
+    name: "Star Rating",
+    category: "Touch",
+    accent: "#fbbf24",
+    blurb: "Tap a star and the ones before it light up in turn, each with a small pop.",
+    props: ["value", "onChange", "count", "size", "color"],
+    render: () => (
+      <Stage>
+        <StarRating defaultValue={3} size={46} />
+        <Label>Tap again to clear</Label>
+      </Stage>
+    ),
+  },
+  {
+    id: "accordion",
+    name: "Accordion",
+    category: "Cards",
+    accent: "#a78bfa",
+    blurb: "Sections that open with a springy height and a turning chevron. Any content works.",
+    props: ["items", "defaultOpen", "multiple", "textColor", "lineColor"],
+    render: () => (
+      <Stage>
+        <View style={{ alignSelf: "stretch", paddingHorizontal: 8 }}>
+          <Accordion items={FAQ} />
+        </View>
+      </Stage>
+    ),
+  },
+  {
+    id: "toast",
+    name: "Toast",
+    category: "Cards",
+    accent: "#34d399",
+    blurb: "A message that springs in, counts down with a thin bar, and slips away.",
+    props: ["visible", "message", "onHide", "duration", "position", "icon"],
+    render: () => <ToastDemo />,
   },
   {
     id: "goo-trail",
@@ -875,6 +1004,9 @@ export const DEMOS: Demo[] = [
 ];
 
 const styles = StyleSheet.create({
+  switchList: { alignSelf: "stretch", gap: 22, paddingHorizontal: 24 },
+  switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  switchLabel: { color: colors.text, fontSize: 18, fontWeight: "600" },
   rippleLight: { borderRadius: 999, backgroundColor: "#fafafa", alignSelf: "stretch" },
   rippleDark: { borderRadius: 999, backgroundColor: "#18181b", alignSelf: "stretch", borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(255,255,255,0.22)" },
   rippleInner: { paddingVertical: 20, alignItems: "center" },
