@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Image,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -20,6 +21,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { CameraView, useCameraPermissions, type CameraType } from "expo-camera";
 import { Accelerometer } from "expo-sensors";
+import { initialWindowMetrics } from "react-native-safe-area-context";
 
 /**
  * CameraIsland — a pill that sits by the camera cut-out like a Dynamic Island.
@@ -33,13 +35,40 @@ import { Accelerometer } from "expo-sensors";
  * Needs camera permission: add the `expo-camera` plugin / the iOS
  * NSCameraUsageDescription string to your app config.
  *
- * Dependencies: expo-camera, expo-sensors, react-native-reanimated
+ * Where is the camera? Neither React Native nor Expo can report the exact
+ * position of the camera hole, so the closed pill is placed from the status-bar
+ * inset the device reports, which works out right for the common layouts:
+ *  - iPhones with a Dynamic Island (inset 59 or 62): sits exactly on the island.
+ *  - Notched iPhones: hangs from the top edge like the notch.
+ *  - Android punch-holes: centred in the status bar, horizontally centred.
+ * A hole in a corner (some Android phones) is not detectable: pass `align`.
+ * Anything can be overridden with `top`, `pillWidth`, `pillHeight`, `align`.
+ *
+ * Dependencies: expo-camera, expo-sensors, react-native-reanimated,
+ *               react-native-safe-area-context
  */
 
+export type CameraCutout = { top: number; width: number; height: number };
+
+/** Best guess at where the front camera sits, from the status-bar inset. */
+export function guessCameraCutout(): CameraCutout {
+  const inset = initialWindowMetrics?.insets.top ?? (Platform.OS === "android" ? 28 : 0);
+  if (Platform.OS === "ios" && inset >= 59) {
+    // Dynamic Island: 125 x 37, centred 48 below the inset's top edge.
+    return { top: inset - 48, width: 125, height: 37 };
+  }
+  if (Platform.OS === "ios" && inset >= 44) return { top: 0, width: 150, height: 30 }; // notch
+  // Punch-hole: a small pill, vertically centred in the status bar.
+  const h = Math.max(22, Math.min(32, inset - 6 || 30));
+  return { top: Math.max(2, Math.round((inset - h) / 2)), width: 104, height: h };
+}
+
 export type CameraIslandProps = {
-  /** Distance from the top of the screen, in px. About 11 sits on an iPhone's island. */
+  /** Distance from the top of the screen, in px. Default: guessed from the device. */
   top?: number;
-  /** Closed pill size. */
+  /** Where the camera is across the top: centre, a corner, or an x position in px. */
+  align?: "center" | "left" | "right" | number;
+  /** Closed pill size. Default: guessed from the device. */
   pillWidth?: number;
   pillHeight?: number;
   /** Open height. Width is the screen width minus a margin. */
@@ -59,9 +88,10 @@ export type CameraIslandProps = {
 type Photo = { id: number; uri: string };
 
 export function CameraIsland({
-  top = 11,
-  pillWidth = 124,
-  pillHeight = 36,
+  top: topProp,
+  align = "center",
+  pillWidth: pillWidthProp,
+  pillHeight: pillHeightProp,
   openHeight = 430,
   facing: initialFacing = "back",
   shakeThreshold = 1.7,
@@ -72,6 +102,10 @@ export function CameraIsland({
   style,
 }: CameraIslandProps) {
   const { width: screenW } = useWindowDimensions();
+  const guess = guessCameraCutout();
+  const top = topProp ?? guess.top;
+  const pillWidth = pillWidthProp ?? guess.width;
+  const pillHeight = pillHeightProp ?? guess.height;
   const openW = Math.min(screenW - 24, 380);
   const [permission, requestPermission] = useCameraPermissions();
   const [facing, setFacing] = useState<CameraType>(initialFacing);
@@ -90,6 +124,15 @@ export function CameraIsland({
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const range = openHeight - pillHeight;
+  // Sideways distance of the camera from the screen's middle.
+  const off =
+    align === "center"
+      ? 0
+      : align === "left"
+        ? pillWidth / 2 + 14 - screenW / 2
+        : align === "right"
+          ? screenW / 2 - pillWidth / 2 - 14
+          : align - screenW / 2;
 
   const setOpen = useCallback(
     (open: boolean) => {
@@ -204,6 +247,7 @@ export function CameraIsland({
     width: interpolate(p.value, [0, 1], [pillWidth, openW]),
     height: interpolate(p.value, [0, 1], [pillHeight, openHeight]),
     borderRadius: interpolate(p.value, [0, 1], [pillHeight / 2, 38], "clamp"),
+    transform: [{ translateX: off * (1 - Math.min(1, p.value)) }],
   }));
   const content = useAnimatedStyle(() => ({ opacity: Math.max(0, (p.value - 0.35) / 0.65) }));
   const flashStyle = useAnimatedStyle(() => ({ opacity: flash.value }));
@@ -252,7 +296,7 @@ export function CameraIsland({
       </Animated.View>
 
       {/* Instant-film photos hang under the island. */}
-      <View pointerEvents="box-none" style={[styles.film, { top: pillHeight + 14 }]}>
+      <View pointerEvents="box-none" style={[styles.film, { top: pillHeight + 14, transform: [{ translateX: off }] }]}>
         {photos.map((ph, i) => (
           <Polaroid
             key={ph.id}
