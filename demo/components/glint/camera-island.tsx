@@ -124,6 +124,8 @@ export function CameraIsland({
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const range = openHeight - pillHeight;
+  // First y (relative to the island) that is safely below the status-bar strip, where the OS owns drags.
+  const safeY = Math.max(pillHeight, (initialWindowMetrics?.insets.top ?? 0) - top) + 6;
   // Sideways distance of the camera from the screen's middle.
   const off =
     align === "center"
@@ -255,7 +257,7 @@ export function CameraIsland({
   // so the pull happens on a grabber just below the pill instead.
   const grab = useAnimatedStyle(() => ({
     opacity: Math.max(0, 1 - p.value * 3),
-    height: p.value > 0.05 ? 0 : 52, // collapses once open so it never blocks the photos
+    height: p.value > 0.05 ? 0 : 84, // collapses once open so it never blocks the photos
   }));
 
   return (
@@ -303,7 +305,7 @@ export function CameraIsland({
 
       {/* Instant-film photos hang under the island. */}
       <Animated.View
-        style={[styles.grabZone, { top: pillHeight, transform: [{ translateX: off }] }, grab]}
+        style={[styles.grabZone, { top: safeY, transform: [{ translateX: off }] }, grab]}
         onTouchStart={down}
         onTouchMove={move}
         onTouchEnd={up}
@@ -419,8 +421,8 @@ function Polaroid({
 
 const styles = StyleSheet.create({
   root: { position: "absolute", left: 0, right: 0, alignItems: "center", zIndex: 1000 },
-  grabZone: { position: "absolute", width: 190, height: 52, alignItems: "center", paddingTop: 10 },
-  grabBar: { width: 38, height: 5, borderRadius: 3, backgroundColor: "rgba(120,120,128,0.55)" },
+  grabZone: { position: "absolute", width: 260, height: 84, alignItems: "center", paddingTop: 12 },
+  grabBar: { width: 64, height: 7, borderRadius: 4, backgroundColor: "rgba(120,120,128,0.7)" },
   island: { backgroundColor: "#000", overflow: "hidden", alignItems: "center" },
   controls: {
     position: "absolute",
