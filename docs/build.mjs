@@ -76,9 +76,10 @@ function appFor(id, ex) {
   return lines.filter((l) => l !== null).join("\n");
 }
 
-// Components the browser preview can't run: Flow Gallery needs a runtime-shader feature CanvasKit lacks,
+// Components the browser preview can't run: Flow Gallery and the image-shader effects need a runtime-shader
+// feature the Skia web build lacks,
 // and the two Skia text components rely on system fonts, which don't exist in a browser.
-const NO_WEB = new Set(["flow-gallery", "gradient-text", "shiny-text"]);
+const NO_WEB = new Set(["flow-gallery", "gradient-text", "shiny-text", "chromatic-image", "pixel-transition", "liquid-glass"]);
 
 const components = [];
 const missing = [];

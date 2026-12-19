@@ -416,57 +416,66 @@
         "react-native-reanimated"
       ]
     },
-    "toggle-switch": {
-      "description": "A springy on/off switch with a stretching knob.",
+    "metaballs": {
+      "description": "Blobs that drift and fuse like liquid. Press to add your own.",
       "files": [
-        "demo/components/glint/toggle-switch.tsx"
+        "demo/components/glint/metaballs.tsx"
       ],
       "dependencies": [
+        "@shopify/react-native-skia",
         "react-native-reanimated"
       ]
     },
-    "like-button": {
-      "description": "A heart that pops and throws a ring of sparks.",
+    "holographic-card": {
+      "description": "A card with a rainbow foil sheen and glints that slide as it tilts.",
       "files": [
-        "demo/components/glint/like-button.tsx"
+        "demo/components/glint/holographic-card.tsx"
       ],
       "dependencies": [
+        "@shopify/react-native-skia",
         "react-native-reanimated"
       ]
     },
-    "animated-tabs": {
-      "description": "A segmented control with a gliding pill.",
+    "fluid-cursor": {
+      "description": "A ribbon of glowing, color-shifting smoke that follows your finger.",
       "files": [
-        "demo/components/glint/animated-tabs.tsx"
+        "demo/components/glint/fluid-cursor.tsx"
       ],
       "dependencies": [
+        "@shopify/react-native-skia",
         "react-native-reanimated"
       ]
     },
-    "star-rating": {
-      "description": "Stars light up in turn, each with a pop.",
+    "chromatic-image": {
+      "description": "An image whose colors split apart and bulge around your finger.",
       "files": [
-        "demo/components/glint/star-rating.tsx"
+        "demo/components/glint/chromatic-image.tsx",
+        "demo/components/glint/use-skia-images.ts"
       ],
       "dependencies": [
+        "@shopify/react-native-skia",
         "react-native-reanimated"
       ]
     },
-    "accordion": {
-      "description": "Sections that open with a springy height.",
+    "pixel-transition": {
+      "description": "One picture breaks into blocks that flip over into the next.",
       "files": [
-        "demo/components/glint/accordion.tsx"
+        "demo/components/glint/pixel-transition.tsx",
+        "demo/components/glint/use-skia-images.ts"
       ],
       "dependencies": [
+        "@shopify/react-native-skia",
         "react-native-reanimated"
       ]
     },
-    "toast": {
-      "description": "A message that springs in, counts down, and slips away.",
+    "liquid-glass": {
+      "description": "A pane of glass that bends light over a picture. Drag it around.",
       "files": [
-        "demo/components/glint/toast.tsx"
+        "demo/components/glint/liquid-glass.tsx",
+        "demo/components/glint/use-skia-images.ts"
       ],
       "dependencies": [
+        "@shopify/react-native-skia",
         "react-native-reanimated"
       ]
     }

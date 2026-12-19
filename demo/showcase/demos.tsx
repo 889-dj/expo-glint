@@ -8,12 +8,12 @@ import { ParticlesBackground } from "../components/glint/particles-background";
 import { DotGrid } from "../components/glint/dot-grid";
 import { GrainOverlay } from "../components/glint/grain-overlay";
 import { FlowGallery, type FlowGalleryItem } from "../components/glint/flow-gallery";
-import { ToggleSwitch } from "../components/glint/toggle-switch";
-import { AnimatedTabs } from "../components/glint/animated-tabs";
-import { LikeButton } from "../components/glint/like-button";
-import { Accordion } from "../components/glint/accordion";
-import { StarRating } from "../components/glint/star-rating";
-import { Toast } from "../components/glint/toast";
+import { Metaballs } from "../components/glint/metaballs";
+import { HolographicCard } from "../components/glint/holographic-card";
+import { FluidCursor } from "../components/glint/fluid-cursor";
+import { ChromaticImage } from "../components/glint/chromatic-image";
+import { PixelTransition } from "../components/glint/pixel-transition";
+import { LiquidGlass } from "../components/glint/liquid-glass";
 import { MorphSlider } from "../components/glint/morph-slider";
 import { GooTrail } from "../components/glint/goo-trail";
 import { ShuffleText } from "../components/glint/shuffle-text";
@@ -75,55 +75,20 @@ const GALLERY: FlowGalleryItem[] = TITLES.map((title, i) => ({
 
 const SLIDES = [0, 1, 2, 3, 4].map((i) => `https://picsum.photos/seed/glint-melt-${i}/640/800`);
 
-const FAQ = [
-  { title: "What is glint?", content: "Copy-paste animated components for Expo. Each one is a single file you own." },
-  { title: "Does it need a native build?", content: "No. Everything runs in Expo Go with Skia and Reanimated." },
-  { title: "Can I change the look?", content: "Yes. Colors, sizes and timing are all props, and the source is yours to edit." },
-];
+const PICTURE = "https://picsum.photos/seed/glint-lens-3/640/800";
 
-function SwitchDemo() {
-  const [wifi, setWifi] = useState(true);
-  const [dark, setDark] = useState(false);
-  const [alerts, setAlerts] = useState(true);
+function HoloDemo() {
   return (
     <Stage>
-      <View style={styles.switchList}>
-        {(
-          [
-            ["Wi-Fi", wifi, setWifi],
-            ["Dark mode", dark, setDark],
-            ["Notifications", alerts, setAlerts],
-          ] as const
-        ).map(([label, value, set]) => (
-          <View key={label} style={styles.switchRow}>
-            <Text style={styles.switchLabel}>{label}</Text>
-            <ToggleSwitch value={value} onValueChange={set} />
+      <HolographicCard width={300} height={190}>
+        <View style={styles.holoBody}>
+          <Text style={styles.holoBrand}>GLINT</Text>
+          <View>
+            <Text style={styles.holoNumber}>4821  0094  7733  2051</Text>
+            <Text style={styles.holoName}>Drag to tilt</Text>
           </View>
-        ))}
-      </View>
-    </Stage>
-  );
-}
-
-function TabsDemo() {
-  const [i, setI] = useState(0);
-  const copy = ["Everything you have shipped lives here.", "Drafts wait here until they are ready.", "Old work, kept out of the way."];
-  return (
-    <Stage>
-      <AnimatedTabs tabs={["Live", "Drafts", "Archive"]} index={i} onChange={setI} width={300} />
-      <Label>{copy[i]}</Label>
-    </Stage>
-  );
-}
-
-function ToastDemo() {
-  const [shown, setShown] = useState(false);
-  return (
-    <Stage>
-      <Pressable style={styles.bigButton} onPress={() => setShown(true)}>
-        <Text style={styles.bigButtonText}>Show toast</Text>
-      </Pressable>
-      <Toast visible={shown} message="Saved to your library" onHide={() => setShown(false)} offset={60} />
+        </View>
+      </HolographicCard>
     </Stage>
   );
 }
@@ -434,74 +399,81 @@ export const DEMOS: Demo[] = [
     ),
   },
   {
-    id: "toggle-switch",
-    name: "Toggle Switch",
-    category: "Buttons",
-    accent: "#4ade80",
-    blurb: "A springy on/off switch. The knob stretches under your thumb and the track blends colors.",
-    props: ["value", "onValueChange", "width", "onColor", "offColor"],
-    render: () => <SwitchDemo />,
-  },
-  {
-    id: "like-button",
-    name: "Like Button",
-    category: "Buttons",
-    accent: "#fb7185",
-    blurb: "A heart that pops and throws a ring of sparks when you like it.",
-    props: ["liked", "onChange", "size", "color", "sparks"],
-    render: () => (
-      <Stage>
-        <LikeButton size={64} />
-        <Label>Tap the heart</Label>
-      </Stage>
-    ),
-  },
-  {
-    id: "animated-tabs",
-    name: "Animated Tabs",
-    category: "Touch",
-    accent: "#60a5fa",
-    blurb: "A segmented control with a pill that glides to the tab you pick.",
-    props: ["tabs", "index", "onChange", "width", "pillColor"],
-    render: () => <TabsDemo />,
-  },
-  {
-    id: "star-rating",
-    name: "Star Rating",
-    category: "Touch",
-    accent: "#fbbf24",
-    blurb: "Tap a star and the ones before it light up in turn, each with a small pop.",
-    props: ["value", "onChange", "count", "size", "color"],
-    render: () => (
-      <Stage>
-        <StarRating defaultValue={3} size={46} />
-        <Label>Tap again to clear</Label>
-      </Stage>
-    ),
-  },
-  {
-    id: "accordion",
-    name: "Accordion",
-    category: "Cards",
+    id: "metaballs",
+    name: "Metaballs",
+    category: "Backgrounds",
     accent: "#a78bfa",
-    blurb: "Sections that open with a springy height and a turning chevron. Any content works.",
-    props: ["items", "defaultOpen", "multiple", "textColor", "lineColor"],
+    blurb: "Blobs that drift, pull toward each other and fuse like liquid. Press to add one of your own.",
+    props: ["colors", "count", "speed", "threshold", "interactive", "quality"],
+    render: () => (
+      <Metaballs style={{ flex: 1 }}>
+        <Hero eyebrow="Metaballs" title={"Soft things\nthat merge"} sub="Press and drag to add a blob" buttons={false} />
+      </Metaballs>
+    ),
+  },
+  {
+    id: "holographic-card",
+    name: "Holographic Card",
+    category: "Cards",
+    accent: "#f0abfc",
+    blurb: "A card with a rainbow foil sheen and tiny glints that slide across it as it tilts.",
+    props: ["width", "height", "intensity", "maxTilt", "idle"],
+    render: () => <HoloDemo />,
+  },
+  {
+    id: "fluid-cursor",
+    name: "Fluid Cursor",
+    category: "Touch",
+    accent: "#22d3ee",
+    blurb: "A ribbon of glowing, color-shifting smoke that follows your finger and swirls as it fades.",
+    props: ["size", "tightness", "colorSpeed", "quality"],
+    render: () => (
+      <FluidCursor style={{ flex: 1, backgroundColor: "#05050a" }}>
+        <Hero eyebrow="Fluid" title={"Paint with\nlight"} sub="Drag anywhere" buttons={false} />
+      </FluidCursor>
+    ),
+  },
+  {
+    id: "chromatic-image",
+    name: "Chromatic Image",
+    category: "Touch",
+    accent: "#f87171",
+    blurb: "An image whose colors split apart and bulge around your finger. It drifts on its own until you touch it.",
+    props: ["source", "split", "radius", "idle", "borderRadius"],
     render: () => (
       <Stage>
-        <View style={{ alignSelf: "stretch", paddingHorizontal: 8 }}>
-          <Accordion items={FAQ} />
-        </View>
+        <ChromaticImage source={PICTURE} width={300} height={380} />
+        <Label>Press and drag on the image</Label>
       </Stage>
     ),
   },
   {
-    id: "toast",
-    name: "Toast",
+    id: "pixel-transition",
+    name: "Pixel Transition",
+    category: "Touch",
+    accent: "#4ade80",
+    blurb: "One picture breaks into blocks that flip over, in random order, into the next. Tap or swipe.",
+    props: ["images", "block", "duration", "interval", "borderRadius"],
+    render: () => (
+      <Stage>
+        <PixelTransition images={SLIDES} width={300} height={380} interval={5000} />
+        <Label>Tap, swipe or pick a dot</Label>
+      </Stage>
+    ),
+  },
+  {
+    id: "liquid-glass",
+    name: "Liquid Glass",
     category: "Cards",
-    accent: "#34d399",
-    blurb: "A message that springs in, counts down with a thin bar, and slips away.",
-    props: ["visible", "message", "onHide", "duration", "position", "icon"],
-    render: () => <ToastDemo />,
+    accent: "#7dd3fc",
+    blurb: "A pane of glass that bends light over a picture: magnified middle, split colors, a bright rim. Drag it.",
+    props: ["source", "lensWidth", "lensHeight", "lensRadius", "strength", "idle"],
+    render: () => (
+      <Stage>
+        <LiquidGlass source={PICTURE} width={300} height={380} />
+        <Label>Press and drag the glass</Label>
+      </Stage>
+    ),
   },
   {
     id: "goo-trail",
@@ -1004,9 +976,10 @@ export const DEMOS: Demo[] = [
 ];
 
 const styles = StyleSheet.create({
-  switchList: { alignSelf: "stretch", gap: 22, paddingHorizontal: 24 },
-  switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 16 },
-  switchLabel: { color: colors.text, fontSize: 18, fontWeight: "600" },
+  holoBody: { flex: 1, padding: 22, justifyContent: "space-between" },
+  holoBrand: { color: "#fafafa", fontSize: 20, fontWeight: "800", letterSpacing: 4 },
+  holoNumber: { color: "rgba(250,250,250,0.9)", fontSize: 17, letterSpacing: 2, fontVariant: ["tabular-nums"] },
+  holoName: { color: "rgba(250,250,250,0.55)", fontSize: 12, letterSpacing: 1.6, textTransform: "uppercase", marginTop: 6 },
   rippleLight: { borderRadius: 999, backgroundColor: "#fafafa", alignSelf: "stretch" },
   rippleDark: { borderRadius: 999, backgroundColor: "#18181b", alignSelf: "stretch", borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(255,255,255,0.22)" },
   rippleInner: { paddingVertical: 20, alignItems: "center" },

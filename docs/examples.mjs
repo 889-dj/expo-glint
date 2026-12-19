@@ -234,45 +234,44 @@ import { GrainOverlay } from "./glint/grain-overlay";`,
         back={face("#27272a", "Other side", "Backface hidden, so it stays clean.")}
       />`,
   },
-  "toggle-switch": {
-    imports: `import { ToggleSwitch } from "./glint/toggle-switch";`,
-    setup: `const [on, setOn] = useState(true);`,
-    body: `<ToggleSwitch value={on} onValueChange={setOn} />
-      <Label>{on ? "On" : "Off"}</Label>`,
+  "metaballs": {
+    full: true,
+    imports: `import { Metaballs } from "./glint/metaballs";`,
+    body: `<Metaballs style={{ flex: 1 }}>
+      <Center title={"Soft things\\nthat merge"} sub="Press and drag to add a blob" />
+    </Metaballs>`,
   },
-  "like-button": {
-    imports: `import { LikeButton } from "./glint/like-button";`,
-    body: `<LikeButton size={64} />
-      <Label>Tap the heart</Label>`,
+  "holographic-card": {
+    imports: `import { HolographicCard } from "./glint/holographic-card";`,
+    body: `<HolographicCard width={300} height={190}>
+        <View style={{ flex: 1, padding: 22, justifyContent: "space-between" }}>
+          <Text style={{ color: "#fafafa", fontSize: 20, fontWeight: "800", letterSpacing: 4 }}>GLINT</Text>
+          <Text style={{ color: "rgba(250,250,250,0.6)", fontSize: 12, letterSpacing: 1.6 }}>DRAG TO TILT</Text>
+        </View>
+      </HolographicCard>`,
   },
-  "animated-tabs": {
-    imports: `import { AnimatedTabs } from "./glint/animated-tabs";`,
-    setup: `const [i, setI] = useState(0);`,
-    body: `<AnimatedTabs tabs={["Live", "Drafts", "Archive"]} index={i} onChange={setI} />
-      <Label>{"Tab " + (i + 1)}</Label>`,
+  "fluid-cursor": {
+    full: true,
+    imports: `import { FluidCursor } from "./glint/fluid-cursor";`,
+    body: `<FluidCursor style={{ flex: 1, backgroundColor: "#05050a" }}>
+      <Center title={"Paint with\\nlight"} sub="Drag anywhere" />
+    </FluidCursor>`,
   },
-  "star-rating": {
-    imports: `import { StarRating } from "./glint/star-rating";`,
-    body: `<StarRating defaultValue={3} size={46} />
-      <Label>Tap again to clear</Label>`,
+  "chromatic-image": {
+    imports: `import { ChromaticImage } from "./glint/chromatic-image";`,
+    body: `<ChromaticImage source="https://picsum.photos/seed/glint-lens-3/640/800" width={300} height={380} />
+      <Label>Press and drag on the image</Label>`,
   },
-  "accordion": {
-    imports: `import { Accordion } from "./glint/accordion";`,
-    body: `<View style={{ alignSelf: "stretch", paddingHorizontal: 8 }}>
-        <Accordion
-          items={[
-            { title: "What is glint?", content: "Copy-paste animated components for Expo." },
-            { title: "Does it need a native build?", content: "No. It runs in Expo Go." },
-            { title: "Can I change the look?", content: "Yes. Colors and timing are props." },
-          ]}
-        />
-      </View>`,
+  "pixel-transition": {
+    imports: `import { PixelTransition } from "./glint/pixel-transition";`,
+    helpers: `const SLIDES = [0, 1, 2, 3, 4].map((i) => "https://picsum.photos/seed/glint-melt-" + i + "/640/800");`,
+    body: `<PixelTransition images={SLIDES} width={300} height={380} interval={5000} />
+      <Label>Tap, swipe or pick a dot</Label>`,
   },
-  "toast": {
-    imports: `import { Toast } from "./glint/toast";`,
-    setup: `const [shown, setShown] = useState(false);`,
-    body: `<Pill label="Show toast" onPress={() => setShown(true)} />
-      <Toast visible={shown} message="Saved to your library" onHide={() => setShown(false)} offset={60} />`,
+  "liquid-glass": {
+    imports: `import { LiquidGlass } from "./glint/liquid-glass";`,
+    body: `<LiquidGlass source="https://picsum.photos/seed/glint-lens-3/640/800" width={300} height={380} />
+      <Label>Press and drag the glass</Label>`,
   },
   "morph-slider": {
     imports: `import { MorphSlider } from "./glint/morph-slider";`,
