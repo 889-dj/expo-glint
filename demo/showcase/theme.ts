@@ -12,6 +12,7 @@ export const categories = {
   Backgrounds: { color: "#d4d4d8" },
   Text: { color: "#d4d4d8" },
   Cards: { color: "#d4d4d8" },
+  Media: { color: "#d4d4d8" },
   Buttons: { color: "#d4d4d8" },
   Loaders: { color: "#d4d4d8" },
   Touch: { color: "#d4d4d8" },

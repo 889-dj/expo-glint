@@ -8,6 +8,13 @@ import { ParticlesBackground } from "../components/glint/particles-background";
 import { DotGrid } from "../components/glint/dot-grid";
 import { GrainOverlay } from "../components/glint/grain-overlay";
 import { FlowGallery, type FlowGalleryItem } from "../components/glint/flow-gallery";
+import { ElasticLettering } from "../components/glint/elastic-lettering";
+import { InfiniteGallery } from "../components/glint/infinite-gallery";
+import { ParallaxCarousel } from "../components/glint/parallax-carousel";
+import { PassageGallery } from "../components/glint/passage-gallery";
+import { GlassReveal } from "../components/glint/glass-reveal";
+import { ElasticSticker } from "../components/glint/elastic-sticker";
+import { ReceiptPrinter } from "../components/glint/receipt-printer";
 import { LiquidAscii } from "../components/glint/liquid-ascii";
 import { Metaballs } from "../components/glint/metaballs";
 import { HolographicCard } from "../components/glint/holographic-card";
@@ -75,6 +82,9 @@ const GALLERY: FlowGalleryItem[] = TITLES.map((title, i) => ({
 }));
 
 const SLIDES = [0, 1, 2, 3, 4].map((i) => `https://picsum.photos/seed/glint-melt-${i}/640/800`);
+
+const WALL = Array.from({ length: 12 }, (_, i) => `https://picsum.photos/seed/glint-wall-${i}/480/600`);
+const WIDE = Array.from({ length: 8 }, (_, i) => `https://picsum.photos/seed/glint-pass-${i}/600/420`);
 
 const PICTURE = "https://picsum.photos/seed/glint-lens-3/640/800";
 
@@ -396,6 +406,103 @@ export const DEMOS: Demo[] = [
       <Stage>
         <MorphSlider images={SLIDES} width={300} height={380} interval={4500} />
         <Label>Swipe or tap a dot</Label>
+      </Stage>
+    ),
+  },
+  {
+    id: "elastic-lettering",
+    name: "Elastic Lettering",
+    category: "Text",
+    accent: "#fb7185",
+    blurb: "A headline made of rubber bands. Pull a letter and its neighbours stretch with it, then snap back. Tap to send a ripple.",
+    props: ["text", "bounce", "reach", "squash", "tensionColor", "pluckStrength"],
+    render: () => (
+      <Stage>
+        <ElasticLettering text="Pull me apart" fontSize={54} style={{ paddingHorizontal: 12 }} />
+        <Label>Drag a letter · tap for a ripple</Label>
+      </Stage>
+    ),
+  },
+  {
+    id: "infinite-gallery",
+    name: "Infinite Gallery",
+    category: "Media",
+    accent: "#38bdf8",
+    blurb: "Pictures scattered through depth that you drift through forever. Distant ones fade into fog. Drag to fly, tap one to look closer.",
+    props: ["images", "density", "imageSize", "drift", "dragSpeed", "onImageClick"],
+    render: () => (
+      <Stage>
+        <InfiniteGallery images={WALL} width={330} height={470} />
+        <Label>Drag up and down to fly</Label>
+      </Stage>
+    ),
+  },
+  {
+    id: "parallax-carousel",
+    name: "Parallax Carousel",
+    category: "Media",
+    accent: "#f472b6",
+    blurb: "A strip of tall photos that slide inside their frames as they move, so the whole strip has depth. Drag, coast, settle.",
+    props: ["images", "imageWidth", "imageHeight", "parallax", "snap", "autoplaySpeed"],
+    render: () => (
+      <Stage>
+        <ParallaxCarousel images={WALL} style={{ width: "100%" }} />
+        <Label>Drag sideways · tap a side photo</Label>
+      </Stage>
+    ),
+  },
+  {
+    id: "passage-gallery",
+    name: "Passage Gallery",
+    category: "Media",
+    accent: "#a78bfa",
+    blurb: "A tunnel of photos and color panels that you fly through. It leans toward your finger; hold to boost, tap a photo to pull it out.",
+    props: ["images", "colors", "slots", "speed", "boost", "children"],
+    render: () => (
+      <Stage>
+        <PassageGallery images={WIDE} width={330} height={470} />
+        <Label>Hold to boost · tap a photo</Label>
+      </Stage>
+    ),
+  },
+  {
+    id: "glass-reveal",
+    name: "Glass Reveal",
+    category: "Media",
+    accent: "#93c5fd",
+    blurb: "A picture behind ribbed, frosted glass with a clear window that follows your finger. Outside it the flutes bend and split the light.",
+    props: ["source", "size", "shape", "pitch", "distortion", "aberration", "grain"],
+    render: () => (
+      <Stage>
+        <GlassReveal source={PICTURE} width={300} height={380} />
+        <Label>Drag to clear the glass</Label>
+      </Stage>
+    ),
+  },
+  {
+    id: "elastic-sticker",
+    name: "Elastic Sticker",
+    category: "Cards",
+    accent: "#fbbf24",
+    blurb: "A die-cut sticker you can pick up. It lifts, tilts with your movement and wobbles to a stop. Press a corner to peel it.",
+    props: ["src", "radius", "border", "backColor", "sheen", "tilt", "elasticity", "snapBack"],
+    render: () => (
+      <Stage>
+        <ElasticSticker src="https://picsum.photos/seed/glint-sticker/400/400" width={210} height={210} />
+        <Label>Drag it · press a corner</Label>
+      </Stage>
+    ),
+  },
+  {
+    id: "receipt-printer",
+    name: "Receipt Printer",
+    category: "Cards",
+    accent: "#a1a1aa",
+    blurb: "A little thermal printer that feeds a receipt out line by line, holds it, tears it off and prints the next. Pull it up to tear it yourself.",
+    props: ["title", "items", "currency", "taxRate", "speed", "hold", "tearable"],
+    render: () => (
+      <Stage>
+        <ReceiptPrinter />
       </Stage>
     ),
   },
@@ -739,12 +846,12 @@ export const DEMOS: Demo[] = [
     name: "Glitch Text",
     category: "Text",
     accent: "#ff2d55",
-    blurb: "Calm for a few seconds, then it splits into red and cyan ghosts and snaps back.",
-    props: ["text", "intensity", "interval", "colorA", "colorB"],
+    blurb: "Text that looks like a corrupted video feed: colour channels split, slices tear sideways and letters turn to junk. Touch it and it gets worse.",
+    props: ["text", "intensity", "tear", "scramble", "interval", "interactive"],
     render: () => (
       <Stage>
         <GlitchText text="SIGNAL LOST" style={{ ...big, fontSize: 50, fontWeight: "900", letterSpacing: 2 }} />
-        <Label>Wait for it…</Label>
+        <Label>Touch it · tap for a burst</Label>
       </Stage>
     ),
   },

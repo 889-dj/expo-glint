@@ -234,6 +234,43 @@ import { GrainOverlay } from "./glint/grain-overlay";`,
         back={face("#27272a", "Other side", "Backface hidden, so it stays clean.")}
       />`,
   },
+  "elastic-lettering": {
+    imports: `import { ElasticLettering } from "./glint/elastic-lettering";`,
+    body: `<ElasticLettering text="Pull me apart" fontSize={54} />
+      <Label>Drag a letter · tap for a ripple</Label>`,
+  },
+  "infinite-gallery": {
+    imports: `import { InfiniteGallery } from "./glint/infinite-gallery";`,
+    helpers: `const WALL = Array.from({ length: 12 }, (_, i) => "https://picsum.photos/seed/glint-wall-" + i + "/480/600");`,
+    body: `<InfiniteGallery images={WALL} width={330} height={470} />
+      <Label>Drag up and down to fly</Label>`,
+  },
+  "parallax-carousel": {
+    imports: `import { ParallaxCarousel } from "./glint/parallax-carousel";`,
+    helpers: `const WALL = Array.from({ length: 12 }, (_, i) => "https://picsum.photos/seed/glint-wall-" + i + "/480/600");`,
+    body: `<ParallaxCarousel images={WALL} style={{ width: "100%" }} />
+      <Label>Drag sideways · tap a side photo</Label>`,
+  },
+  "passage-gallery": {
+    imports: `import { PassageGallery } from "./glint/passage-gallery";`,
+    helpers: `const WIDE = Array.from({ length: 8 }, (_, i) => "https://picsum.photos/seed/glint-pass-" + i + "/600/420");`,
+    body: `<PassageGallery images={WIDE} width={330} height={470} />
+      <Label>Hold to boost · tap a photo</Label>`,
+  },
+  "glass-reveal": {
+    imports: `import { GlassReveal } from "./glint/glass-reveal";`,
+    body: `<GlassReveal source="https://picsum.photos/seed/glint-lens-3/640/800" width={300} height={380} />
+      <Label>Drag to clear the glass</Label>`,
+  },
+  "elastic-sticker": {
+    imports: `import { ElasticSticker } from "./glint/elastic-sticker";`,
+    body: `<ElasticSticker src="https://picsum.photos/seed/glint-sticker/400/400" width={210} height={210} />
+      <Label>Drag it · press a corner</Label>`,
+  },
+  "receipt-printer": {
+    imports: `import { ReceiptPrinter } from "./glint/receipt-printer";`,
+    body: `<ReceiptPrinter />`,
+  },
   "liquid-ascii": {
     full: true,
     imports: `import { LiquidAscii } from "./glint/liquid-ascii";`,
@@ -328,7 +365,7 @@ import { GrainOverlay } from "./glint/grain-overlay";`,
   "glitch-text": {
     imports: `import { GlitchText } from "./glint/glitch-text";`,
     body: `<GlitchText text="SIGNAL LOST" style={{ ...s.big, fontSize: 50, fontWeight: "900" }} />
-      <Label>Wait for it…</Label>`,
+      <Label>Touch it · tap for a burst</Label>`,
   },
   "count-up": {
     imports: `import { CountUp } from "./glint/count-up";`,

@@ -160,7 +160,7 @@
       ]
     },
     "glitch-text": {
-      "description": "Text that periodically splits into red/cyan ghosts and snaps back.",
+      "description": "Text that looks like a corrupted video feed: split colours, torn slices, junk glyphs. Touch it to make it worse.",
       "files": [
         "demo/components/glint/glitch-text.tsx"
       ],
@@ -486,6 +486,71 @@
       ],
       "dependencies": [
         "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    },
+    "elastic-lettering": {
+      "description": "A headline of rubber bands: pull a letter, the neighbours stretch, then snap back.",
+      "files": [
+        "demo/components/glint/elastic-lettering.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "infinite-gallery": {
+      "description": "Pictures scattered through depth that you drift through forever, fading into fog.",
+      "files": [
+        "demo/components/glint/infinite-gallery.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "parallax-carousel": {
+      "description": "Tall photos that slide inside their frames as they move, with coasting and snapping.",
+      "files": [
+        "demo/components/glint/parallax-carousel.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "passage-gallery": {
+      "description": "A tunnel of photos and color panels you fly through. Hold to boost, tap to pull one out.",
+      "files": [
+        "demo/components/glint/passage-gallery.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "glass-reveal": {
+      "description": "A picture behind ribbed frosted glass with a clear window that follows your finger.",
+      "files": [
+        "demo/components/glint/glass-reveal.tsx",
+        "demo/components/glint/use-skia-images.ts"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    },
+    "elastic-sticker": {
+      "description": "A die-cut sticker you can pick up. It lifts, tilts, wobbles and peels at the corners.",
+      "files": [
+        "demo/components/glint/elastic-sticker.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "receipt-printer": {
+      "description": "A thermal printer that feeds a receipt line by line, holds it and tears it off.",
+      "files": [
+        "demo/components/glint/receipt-printer.tsx"
+      ],
+      "dependencies": [
         "react-native-reanimated"
       ]
     }
