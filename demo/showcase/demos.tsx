@@ -15,6 +15,7 @@ import { PassageGallery } from "../components/glint/passage-gallery";
 import { GlassReveal } from "../components/glint/glass-reveal";
 import { ElasticSticker } from "../components/glint/elastic-sticker";
 import { ReceiptPrinter } from "../components/glint/receipt-printer";
+import { CameraIsland } from "../components/glint/camera-island";
 import { LiquidAscii } from "../components/glint/liquid-ascii";
 import { Metaballs } from "../components/glint/metaballs";
 import { HolographicCard } from "../components/glint/holographic-card";
@@ -504,6 +505,20 @@ export const DEMOS: Demo[] = [
       <Stage>
         <ReceiptPrinter />
       </Stage>
+    ),
+  },
+  {
+    id: "camera-island",
+    name: "Camera Island",
+    category: "Touch",
+    accent: "#f4f4f5",
+    blurb: "A pill by the camera that you pull down into a live viewfinder. Take a picture and an instant-film photo slides out, dark and blurry. Shake the phone to develop it.",
+    props: ["top", "openHeight", "facing", "shakeThreshold", "developMs", "onCapture"],
+    render: () => (
+      <View style={{ flex: 1, backgroundColor: "#0b0b0f" }}>
+        <CameraIsland />
+        <Hero eyebrow="Camera" title={"Pull the\nisland down"} sub="Shoot · then shake to develop" buttons={false} />
+      </View>
     ),
   },
   {

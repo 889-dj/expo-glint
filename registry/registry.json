@@ -553,6 +553,17 @@
       "dependencies": [
         "react-native-reanimated"
       ]
+    },
+    "camera-island": {
+      "description": "A Dynamic Island-style pill you pull down into a live camera. Shoot an instant-film photo, shake to develop it.",
+      "files": [
+        "demo/components/glint/camera-island.tsx"
+      ],
+      "dependencies": [
+        "expo-camera",
+        "expo-sensors",
+        "react-native-reanimated"
+      ]
     }
   }
 }

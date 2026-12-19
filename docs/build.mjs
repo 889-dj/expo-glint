@@ -79,7 +79,7 @@ function appFor(id, ex) {
 // Components the browser preview can't run: Flow Gallery and the image-shader effects need a runtime-shader
 // feature the Skia web build lacks,
 // and the two Skia text components rely on system fonts, which don't exist in a browser.
-const NO_WEB = new Set(["flow-gallery", "gradient-text", "shiny-text", "chromatic-image", "pixel-transition", "liquid-glass", "glass-reveal"]);
+const NO_WEB = new Set(["flow-gallery", "gradient-text", "shiny-text", "chromatic-image", "pixel-transition", "liquid-glass", "glass-reveal", "camera-island"]);
 
 const components = [];
 const missing = [];

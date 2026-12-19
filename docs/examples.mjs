@@ -271,6 +271,14 @@ import { GrainOverlay } from "./glint/grain-overlay";`,
     imports: `import { ReceiptPrinter } from "./glint/receipt-printer";`,
     body: `<ReceiptPrinter />`,
   },
+  "camera-island": {
+    full: true,
+    imports: `import { CameraIsland } from "./glint/camera-island";`,
+    body: `<View style={{ flex: 1, backgroundColor: "#0b0b0f" }}>
+      <CameraIsland />
+      <Center title={"Pull the\\nisland down"} sub="Shoot · then shake to develop" />
+    </View>`,
+  },
   "liquid-ascii": {
     full: true,
     imports: `import { LiquidAscii } from "./glint/liquid-ascii";`,
