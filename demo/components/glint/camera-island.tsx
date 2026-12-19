@@ -144,7 +144,7 @@ export function CameraIsland({
         if (!permission?.granted) requestPermission();
         p.value = withSpring(1, { damping: 15, stiffness: 150, mass: 0.9 });
       } else {
-        p.value = withSpring(0, { damping: 17, stiffness: 190 });
+        p.value = withSpring(0, { damping: 26, stiffness: 220, overshootClamping: true });
         closeTimer.current = setTimeout(() => setCamOn(false), 500);
       }
     },
@@ -218,7 +218,7 @@ export function CameraIsland({
       if (d.p0 < 0.5) setOpen(true);
       return;
     }
-    const wantOpen = d.vy > 0.4 ? true : d.vy < -0.4 ? false : p.value > 0.45;
+    const wantOpen = d.vy > 0.25 ? true : d.vy < -0.4 ? false : d.p0 < 0.5 ? p.value > 0.1 : p.value > 0.7;
     setOpen(wantOpen);
   };
 
@@ -246,10 +246,10 @@ export function CameraIsland({
   const dismiss = (id: number) => setPhotos((l) => l.filter((x) => x.id !== id));
 
   const island = useAnimatedStyle(() => ({
-    width: interpolate(p.value, [0, 1], [pillWidth, openW]),
-    height: interpolate(p.value, [0, 1], [pillHeight, openHeight]),
+    width: interpolate(p.value, [0, 1], [pillWidth, openW], "clamp"),
+    height: interpolate(p.value, [0, 1], [pillHeight, openHeight], "clamp"),
     borderRadius: interpolate(p.value, [0, 1], [pillHeight / 2, 38], "clamp"),
-    transform: [{ translateX: off * (1 - Math.min(1, p.value)) }],
+    transform: [{ translateX: off * (1 - Math.max(0, Math.min(1, p.value))) }],
   }));
   const content = useAnimatedStyle(() => ({ opacity: Math.max(0, (p.value - 0.35) / 0.65) }));
   const flashStyle = useAnimatedStyle(() => ({ opacity: flash.value }));
@@ -422,7 +422,7 @@ function Polaroid({
 const styles = StyleSheet.create({
   root: { position: "absolute", left: 0, right: 0, alignItems: "center", zIndex: 1000 },
   grabZone: { position: "absolute", width: 260, height: 84, alignItems: "center", paddingTop: 12 },
-  grabBar: { width: 64, height: 7, borderRadius: 4, backgroundColor: "rgba(120,120,128,0.7)" },
+  grabBar: { width: 64, height: 7, borderRadius: 4, backgroundColor: "transparent" },
   island: { backgroundColor: "#000", overflow: "hidden", alignItems: "center" },
   controls: {
     position: "absolute",
