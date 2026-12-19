@@ -478,6 +478,16 @@
         "@shopify/react-native-skia",
         "react-native-reanimated"
       ]
+    },
+    "liquid-ascii": {
+      "description": "A tank of water that sloshes, drawn in text characters. Press to ripple.",
+      "files": [
+        "demo/components/glint/liquid-ascii.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
     }
   }
 }

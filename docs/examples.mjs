@@ -234,6 +234,13 @@ import { GrainOverlay } from "./glint/grain-overlay";`,
         back={face("#27272a", "Other side", "Backface hidden, so it stays clean.")}
       />`,
   },
+  "liquid-ascii": {
+    full: true,
+    imports: `import { LiquidAscii } from "./glint/liquid-ascii";`,
+    body: `<LiquidAscii style={{ flex: 1 }}>
+      <Center title={"Water,\\nin text"} sub="Press to ripple · drag to stir" />
+    </LiquidAscii>`,
+  },
   "metaballs": {
     full: true,
     imports: `import { Metaballs } from "./glint/metaballs";`,

@@ -8,6 +8,7 @@ import { ParticlesBackground } from "../components/glint/particles-background";
 import { DotGrid } from "../components/glint/dot-grid";
 import { GrainOverlay } from "../components/glint/grain-overlay";
 import { FlowGallery, type FlowGalleryItem } from "../components/glint/flow-gallery";
+import { LiquidAscii } from "../components/glint/liquid-ascii";
 import { Metaballs } from "../components/glint/metaballs";
 import { HolographicCard } from "../components/glint/holographic-card";
 import { FluidCursor } from "../components/glint/fluid-cursor";
@@ -396,6 +397,19 @@ export const DEMOS: Demo[] = [
         <MorphSlider images={SLIDES} width={300} height={380} interval={4500} />
         <Label>Swipe or tap a dot</Label>
       </Stage>
+    ),
+  },
+  {
+    id: "liquid-ascii",
+    name: "Liquid ASCII",
+    category: "Backgrounds",
+    accent: "#7dd3fc",
+    blurb: "A tank of water that sloshes, drawn entirely in text characters. Press to drop a ripple, drag to stir.",
+    props: ["color", "deepColor", "cellSize", "level", "speed", "quality"],
+    render: () => (
+      <LiquidAscii style={{ flex: 1 }}>
+        <Hero eyebrow="ASCII" title={"Water,\nin text"} sub="Press to ripple · drag to stir" buttons={false} />
+      </LiquidAscii>
     ),
   },
   {
