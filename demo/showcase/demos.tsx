@@ -474,7 +474,7 @@ export const DEMOS: Demo[] = [
     props: ["source", "size", "shape", "pitch", "distortion", "aberration", "grain"],
     render: () => (
       <Stage>
-        <GlassReveal source={PICTURE} width={300} height={380} />
+        <GlassReveal source="https://picsum.photos/seed/glint-glass-9/640/800" width={300} height={380} />
         <Label>Drag to clear the glass</Label>
       </Stage>
     ),

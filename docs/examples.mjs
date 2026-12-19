@@ -259,7 +259,7 @@ import { GrainOverlay } from "./glint/grain-overlay";`,
   },
   "glass-reveal": {
     imports: `import { GlassReveal } from "./glint/glass-reveal";`,
-    body: `<GlassReveal source="https://picsum.photos/seed/glint-lens-3/640/800" width={300} height={380} />
+    body: `<GlassReveal source="https://picsum.photos/seed/glint-glass-9/640/800" width={300} height={380} />
       <Label>Drag to clear the glass</Label>`,
   },
   "elastic-sticker": {

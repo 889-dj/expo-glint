@@ -33,26 +33,26 @@ float hash(float2 p) {
 }
 
 half4 frosted(float2 xy) {
-  // Each flute acts like a small cylindrical lens: pixels are pulled sideways
-  // by how far they sit from the flute's middle.
-  float cell = xy.x / pitch;
-  float fr = fract(cell) - 0.5;
-  float wob = sin(xy.y * 0.02 + time * 0.6 + floor(cell) * 1.7) * 2.0;
-  float2 p = float2(xy.x + fr * pitch * distort * 1.8 + wob, xy.y);
-  float s = aberr;
+  // Reeded glass: every flute is a thin cylindrical lens, so it shows a
+  // squeezed slice of the picture around its own middle.
+  float cell = floor(xy.x / pitch);
+  float mid = (cell + 0.5) * pitch;
+  float fr = (xy.x - mid) / pitch;              // -0.5 .. 0.5 across the flute
+  float sway = sin(xy.y * 0.015 + time * 0.5 + cell * 1.3) * pitch * 0.12;
+  float2 p = float2(mid + fr * pitch * (1.0 - distort) * 2.4 + sway, xy.y);
+  float s = aberr * (0.4 + abs(fr) * 1.6);
   half r = image.eval(p + float2(s, 0.0)).r;
   half g = image.eval(p).g;
   half b = image.eval(p - float2(s, 0.0)).b;
-  // Cheap blur: average a few taps across the flute.
   half3 c = half3(r, g, b);
-  c += image.eval(p + float2(pitch * 0.35, 0.0)).rgb;
-  c += image.eval(p - float2(pitch * 0.35, 0.0)).rgb;
-  c += image.eval(p + float2(0.0, pitch * 0.35)).rgb;
-  c /= 4.0;
-  // Silvered, milky surface plus a highlight on each flute's edge.
-  c = mix(c, tint, 0.18);
-  c += half(fr * fr * 0.5 - 0.03) * 0.25;
-  c += half(smoothstep(0.42, 0.5, abs(fr)) * 0.10);
+  // A touch of vertical smear, so it reads as glass and not a mosaic.
+  c = (c * 2.0 + image.eval(p + float2(0.0, 5.0)).rgb + image.eval(p - float2(0.0, 5.0)).rgb) * 0.25;
+  c = mix(c, tint, 0.07);
+  // Ribbing: dark seam between flutes, soft highlight along one side.
+  float a = abs(fr) * 2.0;
+  c *= half(1.0 - smoothstep(0.82, 1.0, a) * 0.35);
+  c += half(smoothstep(0.0, 0.5, -fr) * smoothstep(0.5, 0.0, -fr - 0.2) * 0.05);
+  c += half(smoothstep(0.55, 0.9, 1.0 - a) * 0.04);
   float n = hash(floor(xy) + floor(time * 24.0));
   c += half((n - 0.5) * grain);
   return half4(c, 1.0);
@@ -67,7 +67,9 @@ half4 main(float2 xy) {
   half4 o = mix(glass, clear, half(m));
   // Thin bright rim where the window meets the glass.
   float rim = smoothstep(radius - soft, radius, dist) * (1.0 - smoothstep(radius, radius + soft * 0.6, dist));
-  o.rgb += half(rim * 0.22);
+  o.rgb += half(rim * 0.16);
+  // Soft shadow just outside the window, which lifts it off the glass.
+  o.rgb *= half(1.0 - 0.18 * smoothstep(radius + soft * 2.5, radius, dist) * (1.0 - m));
   return o;
 }
 `;
@@ -115,10 +117,10 @@ export function GlassReveal({
   borderRadius = 24,
   size = 90,
   shape = "circle",
-  pitch = 22,
-  distortion = 0.8,
-  aberration = 3,
-  grain = 0.06,
+  pitch = 18,
+  distortion = 0.55,
+  aberration = 2.5,
+  grain = 0.045,
   tint = "#dbeafe",
   softness = 0.25,
   returnToCenter = true,
