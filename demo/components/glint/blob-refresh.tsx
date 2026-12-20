@@ -37,11 +37,11 @@ import Animated, {
  * while it loads. When loading ends the ball melts back into the top edge.
  *
  * How it triggers: the pull only starts when the list is scrolled to the top
- * (the built-in ScrollView reports its offset). Touch handlers on the wrapper
- * track the finger; the iOS bounce is turned off so the blob replaces it. If
- * your content is not scrollable pass `scrollable={false}`. On Android the
- * ScrollView may take over the touch once it starts moving; a cancelled touch
- * is treated as a release.
+ * (the built-in ScrollView reports its offset). The wrapper claims the gesture
+ * through the responder system as soon as you drag down from the top, so the
+ * ScrollView (which would otherwise swallow it, notably on Android) never sees
+ * it; the iOS bounce is turned off so the blob replaces it. If your content is
+ * not scrollable pass `scrollable={false}`.
  *
  * Controlled: pass `refreshing` and set it true inside `onRefresh`, false when
  * done. Uncontrolled: omit `refreshing`; if `onRefresh` returns a promise the
@@ -203,49 +203,50 @@ export function BlobRefresh({
     anchor.value = Math.min(p / 24, 1);
   };
 
-  const onStart = (e: GestureResponderEvent) => {
+  // The ScrollView grabs any vertical drag (Android even cancels the JS touches
+  // once it does), so the wrapper claims the gesture itself with the responder
+  // system the moment you pull down from the top, and blocks the native scroll.
+  const onStartCapture = (e: GestureResponderEvent) => {
     const t = touch.current;
     t.active = false;
     t.armed = scrollY.value <= 0 && !loadingRef.current;
     t.startY = e.nativeEvent.pageY;
+    return false;
   };
-  const onMove = (e: GestureResponderEvent) => {
+  const onMoveCapture = (e: GestureResponderEvent) => {
     const t = touch.current;
-    if (loadingRef.current) return;
+    if (t.active) return true;
+    if (loadingRef.current) return false;
     const y = e.nativeEvent.pageY;
     if (scrollY.value > 0) {
-      // Scrolled down the list: not ours. Re-arm once it returns to the top.
-      if (t.active) {
-        t.active = false;
-        settleHome(false);
-      }
+      // Scrolled down the list: not ours. Re-arm from here once it is back at the top.
       t.armed = false;
-      return;
+      return false;
     }
     if (!t.armed) {
       t.armed = true;
       t.startY = y;
-      return;
+      return false;
     }
     const dy = y - t.startY;
-    if (dy <= 0) {
-      // Finger moved back up: follow it so the next pull starts from here.
-      if (t.active) {
-        t.active = false;
-        settleHome(false);
-      }
-      t.startY = y;
-      return;
-    }
-    if (!t.active) {
-      t.active = true;
-      cancelAnimation(contentY);
-      cancelAnimation(ballY);
-      cancelAnimation(ballS);
-      cancelAnimation(neck);
-      cancelAnimation(anchor);
-    }
-    applyPull(dy);
+    if (dy < -6) t.startY = y; // moving up: the next pull starts from here
+    return dy > 6;
+  };
+  const onGrant = (e: GestureResponderEvent) => {
+    const t = touch.current;
+    t.active = true;
+    t.startY = e.nativeEvent.pageY;
+    cancelAnimation(contentY);
+    cancelAnimation(ballY);
+    cancelAnimation(ballS);
+    cancelAnimation(neck);
+    cancelAnimation(anchor);
+    return true; // blocks the native ScrollView from taking the touch
+  };
+  const onPullMove = (e: GestureResponderEvent) => {
+    const t = touch.current;
+    if (!t.active) return;
+    applyPull(Math.max(e.nativeEvent.pageY - t.startY, 0));
   };
   const onEnd = () => {
     const t = touch.current;
@@ -301,10 +302,13 @@ export function BlobRefresh({
     <View
       style={[styles.root, style]}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      onTouchStart={onStart}
-      onTouchMove={onMove}
-      onTouchEnd={onEnd}
-      onTouchCancel={onEnd}
+      onStartShouldSetResponderCapture={onStartCapture}
+      onMoveShouldSetResponderCapture={onMoveCapture}
+      onResponderGrant={onGrant}
+      onResponderMove={onPullMove}
+      onResponderRelease={onEnd}
+      onResponderTerminate={onEnd}
+      onResponderTerminationRequest={() => false}
     >
       <Animated.View style={[styles.fill, contentStyle]}>
         {scrollable ? (
