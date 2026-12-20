@@ -262,6 +262,7 @@ export function Hourglass({
     const cs = Math.cos(lagRad);
     const sn = Math.sin(lagRad);
     const K = 26;
+    const funnel = Hh * 0.26;
     const flow = fl.value > 0.02 && top > 0.0005 ? fl.value : 0;
     let apexOut = 0;
 
@@ -310,8 +311,12 @@ export function Hourglass({
       }
       const surf = (x: number, v: number) => {
         if (isTop) {
-          const apexC = v + (0 - v) * cf;
-          return Math.max(v, apexC - SLOPE * Math.abs(x));
+          // The dimple above the neck is a bounded depth below the sand's own
+          // surface (so a full bulb has a shallow dimple, a nearly empty one a
+          // deep funnel down to the neck). Letting the apex always sit at the
+          // neck made a full bulb unable to hold its sand at all.
+          const apexC = Math.min(0, v + funnel * cf);
+          return Math.max(v, apexC - 1.35 * Math.abs(x));
         }
         return v + SLOPE * mf * Math.abs(x);
       };
@@ -371,8 +376,7 @@ export function Hourglass({
         sy.push(y0 + f * len);
       }
     }
-    frame.value = { t: tPts, b: bPts, sx, sy, stream, apex: apexOut, fl: flow };
-  });
+    frame.value = { t: tPts, b: bPts, sx, sy, stream, apex: apexOut, fl: flow };  });
 
   const glassTf = useDerivedValue(() => [{ rotate: (rot.value * Math.PI) / 180 }]);
   const sandTf = useDerivedValue(() => [{ rotate: (-lag.value * Math.PI) / 180 }]);

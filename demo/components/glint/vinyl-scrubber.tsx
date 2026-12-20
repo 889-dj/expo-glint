@@ -37,6 +37,12 @@ import Animated, {
  * track position. Tap the label to play or pause: the platter spins up and
  * down with real inertia and the arm swings in, lowers, and lifts.
  *
+ * The tonearm is draggable too, like on a real deck: pick it up and the music
+ * stops and the platter spins down; swing it off to the rest post and it stays
+ * parked. Carry it back over the record and let go anywhere across the grooves:
+ * the stylus drops there, the platter spins up and the track plays from that
+ * spot (outer edge = start, inner grooves = end).
+ *
  * Pass a Reanimated `progress` shared value (0..1) to read or drive the
  * position yourself (set `autoAdvance={false}` if your own audio clock drives it).
  *
@@ -73,6 +79,22 @@ function pt(e: GestureResponderEvent) {
   const n = e.nativeEvent as unknown as TouchBits & { touches?: TouchBits[]; changedTouches?: TouchBits[] };
   const t = n.touches?.[0] ?? n.changedTouches?.[0];
   return { x: n.pageX ?? t?.pageX ?? t?.clientX ?? n.clientX ?? 0, y: n.pageY ?? t?.pageY ?? t?.clientY ?? n.clientY ?? 0 };
+}
+const clamp01 = (v: number) => {
+  "worklet";
+  return Math.max(0, Math.min(1, v));
+};
+/** Arm rotation (about the pivot) that puts the stylus at radius r from the record centre. */
+function thetaFor(r: number, dPC: number, La: number, angC: number) {
+  "worklet";
+  const c = (dPC * dPC + La * La - r * r) / (2 * dPC * La);
+  return angC + Math.acos(Math.max(-1, Math.min(1, c)));
+}
+function wrapPi(a: number) {
+  let x = a;
+  while (x > Math.PI) x -= Math.PI * 2;
+  while (x < -Math.PI) x += Math.PI * 2;
+  return x;
 }
 function hexToRgb(hex: string): [number, number, number] {
   let h = hex.replace("#", "");
@@ -121,6 +143,8 @@ export function VinylScrubber({
   const touching = useSharedValue(0);
   const lift = useSharedValue(1); // 1 = needle in the air
   const park = useSharedValue(1); // 1 = arm resting off the record
+  const dragSV = useSharedValue(0); // 1 while the arm is in the user's hand (or settling after it)
+  const dragTh = useSharedValue(0); // arm rotation while dragSV is 1
   const playSV = useSharedValue(isPlaying ? 1 : 0);
   const autoSV = useSharedValue(autoAdvance ? 1 : 0);
   const durSV = useSharedValue(Math.max(1, duration));
@@ -154,9 +178,8 @@ export function VinylScrubber({
       }
     } else {
       lift.value = withTiming(1, { duration: 300, easing: Easing.out(Easing.quad) });
-      if (prog.value < 0.002 || prog.value > 0.998) {
-        park.value = withDelay(350, withTiming(1, { duration: 900, easing: Easing.inOut(Easing.cubic) }));
-      }
+      // a paused deck has its arm back on the rest post
+      park.value = withDelay(350, withTiming(1, { duration: 900, easing: Easing.inOut(Easing.cubic) }));
     }
   }, [isPlaying, playSV, lift, park, prog, endedSV]);
   useEffect(() => {
@@ -179,8 +202,8 @@ export function VinylScrubber({
     let w = omega.value;
     if (tgt > 0) w += (tgt - w) * (1 - Math.exp(-dt * (w < tgt ? 2.4 : 1.7)));
     else {
-      w *= Math.exp(-dt * 0.95);
-      if (Math.abs(w) < 0.02) w = 0;
+      w *= Math.exp(-dt * 1.25);
+      if (Math.abs(w) < 0.05) w = 0;
     }
     omega.value = w;
     ang.value += w * dt;
@@ -203,6 +226,12 @@ export function VinylScrubber({
     ox: null as number | null,
     oy: null as number | null,
     on: false,
+    arm: false,
+    armLive: false,
+    stopped: false,
+    th0: 0,
+    phi0: 0,
+    th: 0,
     inLabel: false,
     scrub: false,
     moved: 0,
@@ -218,6 +247,12 @@ export function VinylScrubber({
     });
   }, []);
 
+  const armThetaNow = () => {
+    if (dragSV.value === 1) return dragTh.value;
+    const p = clamp01(prog.value);
+    const r0 = arm.rOut + (arm.rIn - arm.rOut) * p;
+    return thetaFor(r0 + (arm.rPark - r0) * park.value, arm.dPC, arm.La, arm.angC);
+  };
   const onStart = (e: GestureResponderEvent) => {
     const d = g.current;
     const p = pt(e);
@@ -226,15 +261,57 @@ export function VinylScrubber({
     d.moved = 0;
     d.scrub = false;
     d.on = false;
+    d.arm = false;
+    d.armLive = false;
     if (d.ox !== null && d.oy !== null) {
-      const dist = Math.hypot(p.x - d.ox - C.x, p.y - d.oy - C.y);
-      d.on = dist <= Rr * 1.03;
+      const lx = p.x - d.ox;
+      const ly = p.y - d.oy;
+      const dist = Math.hypot(lx - C.x, ly - C.y);
       d.inLabel = dist <= labelR * 1.15;
+      // generous hit area along the whole arm: counterweight, tube, headshell
+      const th = armThetaNow();
+      const ux = Math.cos(th);
+      const uy = Math.sin(th);
+      const t0 = -0.15 * s;
+      const t1 = arm.La + 0.05 * s;
+      const t = Math.max(t0, Math.min(t1, (lx - Pv.x) * ux + (ly - Pv.y) * uy));
+      const dArm = Math.hypot(lx - (Pv.x + ux * t), ly - (Pv.y + uy * t));
+      const dTip = Math.hypot(lx - (Pv.x + ux * arm.La), ly - (Pv.y + uy * arm.La));
+      const armHit = dArm <= Math.max(0.085 * s, 22) && !(d.inLabel && dTip > 0.06 * s);
+      if (armHit) {
+        d.arm = true;
+        d.th0 = th;
+        d.th = th;
+        d.phi0 = Math.atan2(ly - Pv.y, lx - Pv.x);
+      } else {
+        d.on = dist <= Rr * 1.03;
+      }
     }
     measure();
   };
   const onMove = (e: GestureResponderEvent) => {
     const d = g.current;
+    if (d.arm && d.ox !== null && d.oy !== null) {
+      const p = pt(e);
+      d.moved = Math.max(d.moved, Math.hypot(p.x - d.sx, p.y - d.sy));
+      if (!d.armLive) {
+        if (d.moved < 5) return;
+        // pick the arm up: stylus lifts, the music stops, the platter starts to spin down
+        d.armLive = true;
+        cancelAnimation(dragTh);
+        cancelAnimation(lift);
+        cancelAnimation(park);
+        dragTh.value = d.th0;
+        dragSV.value = 1;
+        lift.value = withTiming(1, { duration: 160, easing: Easing.out(Easing.quad) });
+        d.stopped = isPlayingRef.current;
+        if (d.stopped) setPlay(false);
+      }
+      const phi = Math.atan2(p.y - d.oy - Pv.y, p.x - d.ox - Pv.x);
+      d.th = Math.max(arm.thMin, Math.min(arm.thMax, d.th0 + wrapPi(phi - d.phi0)));
+      dragTh.value = d.th;
+      return;
+    }
     if (!d.on || d.ox === null || d.oy === null) return;
     const p = pt(e);
     const rx = p.x - d.ox - C.x;
@@ -266,6 +343,42 @@ export function VinylScrubber({
   };
   const onEnd = () => {
     const d = g.current;
+    if (d.arm) {
+      const wasLive = d.armLive;
+      d.arm = false;
+      d.armLive = false;
+      if (!wasLive) return;
+      const tx = Pv.x + Math.cos(d.th) * arm.La - C.x;
+      const ty = Pv.y + Math.sin(d.th) * arm.La - C.y;
+      const r = Math.hypot(tx, ty);
+      if (r <= Rr * 0.99) {
+        // lower the needle where it is: position follows the stylus radius
+        const rr = Math.max(arm.rIn, Math.min(arm.rOut, r));
+        const p = (arm.rOut - rr) / (arm.rOut - arm.rIn);
+        prog.value = p;
+        endedSV.value = 0;
+        park.value = 0;
+        dragTh.value = withTiming(thetaFor(rr, arm.dPC, arm.La, arm.angC), { duration: 140, easing: Easing.out(Easing.quad) }, (fin) => {
+          "worklet";
+          if (fin) dragSV.value = 0;
+        });
+        lift.value = withTiming(0, { duration: 240, easing: Easing.in(Easing.quad) });
+        cbs.current.onScrub?.(p);
+        if (d.stopped || !isPlayingRef.current) setPlay(true);
+      } else {
+        // off the record: settle on the rest post, the record stays stopped
+        dragTh.value = withTiming(arm.thMax, { duration: 280, easing: Easing.inOut(Easing.cubic) }, (fin) => {
+          "worklet";
+          if (fin) {
+            park.value = 1;
+            dragSV.value = 0;
+          }
+        });
+        if (isPlayingRef.current && !d.stopped) setPlay(false);
+      }
+      d.stopped = false;
+      return;
+    }
     if (!d.on) return;
     if (d.scrub) {
       if (Date.now() - d.t > 120) omega.value = 0; // let go while holding still
@@ -289,17 +402,20 @@ export function VinylScrubber({
       rOut: Rr * 0.94,
       rIn: Rr * 0.4,
       rPark: Rr * 1.17,
+      thMin: thetaFor(Rr * 0.36, dPC, dPC * 1.09, Math.atan2(dy, dx)),
+      thMax: thetaFor(Rr * 1.17, dPC, dPC * 1.09, Math.atan2(dy, dx)),
     };
   }, [C.x, C.y, Pv.x, Pv.y, Rr]);
 
   const armTf = useDerivedValue(() => {
-    const p = Math.max(0, Math.min(1, prog.value));
-    const r0 = arm.rOut + (arm.rIn - arm.rOut) * p;
-    const r = r0 + (arm.rPark - r0) * park.value;
-    const c = (arm.dPC * arm.dPC + arm.La * arm.La - r * r) / (2 * arm.dPC * arm.La);
-    const alpha = Math.acos(Math.max(-1, Math.min(1, c)));
+    let th = dragTh.value;
+    if (dragSV.value !== 1) {
+      const p = clamp01(prog.value);
+      const r0 = arm.rOut + (arm.rIn - arm.rOut) * p;
+      th = thetaFor(r0 + (arm.rPark - r0) * park.value, arm.dPC, arm.La, arm.angC);
+    }
     const sway = Math.sin(ang.value) * 0.004 * (1 - lift.value);
-    return [{ rotate: arm.angC + alpha + sway }];
+    return [{ rotate: th + sway }];
   });
   const shadowTf = useDerivedValue(() => [{ translateX: 2 + lift.value * 7 }, { translateY: 3 + lift.value * 10 }]);
   const spinTf = useDerivedValue(() => [{ rotate: ang.value }]);
@@ -441,6 +557,12 @@ export function VinylScrubber({
         <Circle c={vec(C.x, C.y)} r={labelR * 0.2} style="stroke" strokeWidth={0.7 * u} color={ink} opacity={0.3} />
         <Circle c={vec(C.x, C.y)} r={3.4 * u} color="#0a0a0a" />
         <Circle c={vec(C.x, C.y)} r={1.8 * u} color="#c8ccd2" />
+
+        {/* arm rest post */}
+        <Circle c={vec(Pv.x + Math.cos(arm.thMax) * arm.La, Pv.y + Math.sin(arm.thMax) * arm.La)} r={0.03 * s} color="rgba(0,0,0,0.45)" />
+        <Circle c={vec(Pv.x + Math.cos(arm.thMax) * arm.La, Pv.y + Math.sin(arm.thMax) * arm.La)} r={0.022 * s}>
+          <RadialGradient c={vec(Pv.x + Math.cos(arm.thMax) * arm.La - 0.006 * s, Pv.y + Math.sin(arm.thMax) * arm.La - 0.006 * s)} r={0.03 * s} colors={["#8b9097", "#33363a", "#161718"]} />
+        </Circle>
 
         {/* tonearm: shadow first, then the arm */}
         <Group transform={shadowTf} opacity={0.4}>

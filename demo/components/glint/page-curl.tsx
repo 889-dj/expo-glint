@@ -15,8 +15,7 @@ import Animated, {
   makeMutable,
   useAnimatedStyle,
   useDerivedValue,
-  useSharedValue,
-  withSpring,
+    withSpring,
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
@@ -66,64 +65,91 @@ const PI = Math.PI;
 
 // ---- geometry (all worklets) -------------------------------------------------
 //
-// Work in a frame rotated by `psi` (the fold tilts a little with your finger
-// height). `u` runs across the fold, `v` along it. The page wraps a cylinder of
-// radius r whose axis sits at u = a; s = u - a is the unrolled arc length.
-//   0 < s < pi*r      : paper on the cylinder, screen u = a + r*sin(s/r)
-//   s > pi*r          : back side lying flat, screen u = a - (s - pi*r)
-//   front content shows for u < c, the back side is visible for s > pi*r/2
+// Page coordinates: origin top-left, x right, y down (the container frame).
+// The fold has a unit normal n = (cos phi, sin phi) pointing from the flat part
+// towards the curled part, and a tangent t = (-sin phi, cos phi). Every point p
+// gets (u, v) = (n.p, t.p). The tangent line of the roll sits at u = a, and
+// L = umax - a is the paper length that is lifted (measured along n).
+//   d = u - a                : unrolled distance from the tangent line
+//   d <= 0                   : flat, untouched
+//   0 < d < pi*r             : on the cylinder, screen u = a + r*sin(d/r)
+//   d > pi*r                 : lying flat on top, mirrored: u = a + pi*r - d
+// The front is visible for d < pi*r/2, the back of the paper beyond that.
 
 function radiusAt(L: number, R: number) {
   "worklet";
   return Math.min(R, 6 + L * 0.16);
 }
 
-function edgeAt(L: number, uMax: number, R: number) {
+function uMaxAt(cs: number, sn: number, W: number, H: number) {
   "worklet";
-  const r = radiusAt(L, R);
-  const a = uMax - L;
-  return L <= PI * r ? a + r * Math.sin(L / r) : a - (L - PI * r);
+  return Math.max(0, W * cs, H * sn, W * cs + H * sn);
 }
 
-function uMaxAt(psi: number, W: number, H: number) {
-  "worklet";
-  return (W / 2) * Math.cos(psi) + (H / 2) * Math.abs(Math.sin(psi));
-}
+type Geo = { a: number; r: number; c: number; S: number; umax: number; cs: number; sn: number; phi: number; L: number };
 
-// Invert edgeAt by bisection (it is monotonic decreasing in L).
-function solveL(e: number, uMax: number, R: number, Lmax: number) {
+function geom(L: number, phi: number, W: number, H: number, R: number): Geo {
   "worklet";
-  if (e >= uMax) return 0;
-  let lo = 0;
-  let hi = Lmax;
-  for (let i = 0; i < 22; i++) {
-    const mid = (lo + hi) / 2;
-    if (edgeAt(mid, uMax, R) > e) lo = mid;
-    else hi = mid;
-  }
-  return (lo + hi) / 2;
-}
-
-type Geo = { a: number; r: number; c: number; S: number; xe: number; cs: number; sn: number; psi: number };
-
-function geom(L: number, psi: number, W: number, H: number, R: number): Geo {
-  "worklet";
-  const cs = Math.cos(psi);
-  const sn = Math.sin(psi);
-  const uMax = uMaxAt(psi, W, H);
-  const r = radiusAt(L, R);
-  const a = uMax - L;
-  const th = L / r;
+  const cs = Math.cos(phi);
+  const sn = Math.sin(phi);
+  const umax = uMaxAt(cs, sn, W, H);
+  const Lc = Math.max(L, 0);
+  const r = radiusAt(Lc, R);
+  const a = umax - Lc;
+  const th = Lc / r;
   const c = a + r * Math.sin(Math.min(th, PI));
   const S = a + r * Math.sin(Math.min(th, PI / 2));
-  const xe = L <= PI * r ? c : a - (L - PI * r);
-  return { a, r, c, S, xe, cs, sn, psi };
+  return { a, r, c, S, umax, cs, sn, phi, L: Lc };
 }
 
-function corners(cs: number, sn: number, W: number, H: number): number[] {
+// Where a page point ends up on screen for the state (L, phi).
+function mapPoint(L: number, phi: number, W: number, H: number, R: number, x: number, y: number) {
   "worklet";
-  const xs = [-W / 2, W / 2, W / 2, -W / 2];
-  const ys = [-H / 2, -H / 2, H / 2, H / 2];
+  const g = geom(L, phi, W, H, R);
+  const u = g.cs * x + g.sn * y;
+  const v = -g.sn * x + g.cs * y;
+  const d = u - g.a;
+  let u2 = u;
+  if (d > 0) u2 = d <= PI * g.r ? g.a + g.r * Math.sin(d / g.r) : g.a + PI * g.r - d;
+  return { x: g.cs * u2 - g.sn * v, y: g.sn * u2 + g.cs * v };
+}
+
+// Fold state for a finger (fx, fy) dragging the grabbed corner p0 = (W, py0):
+// the fold is the perpendicular bisector of the corner's original and current
+// position, with the roll taking up the slack.
+function foldFromFinger(fx: number, fy: number, py0: number, W: number, H: number, R: number, Lmax: number) {
+  "worklet";
+  const dxp = W - fx;
+  const dyp = py0 - fy;
+  let phi = Math.atan2(dyp, Math.max(dxp, 0) + 10);
+  phi = Math.min(Math.max(phi, -0.9), 0.9);
+  const cs = Math.cos(phi);
+  const sn = Math.sin(phi);
+  const umax = uMaxAt(cs, sn, W, H);
+  const u0 = cs * W + sn * py0;
+  const uf = cs * fx + sn * fy;
+  const extra = umax - u0;
+  let L0 = 0;
+  if (uf < u0) {
+    let lo = 0;
+    let hi = Lmax * 1.5;
+    for (let i = 0; i < 26; i++) {
+      const mid = (lo + hi) / 2;
+      const r = radiusAt(mid + extra, R);
+      const e = mid <= PI * r ? u0 - mid + r * Math.sin(mid / r) : u0 - 2 * mid + PI * r;
+      if (e > uf) lo = mid;
+      else hi = mid;
+    }
+    L0 = (lo + hi) / 2;
+  }
+  return { L: Math.min(L0 + extra, Lmax), phi };
+}
+
+// Page rectangle in (u, v) space.
+function rectUV(cs: number, sn: number, W: number, H: number): number[] {
+  "worklet";
+  const xs = [0, W, W, 0];
+  const ys = [0, 0, H, H];
   const out: number[] = [];
   for (let i = 0; i < 4; i++) out.push(xs[i] * cs + ys[i] * sn, -xs[i] * sn + ys[i] * cs);
   return out;
@@ -151,33 +177,54 @@ function clipU(pts: number[], c: number, keepGreater: boolean): number[] {
   return out;
 }
 
-// mode 0: wrap onto the cylinder, 1: reflect flat, 2: as is
-function polyPath(pts: number[], mode: number, a: number, r: number) {
+// Insert points along long edges so the cylinder mapping bends them smoothly.
+function subdivide(pts: number[], step: number): number[] {
+  "worklet";
+  const out: number[] = [];
+  const n = pts.length / 2;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const ax = pts[i * 2];
+    const ay = pts[i * 2 + 1];
+    const bx = pts[j * 2];
+    const by = pts[j * 2 + 1];
+    out.push(ax, ay);
+    const k = Math.min(Math.floor(Math.abs(bx - ax) / step), 14);
+    for (let m = 1; m <= k; m++) {
+      const t = m / (k + 1);
+      out.push(ax + (bx - ax) * t, ay + (by - ay) * t);
+    }
+  }
+  return out;
+}
+
+// mode 0: wrap onto the cylinder, 1: mirror flat on top, 2: as is. Output in screen px.
+function polyPath(pts: number[], mode: number, g: Geo) {
   "worklet";
   const b = Skia.PathBuilder.Make();
   if (pts.length >= 6) {
     for (let i = 0; i < pts.length; i += 2) {
       const u = pts[i];
       const v = pts[i + 1];
-      const x = mode === 0 ? a + r * Math.sin((u - a) / r) : mode === 1 ? a - (u - a - PI * r) : u;
-      if (i === 0) b.moveTo(x, v);
-      else b.lineTo(x, v);
+      const u2 = mode === 0 ? g.a + g.r * Math.sin((u - g.a) / g.r) : mode === 1 ? g.a + PI * g.r - (u - g.a) : u;
+      const x = g.cs * u2 - g.sn * v;
+      const y = g.sn * u2 + g.cs * v;
+      if (i === 0) b.moveTo(x, y);
+      else b.lineTo(x, y);
     }
     b.close();
   }
   return b.build();
 }
 
-const BIG = 2000;
-function stripPath(x0: number, x1: number) {
+function along(g: Geo, u: number) {
   "worklet";
-  const b = Skia.PathBuilder.Make();
-  b.moveTo(x0, -BIG);
-  b.lineTo(x1, -BIG);
-  b.lineTo(x1, BIG);
-  b.lineTo(x0, BIG);
-  b.close();
-  return b.build();
+  return { x: g.cs * u, y: g.sn * u };
+}
+
+function bandLen(g: Geo) {
+  "worklet";
+  return 36 + g.r * 2.4;
 }
 
 // Shading of the roll: sampled from the back side's normal, seen from above
@@ -199,8 +246,8 @@ const ARC = (() => {
     const nx = Math.sin(th);
     const nz = -Math.cos(th);
     const diff = Math.max(0, nx * lx + nz * lz);
-    const sh = 0.52 * Math.pow(1 - diff, 1.5);
-    const sp = 0.6 * Math.pow(Math.max(0, nx * hx + nz * hz), 14);
+    const sh = 0.44 * Math.pow(1 - diff, 1.5);
+    const sp = 0.55 * Math.pow(Math.max(0, nx * hx + nz * hz), 12);
     pos.push(k === 0 ? 0 : k === N ? 1 : Math.sin(th));
     shade.push(`rgba(20,14,8,${sh.toFixed(3)})`);
     spec.push(`rgba(255,255,255,${sp.toFixed(3)})`);
@@ -218,115 +265,146 @@ type LayerProps = {
   L: SharedValue<number>;
   psi: SharedValue<number>;
   back: string;
+  curl: boolean;
   children: ReactNode;
 };
 
-function PageLayer({ W, H, R, lend, L, psi, back, children }: LayerProps) {
+function PageLayer({ W, H, R, lend, L, psi, back, curl, children }: LayerProps) {
   const BOX = Math.hypot(W, H) * 2;
   const geo = useDerivedValue(() => geom(L.value, psi.value, W, H, R));
+  const gone = useDerivedValue(() => (L.value >= lend && Math.abs(psi.value) < 0.03 ? 1 : 0));
 
-  const tf = useDerivedValue(() => [{ translateX: W / 2 }, { translateY: H / 2 }, { rotate: psi.value }]);
-
-  const arcP = useDerivedValue(() => {
+  const shapes = useDerivedValue(() => {
     const g = geo.value;
-    let p = clipU(corners(g.cs, g.sn, W, H), g.a + (PI * g.r) / 2, true);
-    p = clipU(p, g.a + PI * g.r, false);
-    return polyPath(p, 0, g.a, g.r);
-  });
-  const flatP = useDerivedValue(() => {
-    const g = geo.value;
-    const p = clipU(corners(g.cs, g.sn, W, H), g.a + PI * g.r, true);
-    return polyPath(p, 1, g.a, g.r);
-  });
-  const rightShadowP = useDerivedValue(() => stripPath(geo.value.S, geo.value.S + 96));
-  const leftShadowP = useDerivedValue(() => stripPath(geo.value.xe - 30, geo.value.xe));
-
-  const arcS = useDerivedValue(() => ({ x: geo.value.a, y: 0 }));
-  const arcE = useDerivedValue(() => ({ x: geo.value.a + geo.value.r, y: 0 }));
-  const flatS = useDerivedValue(() => ({ x: geo.value.a, y: 0 }));
-  const flatE = useDerivedValue(() => ({ x: geo.value.xe, y: 0 }));
-  const rsS = useDerivedValue(() => ({ x: geo.value.S, y: 0 }));
-  const rsE = useDerivedValue(() => ({ x: geo.value.S + 96, y: 0 }));
-  const lsS = useDerivedValue(() => ({ x: geo.value.xe, y: 0 }));
-  const lsE = useDerivedValue(() => ({ x: geo.value.xe - 30, y: 0 }));
-  const lift = useDerivedValue(() => Math.min(1, L.value / 22));
-
-  // The page content is clipped to the half-plane u < c by a rotated,
-  // overflow-hidden box with a counter-rotated copy of the content inside.
-  const wrapStyle = useAnimatedStyle(() => {
-    const g = geo.value;
-    const mx = W / 2 + g.cs * g.c;
-    const my = H / 2 + g.sn * g.c;
-    const qx = mx - (g.cs * BOX) / 2;
-    const qy = my - (g.sn * BOX) / 2;
+    const pts = rectUV(g.cs, g.sn, W, H);
+    const step = Math.max(g.r / 4, 1.5);
+    let arc = clipU(pts, g.a + (PI * g.r) / 2, true);
+    arc = clipU(arc, g.a + PI * g.r, false);
+    const flap = clipU(pts, g.a + PI * g.r, true);
+    let band = clipU(pts, g.S, true);
+    band = clipU(band, g.S + bandLen(g), false);
     return {
-      opacity: L.value >= lend ? 0 : 1,
-      left: qx - BOX / 2,
-      top: qy - BOX / 2,
-      transform: [{ rotate: `${g.psi}rad` }],
+      arc: polyPath(subdivide(arc, step), 0, g),
+      flap: polyPath(flap, 1, g),
+      band: polyPath(band, 2, g),
     };
   });
-  const innerStyle = useAnimatedStyle(() => {
+  const arcP = useDerivedValue(() => shapes.value.arc);
+  const flapP = useDerivedValue(() => shapes.value.flap);
+  const bandP = useDerivedValue(() => shapes.value.band);
+
+  const arcS = useDerivedValue(() => along(geo.value, geo.value.a));
+  const arcE = useDerivedValue(() => along(geo.value, geo.value.a + geo.value.r));
+  const flapS = useDerivedValue(() => along(geo.value, geo.value.a));
+  const flapE = useDerivedValue(() => {
     const g = geo.value;
-    const mx = W / 2 + g.cs * g.c;
-    const my = H / 2 + g.sn * g.c;
-    const qx = mx - (g.cs * BOX) / 2;
-    const qy = my - (g.sn * BOX) / 2;
-    const dx = W / 2 - qx;
-    const dy = H / 2 - qy;
-    const lx = g.cs * dx + g.sn * dy;
-    const ly = -g.sn * dx + g.cs * dy;
+    return along(g, g.a + PI * g.r - Math.max(g.L, 40));
+  });
+  const bandS = useDerivedValue(() => along(geo.value, geo.value.S));
+  const bandE = useDerivedValue(() => along(geo.value, geo.value.S + bandLen(geo.value)));
+  const lift = useDerivedValue(() => Math.min(1, L.value / 16));
+
+  // Flat front: the page content is clipped to the half-plane u < c by a
+  // rotated, overflow-hidden box with a counter-rotated copy of the content.
+  const flatWrap = useAnimatedStyle(() => {
+    const g = geo.value;
+    const vc = -g.sn * (W / 2) + g.cs * (H / 2);
+    const m = g.c - BOX / 2;
     return {
-      left: BOX / 2 + lx - W / 2,
-      top: BOX / 2 + ly - H / 2,
-      transform: [{ rotate: `${-g.psi}rad` }],
+      opacity: gone.value ? 0 : 1,
+      left: g.cs * m - g.sn * vc - BOX / 2,
+      top: g.sn * m + g.cs * vc - BOX / 2,
+      transform: [{ rotate: `${g.phi}rad` }],
     };
   });
-  const canvasStyle = useAnimatedStyle(() => ({ opacity: L.value >= lend ? 0 : 1 }));
+  const flatInner = useAnimatedStyle(() => {
+    const g = geo.value;
+    const uc = g.cs * (W / 2) + g.sn * (H / 2);
+    return {
+      left: uc - g.c + BOX - W / 2,
+      top: BOX / 2 - H / 2,
+      transform: [{ rotate: `${-g.phi}rad` }],
+    };
+  });
+
+  // The lifted flap: the page mirrored about the line u = a + pi*r/2, clipped
+  // to u < a. Drawn as the back of the paper with the front print faintly
+  // showing through, mirrored.
+  const flapWrap = useAnimatedStyle(() => {
+    const g = geo.value;
+    const vc = -g.sn * (W / 2) + g.cs * (H / 2);
+    const m = g.a - BOX / 2;
+    return {
+      opacity: !gone.value && g.L > PI * g.r + 0.5 ? 1 : 0,
+      left: g.cs * m - g.sn * vc - BOX / 2,
+      top: g.sn * m + g.cs * vc - BOX / 2,
+      transform: [{ rotate: `${g.phi}rad` }],
+    };
+  });
+  const flapInner = useAnimatedStyle(() => {
+    const g = geo.value;
+    const uc = g.cs * (W / 2) + g.sn * (H / 2);
+    return {
+      left: g.a + PI * g.r - uc + BOX - W / 2,
+      top: BOX / 2 - H / 2,
+      transform: [{ scaleX: -1 }, { rotate: `${-g.phi}rad` }],
+    };
+  });
+  const canvasStyle = useAnimatedStyle(() => ({ opacity: gone.value ? 0 : 1 }));
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Animated.View style={[styles.wrap, { width: BOX, height: BOX }, wrapStyle]}>
-        <Animated.View style={[styles.inner, { width: W, height: H }, innerStyle]}>{children}</Animated.View>
+      <Animated.View style={[styles.wrap, { width: BOX, height: BOX }, flatWrap]}>
+        <Animated.View style={[styles.inner, { width: W, height: H }, flatInner]}>{children}</Animated.View>
       </Animated.View>
-      <Animated.View style={[StyleSheet.absoluteFill, canvasStyle]}>
-        <Canvas style={StyleSheet.flatten([StyleSheet.absoluteFill])} pointerEvents="none">
-          <Group transform={tf}>
-            {/* darkening on the page being revealed, next to the roll */}
-            <Path path={rightShadowP} opacity={lift}>
-              <LinearGradient start={rsS} end={rsE} colors={["rgba(10,6,2,0.55)", "rgba(10,6,2,0.18)", "rgba(10,6,2,0)"]} positions={[0, 0.35, 1]} />
-            </Path>
-            {/* shade on the page below, left of the lifted paper */}
-            <Path path={leftShadowP} opacity={lift}>
-              <LinearGradient start={lsS} end={lsE} colors={["rgba(10,6,2,0.34)", "rgba(10,6,2,0)"]} />
-            </Path>
-            <Group transform={[{ translateX: -7 }, { translateY: 5 }]} opacity={lift}>
-              <Path path={flatP} color="#000" opacity={0.36}>
-                <Blur blur={8} />
+      {curl ? (
+        <>
+          <Animated.View style={[StyleSheet.absoluteFill, canvasStyle]}>
+            <Canvas style={StyleSheet.flatten(StyleSheet.absoluteFill)} pointerEvents="none">
+              {/* the page being revealed darkens next to the roll */}
+              <Path path={bandP} opacity={lift}>
+                <LinearGradient
+                  start={bandS}
+                  end={bandE}
+                  colors={["rgba(10,6,2,0.42)", "rgba(10,6,2,0.2)", "rgba(10,6,2,0.06)", "rgba(10,6,2,0)"]}
+                  positions={[0, 0.22, 0.6, 1]}
+                />
               </Path>
-            </Group>
-            {/* flat back side */}
-            <Path path={flatP} color={back} />
-            <Path path={flatP}>
-              <LinearGradient
-                start={flatS}
-                end={flatE}
-                colors={["rgba(20,14,8,0.14)", "rgba(255,255,255,0)", "rgba(255,255,255,0.22)"]}
-                positions={[0, 0.4, 1]}
-              />
-            </Path>
-            <Path path={flatP} style="stroke" strokeWidth={1} color="rgba(255,255,255,0.6)" />
-            {/* the roll: base paper, shading, specular band */}
-            <Path path={arcP} color={back} />
-            <Path path={arcP}>
-              <LinearGradient start={arcS} end={arcE} colors={ARC.shade} positions={ARC.pos} />
-            </Path>
-            <Path path={arcP}>
-              <LinearGradient start={arcS} end={arcE} colors={ARC.spec} positions={ARC.pos} />
-            </Path>
-          </Group>
-        </Canvas>
-      </Animated.View>
+              {/* soft cast shadow of the lifted flap on the page below */}
+              <Group transform={[{ translateX: -6 }, { translateY: 5 }]} opacity={lift}>
+                <Path path={flapP} color="#000" opacity={0.34}>
+                  <Blur blur={9} />
+                </Path>
+              </Group>
+            </Canvas>
+          </Animated.View>
+          <Animated.View style={[styles.wrap, { width: BOX, height: BOX }, flapWrap]}>
+            <Animated.View style={[styles.flap, { width: W, height: H, backgroundColor: back }, flapInner]}>
+              <View style={styles.ghost}>{children}</View>
+            </Animated.View>
+          </Animated.View>
+          <Animated.View style={[StyleSheet.absoluteFill, canvasStyle]}>
+            <Canvas style={StyleSheet.flatten(StyleSheet.absoluteFill)} pointerEvents="none">
+              <Path path={flapP}>
+                <LinearGradient
+                  start={flapS}
+                  end={flapE}
+                  colors={["rgba(20,14,8,0.06)", "rgba(255,255,255,0)", "rgba(255,255,255,0.2)"]}
+                  positions={[0, 0.3, 1]}
+                />
+              </Path>
+              {/* the roll: base paper, shading, specular band */}
+              <Path path={arcP} color={back} />
+              <Path path={arcP}>
+                <LinearGradient start={arcS} end={arcE} colors={ARC.shade} positions={ARC.pos} />
+              </Path>
+              <Path path={arcP}>
+                <LinearGradient start={arcS} end={arcE} colors={ARC.spec} positions={ARC.pos} />
+              </Path>
+            </Canvas>
+          </Animated.View>
+        </>
+      ) : null}
     </View>
   );
 }
@@ -374,7 +452,7 @@ export function PageCurl({
   const W = width;
   const H = height;
   const R = curlRadius;
-  const LEND = W + 0.2 * H + R + 8;
+  const LEND = W + R + 10 + 0.06 * H;
   const restOf = (i: number) => (i < n - 1 ? peek : 0);
 
   const [index, setIndex] = useState(() => Math.min(Math.max(initialPage, 0), n - 1));
@@ -386,7 +464,11 @@ export function PageCurl({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [n, LEND],
   );
-  const psi = useSharedValue(0);
+  const Ps = useMemo(
+    () => pages.map(() => makeMutable(0)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [n],
+  );
 
   const rootRef = useRef<ComponentRef<typeof View>>(null);
   const origin = useRef({ x: 0, y: 0 });
@@ -401,8 +483,9 @@ export function PageCurl({
     t: 0,
     vx: 0,
     mode: 0, // 0 undecided, 1 forward drag, 2 back drag
-    e0: 0,
-    psiS: 0,
+    py0: 0,
+    f0x: 0,
+    f0y: 0,
     q: 0,
     moved: 0,
     t0: 0,
@@ -443,16 +526,17 @@ export function PageCurl({
     return { x: typeof x === "number" ? x : null, y: typeof y === "number" ? y : null };
   };
 
-  const turnEase = Easing.bezier(0.25, 0.6, 0.35, 1);
+  // A page falling over: it gathers speed off the finger, then eases to a stop.
+  const turnEase = Easing.bezier(0.3, 0.45, 0.35, 1);
 
   const finishForward = (i: number) => {
     const d = g.current;
     if (i >= n - 1) return;
     d.busy = true;
     const Lv = Ls[i];
-    const dur = Math.min(Math.max(360 + (LEND - Lv.value) * 1.0, 460), 820);
+    const dur = Math.min(Math.max(420 + (LEND - Lv.value) * 0.75, 540), 900);
     Lv.value = withTiming(LEND, { duration: dur, easing: turnEase });
-    psi.value = withTiming(0, { duration: dur });
+    Ps[i].value = withTiming(0, { duration: dur * 0.75, easing: Easing.out(Easing.cubic) });
     later(() => {
       d.busy = false;
       indexRef.current = i + 1;
@@ -467,13 +551,13 @@ export function PageCurl({
     const d = g.current;
     d.busy = true;
     const Lv = Ls[i];
-    const dur = Math.min(Math.max(360 + (Lv.value - restOf(i)) * 0.9, 460), 820);
+    const dur = Math.min(Math.max(420 + (Lv.value - restOf(i)) * 0.7, 540), 900);
     indexRef.current = i;
     setIndex(i);
     onPage?.(i);
     Lv.value = withTiming(restOf(i), { duration: dur, easing: turnEase });
+    Ps[i].value = withTiming(0, { duration: dur * 0.75, easing: Easing.out(Easing.cubic) });
     if (i + 1 < n) Ls[i + 1].value = withTiming(0, { duration: 260 });
-    psi.value = withTiming(0, { duration: dur });
     later(() => {
       d.busy = false;
     }, dur + 30);
@@ -481,9 +565,9 @@ export function PageCurl({
 
   const settle = (i: number) => {
     // unroll back to rest
-    const cfg = { damping: 20, stiffness: 170, mass: 0.9, overshootClamping: true };
+    const cfg = { damping: 22, stiffness: 150, mass: 1, overshootClamping: true };
     Ls[i].value = withSpring(restOf(i), cfg);
-    psi.value = withTiming(0, { duration: 320 });
+    Ps[i].value = withSpring(0, cfg);
   };
 
   const onStart = (e: GestureResponderEvent) => {
@@ -496,7 +580,7 @@ export function PageCurl({
     }
     const i = indexRef.current;
     cancelAnimation(Ls[i]);
-    cancelAnimation(psi);
+    cancelAnimation(Ps[i]);
     d.active = true;
     d.sx = d.x = p.x;
     d.sy = d.y = p.y;
@@ -504,8 +588,13 @@ export function PageCurl({
     d.vx = 0;
     d.mode = 0;
     d.moved = 0;
-    d.psiS = psi.value;
-    d.e0 = edgeAt(Ls[i].value, uMaxAt(psi.value, W, H), R);
+    d.q = 0;
+    // The grabbed point is the page corner at the touch height; the finger
+    // moves it from wherever it currently is drawn.
+    d.py0 = Math.min(Math.max(p.y - origin.current.y, H * 0.12), H);
+    const f0 = mapPoint(Ls[i].value, Ps[i].value, W, H, R, W, d.py0);
+    d.f0x = f0.x;
+    d.f0y = f0.y;
   };
 
   const onMove = (e: GestureResponderEvent) => {
@@ -521,37 +610,32 @@ export function PageCurl({
     d.y = p.y;
     d.t = now;
     const dx = p.x - d.sx;
-    d.moved = Math.max(d.moved, Math.abs(dx) + Math.abs(p.y - d.sy));
+    const dy = p.y - d.sy;
+    d.moved = Math.max(d.moved, Math.abs(dx) + Math.abs(dy));
 
     if (d.mode === 0) {
       if (Math.abs(dx) < 6) return;
       if (dx > 0 && i > 0) {
         d.mode = 2;
         cancelAnimation(Ls[i - 1]);
+        cancelAnimation(Ps[i - 1]);
       } else {
         d.mode = 1;
       }
     }
 
     if (d.mode === 1) {
-      const ly = p.y - origin.current.y;
-      const target = Math.min(Math.max((ly - H / 2) / H, -0.5), 0.5) * 0.3;
-      d.psiS += (target - d.psiS) * 0.3;
-      psi.value = d.psiS;
-      const uMax = uMaxAt(d.psiS, W, H);
-      const raw = solveL(d.e0 + dx, uMax, R, LEND);
-      Ls[i].value = i < n - 1 ? raw : 34 * Math.tanh(raw / 34);
+      const s = foldFromFinger(d.f0x + dx, d.f0y + dy * 0.9, d.py0, W, H, R, LEND);
+      Ps[i].value = s.phi;
+      Ls[i].value = i < n - 1 ? s.L : 34 * Math.tanh(s.L / 34);
     } else if (d.mode === 2) {
-      const q = Math.min(Math.max(dx / (W * 0.8), 0), 1);
+      const q = Math.min(Math.max(dx / (W * 0.75), 0), 1);
       d.q = q;
-      const ly = p.y - origin.current.y;
-      const target = Math.min(Math.max((ly - H / 2) / H, -0.5), 0.5) * 0.3;
-      d.psiS += (target - d.psiS) * 0.3;
-      psi.value = d.psiS;
-      const uMax = uMaxAt(d.psiS, W, H);
-      const eS = -3 * uMax - 4;
-      const eR = edgeAt(restOf(i - 1), uMax, R);
-      Ls[i - 1].value = solveL(eS + (eR - eS) * q, uMax, R, LEND);
+      const fe = -W - 2 * R - 30;
+      const fr = mapPoint(restOf(i - 1), 0, W, H, R, W, d.py0).x;
+      const s = foldFromFinger(fe + (fr - fe) * q, d.py0 + dy * 0.7, d.py0, W, H, R, LEND);
+      Ps[i - 1].value = s.phi;
+      Ls[i - 1].value = s.L;
     }
   };
 
@@ -571,6 +655,7 @@ export function PageCurl({
         }
         if (lx < W * 0.4 && i > 0) {
           Ls[i - 1].value = LEND;
+          Ps[i - 1].value = 0;
           finishBack(i - 1);
           return;
         }
@@ -580,9 +665,9 @@ export function PageCurl({
     }
 
     if (d.mode === 1) {
-      const e = edgeAt(Ls[i].value, uMaxAt(psi.value, W, H), R);
-      const flickLeft = d.vx < -0.55 && Ls[i].value > restOf(i) + 8;
-      if (i < n - 1 && (e < 0 || flickLeft) && !(d.vx > 0.6)) finishForward(i);
+      const geo = geom(Ls[i].value, Ps[i].value, W, H, R);
+      const flickLeft = d.vx < -0.5 && Ls[i].value > restOf(i) + 8;
+      if (i < n - 1 && (geo.a < W * 0.5 || flickLeft) && !(d.vx > 0.6)) finishForward(i);
       else settle(i);
       return;
     }
@@ -591,8 +676,8 @@ export function PageCurl({
     if (d.q > 0.3 || d.vx > 0.5) {
       finishBack(i - 1);
     } else {
-      Ls[i - 1].value = withTiming(LEND, { duration: 320, easing: Easing.in(Easing.cubic) });
-      psi.value = withTiming(0, { duration: 320 });
+      Ls[i - 1].value = withTiming(LEND, { duration: 340, easing: Easing.in(Easing.cubic) });
+      Ps[i - 1].value = withTiming(0, { duration: 340 });
     }
   };
 
@@ -614,7 +699,7 @@ export function PageCurl({
       onTouchCancel={onEnd}
     >
       {win.map((i) => (
-        <PageLayer key={i} W={W} H={H} R={R} lend={LEND} L={Ls[i]} psi={psi} back={backColor}>
+        <PageLayer key={i} W={W} H={H} R={R} lend={LEND} L={Ls[i]} psi={Ps[i]} back={backColor} curl={i <= index}>
           <PageFace page={pages[i]} index={i} total={n} paper={paperColor} />
         </PageLayer>
       ))}
@@ -625,6 +710,8 @@ export function PageCurl({
 const styles = StyleSheet.create({
   wrap: { position: "absolute", overflow: "hidden" },
   inner: { position: "absolute" },
+  flap: { position: "absolute", overflow: "hidden" },
+  ghost: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, opacity: 0.3 },
   face: { flex: 1 },
   eyebrow: { color: "rgba(60,40,20,0.5)", fontSize: 11, fontWeight: "700", letterSpacing: 3, marginBottom: 14 },
   title: { color: "#2a1d12", fontSize: 31, lineHeight: 36, fontWeight: "700", fontFamily: SERIF, letterSpacing: -0.4 },

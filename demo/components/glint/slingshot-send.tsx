@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { StyleSheet, Text, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from "react-native";
-import { Canvas, Circle, Group, LinearGradient, Path, Skia, vec } from "@shopify/react-native-skia";
+import { Canvas, Circle, DashPathEffect, Group, LinearGradient, Path, Skia, vec } from "@shopify/react-native-skia";
 import Animated, {
   Easing,
   cancelAnimation,
@@ -42,13 +42,15 @@ const H = 500;
 const CW = 150;
 const CH = 92;
 const R0Y = 204; // card centre at rest
-const TIP_Y = 140;
-const TIP_DX = 100;
-const JUNC_Y = 330;
-const BASE_Y = 468;
+const TIP_Y = 112;
+const TIP_DX = 122;
+const JUNC_Y = 345;
+const BASE_Y = 482;
 const MAX_PULL = 140;
 const MIN_FIRE = 26;
-const REST_LEN = 46; // un-stretched band length
+const REST_LEN = 34; // un-stretched band length
+const PW = 172; // pouch width
+const EAR_Y = -36; // pouch ear height relative to the pouch centre
 const TS = 110; // ms the bands take to whip the card back to the sling
 const TF = 1300; // ms of flight
 const G = 2000; // px/s^2
@@ -245,9 +247,28 @@ export function SlingshotSend({
     };
   });
 
-  // The two rubber bands, from the fork tips to the card's top corners.
+  // The pouch that joins the two bands. It follows the finger, whips back to the
+  // rest pose, then overshoots forward and settles (damped) after the card leaves.
+  const pouch = useDerivedValue(() => {
+    const f = flight.value;
+    if (f < 0) return { x: ox.value, y: oy.value, rot: ox.value * 0.0024, sc: 1 + 0.03 * grab.value };
+    if (f < TS) {
+      const u = f / TS;
+      const e = u * u * (0.4 + 0.6 * u);
+      return { x: ox.value * (1 - e), y: oy.value * (1 - e), rot: ox.value * 0.0024 * (1 - e), sc: 1 };
+    }
+    const tw = (f - TS) / 1000;
+    const k = 0.2 * Math.exp(-tw / 0.11) * Math.sin(tw * Math.PI * 2 * 8);
+    return { x: -ox.value * k, y: -oy.value * k, rot: 0, sc: 1 };
+  });
+  const pouchT = useDerivedValue(() => {
+    const p = pouch.value;
+    return [{ translateX: CX + p.x }, { translateY: R0Y + p.y }, { rotate: p.rot }, { scale: p.sc }];
+  });
+
+  // The two rubber bands, from the fork tips to the pouch ears (always joined).
   const bands = useDerivedValue(() => {
-    const p = pose.value;
+    const p = pouch.value;
     const f = flight.value;
     const released = f >= TS;
     const tw = released ? f - TS : 0;
@@ -255,21 +276,12 @@ export function SlingshotSend({
     const br = Skia.PathBuilder.Make();
     let wSum = 0;
     let tSum = 0;
+    const cr = Math.cos(p.rot);
+    const sr = Math.sin(p.rot);
     for (let side = -1; side <= 1; side += 2) {
-      const lx = side * (CW / 2 - 14);
-      const ly = -CH / 2 + 12;
-      // attach: on the card while it is held / whipping back, else the rest pose
-      let ax: number;
-      let ay: number;
-      if (!released) {
-        const cr = Math.cos(p.rot);
-        const sr = Math.sin(p.rot);
-        ax = CX + p.bx + (lx * cr - ly * sr) * p.sc;
-        ay = R0Y + p.by + (lx * sr + ly * cr) * p.sc;
-      } else {
-        ax = CX + lx;
-        ay = R0Y + ly;
-      }
+      const lx = side * (PW / 2 + 1);
+      const ax = CX + p.x + (lx * cr - EAR_Y * sr) * p.sc;
+      const ay = R0Y + p.y + (lx * sr + EAR_Y * cr) * p.sc;
       const tx = CX + side * TIP_DX;
       const ty = TIP_Y;
       const dx = ax - tx;
@@ -278,9 +290,9 @@ export function SlingshotSend({
       const stretch = len / REST_LEN;
       const nx = -dy / len;
       const ny = dx / len;
-      // slack bands sag; after the release they shiver with a short damped twang
+      // slack bands sag a little; after the release they shiver, always ending on the pouch
       const sag = Math.max(0, 1.12 - stretch) * 38;
-      const twang = released ? 24 * Math.exp(-tw / 85) * Math.cos((tw / 1000) * Math.PI * 2 * 15) * -side : 0;
+      const twang = released ? 9 * Math.exp(-tw / 90) * Math.cos((tw / 1000) * Math.PI * 2 * 14) * -side : 0;
       const off = sag + twang;
       const mx = (tx + ax) / 2 + nx * off;
       const my = (ty + ay) / 2 + ny * off;
@@ -288,7 +300,7 @@ export function SlingshotSend({
       b.moveTo(tx, ty);
       b.quadTo(mx, my, ax, ay);
       wSum += 8 / Math.sqrt(Math.max(0.85, stretch));
-      tSum += clamp01((stretch - 1) / 3);
+      tSum += clamp01((stretch - 1) / 4);
     }
     return { l: bl.build(), r: br.build(), w: wSum / 2, ten: tSum / 2 };
   });
@@ -350,6 +362,7 @@ export function SlingshotSend({
   });
 
   const fork = useMemo(() => forkPath(CX), [CX]);
+  const pouchShape = useMemo(() => pouchPaths(), []);
 
   return (
     <View style={[{ width: W, height: H }, style]}>
@@ -371,7 +384,7 @@ export function SlingshotSend({
             </Group>
             <Path path={fork} style="stroke" strokeWidth={22} strokeCap="round" strokeJoin="round" color="#2a1a10" />
             <Path path={fork} style="stroke" strokeWidth={17} strokeCap="round" strokeJoin="round">
-              <LinearGradient start={vec(CX - 100, 0)} end={vec(CX + 100, 0)} colors={["#6b4423", "#a0703c", "#5a3719"]} positions={[0, 0.45, 1]} />
+              <LinearGradient start={vec(CX - 120, 0)} end={vec(CX + 120, 0)} colors={["#6b4423", "#a0703c", "#5a3719"]} positions={[0, 0.45, 1]} />
             </Path>
             <Group transform={[{ translateX: -3 }]}>
               <Path path={fork} style="stroke" strokeWidth={4} strokeCap="round" strokeJoin="round" color="rgba(255,220,170,0.35)" />
@@ -402,6 +415,28 @@ export function SlingshotSend({
               <Path path={bandR} style="stroke" strokeWidth={bandW} strokeCap="round" color={bandHot} />
               <Path path={bandL} style="stroke" strokeWidth={bandHiW} strokeCap="round" color="rgba(255,255,255,0.6)" />
               <Path path={bandR} style="stroke" strokeWidth={bandHiW} strokeCap="round" color="rgba(255,255,255,0.6)" />
+            </Group>
+
+            {/* the sling pouch joins the bands; the card sits in it */}
+            <Group transform={pouchT}>
+              <Group transform={[{ translateX: 2 }, { translateY: 5 }]} opacity={0.35}>
+                <Path path={pouchShape.body} color="#000" />
+              </Group>
+              <Path path={pouchShape.body}>
+                <LinearGradient start={vec(-60, -36)} end={vec(60, 64)} colors={["#8a5a35", "#5e3a20", "#3a2112"]} positions={[0, 0.55, 1]} />
+              </Path>
+              <Path path={pouchShape.body} style="stroke" strokeWidth={1.5} color="#24140a" />
+              <Path path={pouchShape.inner} color="rgba(0,0,0,0.22)" />
+              <Path path={pouchShape.stitch} style="stroke" strokeWidth={1.4} strokeCap="round" color="rgba(255,226,180,0.6)">
+                <DashPathEffect intervals={[4, 3]} />
+              </Path>
+              <Path path={pouchShape.sheen} style="stroke" strokeWidth={3} strokeCap="round" color="rgba(255,255,255,0.22)" />
+              <Circle cx={-PW / 2 - 1} cy={EAR_Y} r={7.5} color="#24140a" />
+              <Circle cx={PW / 2 + 1} cy={EAR_Y} r={7.5} color="#24140a" />
+              <Circle cx={-PW / 2 - 1} cy={EAR_Y} r={5} color={bandBase} />
+              <Circle cx={PW / 2 + 1} cy={EAR_Y} r={5} color={bandBase} />
+              <Circle cx={-PW / 2 - 2.5} cy={EAR_Y - 1.5} r={1.8} color="rgba(255,255,255,0.5)" />
+              <Circle cx={PW / 2 - 0.5} cy={EAR_Y - 1.5} r={1.8} color="rgba(255,255,255,0.5)" />
             </Group>
           </Group>
         </Canvas>
@@ -438,12 +473,40 @@ export function SlingshotSend({
   );
 }
 
+function pouchPaths() {
+  const h = PW / 2;
+  const body = Skia.PathBuilder.Make();
+  body.moveTo(-h, EAR_Y);
+  body.quadTo(0, -20, h, EAR_Y);
+  body.lineTo(h, 28);
+  body.cubicTo(h, 50, h - 17, 63, h - 42, 63);
+  body.lineTo(-h + 42, 63);
+  body.cubicTo(-h + 17, 63, -h, 50, -h, 28);
+  body.close();
+  const inner = Skia.PathBuilder.Make();
+  const st = Skia.PathBuilder.Make();
+  const i = h - 8;
+  for (const b of [inner, st]) {
+    b.moveTo(-i, EAR_Y + 9);
+    b.quadTo(0, -12, i, EAR_Y + 9);
+    b.lineTo(i, 28);
+    b.cubicTo(i, 45, i - 14, 55, i - 36, 55);
+    b.lineTo(-i + 36, 55);
+    b.cubicTo(-i + 14, 55, -i, 45, -i, 28);
+    b.close();
+  }
+  const sheen = Skia.PathBuilder.Make();
+  sheen.moveTo(-h + 5, 20);
+  sheen.cubicTo(-h + 5, 44, -h + 18, 56, -h + 40, 58);
+  return { body: body.build(), inner: inner.build(), stitch: st.build(), sheen: sheen.build() };
+}
+
 function forkPath(cx: number) {
   const b = Skia.PathBuilder.Make();
   b.moveTo(cx - TIP_DX, TIP_Y);
-  b.cubicTo(cx - TIP_DX - 2, 235, cx - 30, 262, cx, JUNC_Y);
+  b.cubicTo(cx - TIP_DX - 10, 240, cx - 70, 300, cx, JUNC_Y);
   b.moveTo(cx + TIP_DX, TIP_Y);
-  b.cubicTo(cx + TIP_DX + 2, 235, cx + 30, 262, cx, JUNC_Y);
+  b.cubicTo(cx + TIP_DX + 10, 240, cx + 70, 300, cx, JUNC_Y);
   b.moveTo(cx, JUNC_Y);
   b.lineTo(cx, BASE_Y);
   return b.build();
