@@ -66,12 +66,10 @@ import { BurningPaper } from "../components/glint/burning-paper";
 import { FrostedCard } from "../components/glint/frosted-card";
 import { MagnifierLens } from "../components/glint/magnifier-lens";
 import { MorphTabBar } from "../components/glint/morph-tab-bar";
-import { OtpInput } from "../components/glint/otp-input";
 import { PaperPlaneSend } from "../components/glint/paper-plane-send";
 import { PeelReveal } from "../components/glint/peel-reveal";
 import { RockerSwitch } from "../components/glint/rocker-switch";
 import { SlotCounter } from "../components/glint/slot-counter";
-import { SquishySegment } from "../components/glint/squishy-segment";
 import { StarRating } from "../components/glint/star-rating";
 import { TearTicket } from "../components/glint/tear-ticket";
 import { ToastStack } from "../components/glint/toast-stack";
@@ -1261,20 +1259,6 @@ export const DEMOS: Demo[] = [
     ),
   },
   {
-    id: "otp-input",
-    name: "OTP Input",
-    category: "Touch",
-    accent: "#4ade80",
-    blurb: "PIN boxes where each digit pops in and the caret pulses. A wrong code shakes and clears; the right one gives a success pulse. Demo code is 1234.",
-    props: ["length","value","onChange","onComplete","correctCode","error","colors","boxSize"],
-    render: () => (
-      <Stage>
-        <OtpInput correctCode="1234" />
-        <Label>Tap the boxes, enter 1234</Label>
-      </Stage>
-    ),
-  },
-  {
     id: "paper-plane-send",
     name: "Paper Plane Send",
     category: "Touch",
@@ -1316,20 +1300,6 @@ export const DEMOS: Demo[] = [
     props: ["value","prefix","suffix","duration","stagger","fontSize","color","fontWeight"],
     render: () => (
       <Stage><SlotCounter value={1284} prefix="$" /></Stage>
-    ),
-  },
-  {
-    id: "squishy-segment",
-    name: "Squishy Segment",
-    category: "Buttons",
-    accent: "#f472b6",
-    blurb: "A segmented control whose thumb stretches toward the next segment before landing, squashing and settling with clamped springs.",
-    props: ["options","value","defaultValue","onChange","colors","width","height"],
-    render: () => (
-      <Stage>
-        <SquishySegment style={{ alignSelf: "stretch" }} />
-        <Label>Tap a segment</Label>
-      </Stage>
     ),
   },
   {

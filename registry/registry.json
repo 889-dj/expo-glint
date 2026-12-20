@@ -635,15 +635,6 @@
         "react-native-reanimated"
       ]
     },
-    "otp-input": {
-      "description": "OTP/PIN boxes with pop-in digits, pulsing caret, shake-on-error and success pulse, backed by a hidden TextInput.",
-      "files": [
-        "demo/components/glint/otp-input.tsx"
-      ],
-      "dependencies": [
-        "react-native-reanimated"
-      ]
-    },
     "paper-plane-send": {
       "description": "A message card that folds into a paper plane and flies away when swiped up or sent.",
       "files": [
@@ -677,15 +668,6 @@
       "description": "Slot-machine digit reels that spin and settle one by one when the value changes.",
       "files": [
         "demo/components/glint/slot-counter.tsx"
-      ],
-      "dependencies": [
-        "react-native-reanimated"
-      ]
-    },
-    "squishy-segment": {
-      "description": "Segmented control with a squash-and-stretch thumb and wobble-free spring settling.",
-      "files": [
-        "demo/components/glint/squishy-segment.tsx"
       ],
       "dependencies": [
         "react-native-reanimated"

@@ -528,10 +528,6 @@ import { NumberTicker } from "./glint/number-ticker";`,
     imports: "import { MorphTabBar } from \"./glint/morph-tab-bar\";",
     body: "<View style={{ flex: 1, justifyContent: \"flex-end\", padding: 24, backgroundColor: \"#09090b\" }}>\n  <MorphTabBar />\n</View>",
   },
-  "otp-input": {
-    imports: "import { OtpInput } from \"./glint/otp-input\";",
-    body: "<View style={{ flex: 1, justifyContent: \"center\", backgroundColor: \"#09090b\" }}>\n  <OtpInput correctCode=\"1234\" />\n</View>",
-  },
   "paper-plane-send": {
     imports: "import { PaperPlaneSend } from './glint/paper-plane-send';",
     body: "<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#18181b' }}>\n  <PaperPlaneSend onSend={() => console.log('sent')} />\n</View>",
@@ -547,10 +543,6 @@ import { NumberTicker } from "./glint/number-ticker";`,
   "slot-counter": {
     imports: "import { SlotCounter } from \"./glint/slot-counter\";",
     body: "<SlotCounter value={1284} prefix=\"$\" />",
-  },
-  "squishy-segment": {
-    imports: "import { SquishySegment } from \"./glint/squishy-segment\";",
-    body: "<View style={{ flex: 1, justifyContent: \"center\", padding: 24, backgroundColor: \"#09090b\" }}>\n  <SquishySegment />\n</View>",
   },
   "star-rating": {
     imports: "import { StarRating } from \"./glint/star-rating\";",
