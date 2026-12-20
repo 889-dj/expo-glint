@@ -1,5 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  PixelRatio,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type GestureResponderEvent,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
+import { Canvas, Fill, ImageShader, matchFont, Shader, Skia, type SkImage } from "@shopify/react-native-skia";
 import Animated, {
   Easing,
   runOnJS,
@@ -15,13 +26,17 @@ import Animated, {
 } from "react-native-reanimated";
 
 /**
- * CrumpleDelete — swipe a note sideways and it screws itself up into a paper
- * ball under your finger. Let go and the ball is lobbed into the bin at the
- * bottom, the lid pops open, the bin gulps and the rows close the gap.
- *  - Short swipe: the paper uncrumples and springs back.
+ * CrumpleDelete — swipe a note sideways and it screws itself up into a ball of
+ * paper under your finger. Let go and the ball is lobbed into a bin that only
+ * appears while you crumple. The lid pops, the bin gulps, the rows close up.
+ *  - Short swipe: the paper smooths back out and springs home.
  *  - Long (or fast) swipe: it is thrown away.
  *
- * Dependencies: react-native-reanimated
+ * The note is one continuous surface drawn by a Skia shader: sharp folds that
+ * form in patches, light that follows each fold, the printed text folding along
+ * with the paper, and a lumpy outline. Native only (needs image runtime shaders).
+ *
+ * Dependencies: @shopify/react-native-skia, react-native-reanimated
  */
 
 export type CrumpleItem = { id: string; title: string; subtitle?: string; color?: string };
@@ -57,19 +72,134 @@ const DEFAULT_ITEMS: CrumpleItem[] = [
   { id: "4", title: "Water the plants", subtitle: "Every Friday", color: "#4ade80" },
 ];
 
-// The note is cut into a grid of paper facets. Each one folds in at its own time, with its own
-// spin and shade, which is what makes the ball lumpy and creased instead of a smooth circle.
-const COLS = 6;
-const ROWS = 3;
-const rnd = (i: number, k: number) => {
-  const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
-  return v - Math.floor(v);
-};
+const SKSL = `
+uniform float2 size;
+uniform float c;
+uniform float R;
+uniform float rad;
+uniform float seed;
+uniform shader paper;
+
+float h21(float2 p) { p = fract(p * float2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vnoise(float2 p) {
+  float2 i = floor(p); float2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  float a = h21(i); float b = h21(i + float2(1.0, 0.0));
+  float cc = h21(i + float2(0.0, 1.0)); float d = h21(i + float2(1.0, 1.0));
+  return mix(mix(a, b, f.x), mix(cc, d, f.x), f.y);
+}
+float fbm(float2 p) {
+  float s = 0.0; float a = 0.5;
+  for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = p * 2.03 + 7.1; a *= 0.5; }
+  return s;
+}
+// Sharp folds: the valleys of |noise|, stacked at a few scales.
+float folds(float2 p) {
+  float2 w = float2(vnoise(p * 0.7 + 3.1), vnoise(p * 0.7 + 9.7)) - 0.5;
+  p += w * 2.2;
+  float s = 0.0; float a = 0.55;
+  for (int i = 0; i < 4; i++) {
+    float n = 1.0 - abs(2.0 * vnoise(p) - 1.0);
+    s += a * n * n;
+    p = float2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8) * 2.15 + 5.3;
+    a *= 0.42;
+  }
+  return s;
+}
+float sdRR(float2 p, float2 b, float r) {
+  float2 q = abs(p) - b + r;
+  return min(max(q.x, q.y), 0.0) + length(max(q, float2(0.0))) - r;
+}
+
+half4 main(float2 xy) {
+  float2 p = xy - size * 0.5;
+  float2 h0 = size * 0.5;
+  float e = 1.0 - (1.0 - c) * (1.0 - c);
+  float2 h = mix(h0, float2(R), e);
+
+  // The outline goes from a rounded card to a lumpy ball.
+  float ang = atan(p.y, p.x);
+  float2 dir = float2(cos(ang), sin(ang));
+  float lump = ((fbm(dir * 1.6 + seed) - 0.5) * 0.7 + (vnoise(dir * 4.0 + seed * 1.7) - 0.5) * 0.3) * R * e;
+  float r = min(mix(rad, R, e), min(h.x, h.y));
+  float sdf = sdRR(p, h, r) - lump;
+
+  // Folds form in patches, not everywhere at once.
+  float dl = vnoise(p * 0.04 + seed * 5.0) * 0.55;
+  float amp = clamp((e - dl) / (1.0 - dl), 0.0, 1.0);
+  amp = amp * amp * (3.0 - 2.0 * amp);
+
+  // Light the height field of folds to get creases and planes.
+  float2 fp = p / 19.0 + seed * 7.0;
+  float e0 = 0.12;
+  float f0 = folds(fp);
+  float fx = folds(fp + float2(e0, 0.0));
+  float fy = folds(fp + float2(0.0, e0));
+  float2 grad = float2(fx - f0, fy - f0) / e0;
+  float3 N = normalize(float3(-grad * 1.25 * amp, 1.0));
+  float3 L = normalize(float3(-0.45, -0.55, 0.7));
+  float shade = max(dot(N, L), 0.0) / L.z;
+  shade *= 1.0 - 0.28 * amp * smoothstep(0.55, 0.0, f0);
+
+  // Rounded-ball shading and a darker rim.
+  float ao = smoothstep(-R * 0.9, 0.0, sdf);
+  shade *= 1.0 - 0.38 * ao * e;
+  shade *= 1.0 + (-p.x * 0.35 - p.y * 0.45) / R * 0.14 * e;
+
+  // The printed note folds along with the surface.
+  float2 q = p * (h0 / h);
+  float2 w = float2(fbm(p * 0.045 + seed), fbm(p * 0.045 + seed + 31.0)) - 0.5;
+  q += w * 60.0 * e - grad * 6.0 * amp;
+  half4 tex = paper.eval(q + h0);
+
+  shade *= 1.0 + (h21(xy) - 0.5) * 0.03;
+  shade = clamp(shade, 0.3, 1.08);
+  float aa = clamp(0.5 - sdf, 0.0, 1.0);
+  return half4(tex.rgb * shade * aa, aa);
+}`;
+
+const effect = Skia.RuntimeEffect.Make(SKSL);
 
 const BIN_W = 60;
 const BIN_H = 64;
 const LID_H = 10;
 const ARC = 120;
+const RADIUS = 14;
+
+/** Draws the note once into an image that the shader folds. */
+function makeNote(W: number, H: number, item: CrumpleItem, paper: string, ink: string, muted: string): SkImage | null {
+  try {
+    const pr = Math.min(3, Math.max(1, PixelRatio.get()));
+    const surface = Skia.Surface.MakeOffscreen(Math.round(W * pr), Math.round(H * pr));
+    if (!surface) return null;
+    const canvas = surface.getCanvas();
+    canvas.scale(pr, pr);
+    const paint = Skia.Paint();
+    paint.setAntiAlias(true);
+    paint.setColor(Skia.Color(paper));
+    canvas.drawRect(Skia.XYWHRect(0, 0, W, H), paint);
+    paint.setColor(Skia.Color(item.color ?? "#a1a1aa"));
+    canvas.drawCircle(28, H / 2, 5, paint);
+    const family = Platform.select({ ios: "Helvetica Neue", default: "sans-serif" }) as string;
+    const titleFont = matchFont({ fontFamily: family, fontSize: 16, fontWeight: "600" });
+    const subFont = matchFont({ fontFamily: family, fontSize: 12, fontWeight: "normal" });
+    paint.setColor(Skia.Color(ink));
+    canvas.drawText(item.title, 46, item.subtitle ? H / 2 - 3 : H / 2 + 5, paint, titleFont);
+    paint.setColor(Skia.Color(muted));
+    if (item.subtitle) canvas.drawText(item.subtitle, 46, H / 2 + 14, paint, subFont);
+    const hint = "‹ swipe";
+    canvas.drawText(hint, W - 18 - subFont.measureText(hint).width, H / 2 + 4, paint, subFont);
+    surface.flush();
+    return surface.makeImageSnapshot();
+  } catch {
+    return null;
+  }
+}
+
+const seedOf = (id: string) => {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 997;
+  return 0.15 + (h / 997) * 0.7;
+};
 
 export function CrumpleDelete({
   items,
@@ -173,6 +303,12 @@ function Row({ item, index, W, rowH, step, thresh, ballSize, mouthY, paper, ink,
   indexRef.current = index;
   const first = useRef(true);
 
+  const image = useMemo(
+    () => (Platform.OS === "web" ? null : makeNote(W, rowH, item, paper, ink, muted)),
+    [W, rowH, item, paper, ink, muted],
+  );
+  const seed = useMemo(() => seedOf(item.id), [item.id]);
+
   useEffect(() => {
     appear.value = withTiming(1, { duration: 320 });
   }, [appear]);
@@ -185,7 +321,7 @@ function Row({ item, index, W, rowH, step, thresh, ballSize, mouthY, paper, ink,
     y.value = withSpring(index * step, { damping: 18, stiffness: 170 });
   }, [index, step, y]);
 
-  // 0 flat paper … 1 ball
+  // 0 flat paper … 1 ball.
   const c = useDerivedValue(() =>
     Math.max(Math.min(1, Math.abs(dx.value) / thresh), Math.min(1, fly.value * 4)),
   );
@@ -255,12 +391,9 @@ function Row({ item, index, W, rowH, step, thresh, ballSize, mouthY, paper, ink,
     }
   };
 
-  const B = ballSize;
-
   const rowStyle = useAnimatedStyle(() => {
     const t = fly.value;
     const cc = c.value;
-    const e = 1 - (1 - cc) * (1 - cc);
     const sgn = (x0.value !== 0 ? Math.sign(x0.value) : Math.sign(dx.value)) || 1;
     let x = dx.value;
     let yy = -cc * 6;
@@ -276,51 +409,21 @@ function Row({ item, index, W, rowH, step, thresh, ballSize, mouthY, paper, ink,
       transform: [
         { translateX: x },
         { translateY: yy },
-        { rotate: `${sgn * (e * 24 + t * 540)}deg` },
+        { rotate: `${sgn * (cc * 14 + t * 540)}deg` },
         { scale: 1 - 0.5 * t },
       ],
     };
   });
 
-  const contentStyle = useAnimatedStyle(() => ({ opacity: Math.max(0.25, 1 - c.value * 0.75) }));
-
-  const body = (
-    <View style={[styles.content, { width: W, height: rowH }]}>
-      <View style={[styles.dot, { backgroundColor: item.color ?? "#a1a1aa" }]} />
-      <View style={{ flex: 1 }}>
-        <Text numberOfLines={1} style={[styles.title, { color: ink }]}>
-          {item.title}
-        </Text>
-        {item.subtitle ? (
-          <Text numberOfLines={1} style={[styles.sub, { color: muted }]}>
-            {item.subtitle}
-          </Text>
-        ) : null}
-      </View>
-      <Text style={[styles.hint, { color: muted }]}>‹ swipe</Text>
-    </View>
-  );
-
-  const tiles = [];
-  for (let r = 0; r < ROWS; r++) {
-    for (let k = 0; k < COLS; k++) {
-      tiles.push(
-        <Facet
-          key={r * COLS + k}
-          i={r * COLS + k + index * 31}
-          col={k}
-          row={r}
-          W={W}
-          rowH={rowH}
-          B={B}
-          c={c}
-          paper={paper}
-          body={body}
-          contentStyle={contentStyle}
-        />,
-      );
-    }
-  }
+  const uniforms = useDerivedValue(() => ({
+    size: [W, rowH],
+    c: c.value,
+    R: ballSize / 2,
+    rad: RADIUS,
+    seed,
+  }));
+  // Without Skia shaders (web) the note is a plain card that shrinks away.
+  const plain = useAnimatedStyle(() => ({ transform: [{ scale: 1 - 0.55 * c.value }], opacity: 1 - 0.3 * c.value }));
 
   return (
     <Animated.View
@@ -330,83 +433,29 @@ function Row({ item, index, W, rowH, step, thresh, ballSize, mouthY, paper, ink,
       onTouchEnd={up}
       onTouchCancel={up}
     >
-      <View style={styles.anchor}>{tiles}</View>
-    </Animated.View>
-  );
-}
-
-type FacetProps = {
-  i: number;
-  col: number;
-  row: number;
-  W: number;
-  rowH: number;
-  B: number;
-  c: SharedValue<number>;
-  paper: string;
-  body: React.ReactNode;
-  contentStyle: ReturnType<typeof useAnimatedStyle>;
-};
-
-function Facet({ i, col, row, W, rowH, B, c, paper, body, contentStyle }: FacetProps) {
-  const tw = W / COLS;
-  const th = rowH / ROWS;
-  const cx0 = (col + 0.5) * tw - W / 2;
-  const cy0 = (row + 0.5) * th - rowH / 2;
-  // Where this facet ends up inside the ball, how late it folds, how far it turns.
-  const ang = rnd(i, 1) * Math.PI * 2;
-  const rad = Math.sqrt(rnd(i, 2)) * B * 0.3;
-  const tx = Math.cos(ang) * rad;
-  const ty = Math.sin(ang) * rad;
-  const delay = rnd(i, 3) * 0.32;
-  const spin = (rnd(i, 4) - 0.5) * 220;
-  const shrink = 0.42 + rnd(i, 5) * 0.2;
-  const dark = rnd(i, 6) > 0.42;
-  const tone = 0.07 + rnd(i, 7) * 0.2;
-  const R = 14;
-  const tl = col === 0 && row === 0;
-  const tr = col === COLS - 1 && row === 0;
-  const bl = col === 0 && row === ROWS - 1;
-  const br = col === COLS - 1 && row === ROWS - 1;
-
-  const style = useAnimatedStyle(() => {
-    const p = Math.min(1, Math.max(0, (c.value - delay) / (1 - delay)));
-    const e = 1 - (1 - p) * (1 - p);
-    const edge = R * (1 - e) + 2 * e;
-    const inner = 2 * e;
-    return {
-      borderTopLeftRadius: tl ? edge : inner,
-      borderTopRightRadius: tr ? edge : inner,
-      borderBottomLeftRadius: bl ? edge : inner,
-      borderBottomRightRadius: br ? edge : inner,
-      transform: [
-        { translateX: cx0 * (1 - e) + tx * e },
-        { translateY: cy0 * (1 - e) + ty * e },
-        { rotate: `${spin * e}deg` },
-        { scale: 1 - shrink * e },
-      ],
-    };
-  });
-  const shade = useAnimatedStyle(() => {
-    const p = Math.min(1, Math.max(0, (c.value - delay) / (1 - delay)));
-    return { opacity: p * tone * (dark ? 1 : 0.8) };
-  });
-
-  return (
-    <Animated.View
-      style={[
-        styles.facet,
-        { width: tw + 2, height: th + 2, left: -tw / 2 - 0.5, top: -th / 2 - 0.5, backgroundColor: paper, zIndex: Math.floor(rnd(i, 8) * 6) },
-        style,
-      ]}
-    >
-      <Animated.View style={[{ position: "absolute", left: -col * tw, top: -row * th, width: W, height: rowH }, contentStyle]}>
-        {body}
-      </Animated.View>
-      <Animated.View
-        pointerEvents="none"
-        style={[StyleSheet.absoluteFill, { backgroundColor: dark ? "#000" : "#fff" }, shade]}
-      />
+      {image && effect ? (
+        <Canvas style={{ width: W, height: rowH }} pointerEvents="none">
+          <Fill>
+            <Shader source={effect} uniforms={uniforms}>
+              <ImageShader image={image} fit="fill" tx="clamp" ty="clamp" rect={{ x: 0, y: 0, width: W, height: rowH }} />
+            </Shader>
+          </Fill>
+        </Canvas>
+      ) : (
+        <Animated.View style={[styles.plain, { width: W, height: rowH, backgroundColor: paper }, plain]}>
+          <View style={[styles.dot, { backgroundColor: item.color ?? "#a1a1aa" }]} />
+          <View style={{ flex: 1 }}>
+            <Text numberOfLines={1} style={[styles.title, { color: ink }]}>
+              {item.title}
+            </Text>
+            {item.subtitle ? (
+              <Text numberOfLines={1} style={[styles.sub, { color: muted }]}>
+                {item.subtitle}
+              </Text>
+            ) : null}
+          </View>
+        </Animated.View>
+      )}
     </Animated.View>
   );
 }
@@ -437,7 +486,10 @@ function Bin({
     transform: [{ scaleY: 1 - 0.09 * gulp.value }, { scaleX: 1 + 0.06 * gulp.value }],
   }));
   return (
-    <Animated.View pointerEvents="none" style={[{ position: "absolute", left, top, width: BIN_W, height: BIN_H + LID_H }, wrap]}>
+    <Animated.View
+      pointerEvents="none"
+      style={[{ position: "absolute", left, top, width: BIN_W, height: BIN_H + LID_H }, wrap]}
+    >
       <Animated.View style={[styles.lid, { backgroundColor: color }, lid]}>
         <View style={styles.lidHandle} />
       </Animated.View>
@@ -452,13 +504,10 @@ function Bin({
 
 const styles = StyleSheet.create({
   row: { position: "absolute", left: 0, alignItems: "center", justifyContent: "center" },
-  anchor: { position: "absolute", left: "50%", top: "50%", width: 0, height: 0 },
-  facet: { position: "absolute", overflow: "hidden" },
-  content: { flexDirection: "row", alignItems: "center", paddingHorizontal: 18, gap: 12 },
+  plain: { flexDirection: "row", alignItems: "center", paddingHorizontal: 18, gap: 12, borderRadius: RADIUS },
   dot: { width: 10, height: 10, borderRadius: 5 },
   title: { fontSize: 16, fontWeight: "600" },
   sub: { fontSize: 12, marginTop: 2 },
-  hint: { fontSize: 11, opacity: 0.6 },
   lid: {
     position: "absolute",
     left: -5,

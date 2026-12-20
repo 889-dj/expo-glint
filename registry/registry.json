@@ -555,11 +555,12 @@
       ]
     },
     "crumple-delete": {
-      "description": "Swipe a note and it crumples into a paper ball that is lobbed into a bin.",
+      "description": "Swipe a note and a Skia shader crumples it, folds and all, into a paper ball that is lobbed into a bin that only appears while you crumple.",
       "files": [
         "demo/components/glint/crumple-delete.tsx"
       ],
       "dependencies": [
+        "@shopify/react-native-skia",
         "react-native-reanimated"
       ]
     },
