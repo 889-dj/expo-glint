@@ -7,6 +7,7 @@ import Animated, {
   useAnimatedStyle,
   useDerivedValue,
   useSharedValue,
+  withDelay,
   withSequence,
   withSpring,
   withTiming,
@@ -56,16 +57,14 @@ const DEFAULT_ITEMS: CrumpleItem[] = [
   { id: "4", title: "Water the plants", subtitle: "Every Friday", color: "#4ade80" },
 ];
 
-// Fold lines that fade in over the paper as it crumples. `k`: dark or light crease.
-const CREASES = [
-  { t: "22%", l: -80, r: 28, k: 0, h: 3 },
-  { t: "48%", l: -90, r: -35, k: 1, h: 4 },
-  { t: "70%", l: -60, r: 62, k: 0, h: 2 },
-  { t: "35%", l: -100, r: -70, k: 0, h: 3 },
-  { t: "58%", l: -70, r: 14, k: 1, h: 5 },
-  { t: "12%", l: -70, r: -20, k: 1, h: 3 },
-  { t: "82%", l: -90, r: -55, k: 0, h: 3 },
-] as const;
+// The note is cut into a grid of paper facets. Each one folds in at its own time, with its own
+// spin and shade, which is what makes the ball lumpy and creased instead of a smooth circle.
+const COLS = 6;
+const ROWS = 3;
+const rnd = (i: number, k: number) => {
+  const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
+  return v - Math.floor(v);
+};
 
 const BIN_W = 60;
 const BIN_H = 64;
@@ -99,6 +98,7 @@ export function CrumpleDelete({
 
   const near = useSharedValue(0); // a ball is close: open the lid
   const gulp = useSharedValue(0); // the bin swallowed something
+  const show = useSharedValue(0); // the bin only appears once paper is being crumpled
 
   const gone = useCallback(
     (id: string) => {
@@ -110,7 +110,7 @@ export function CrumpleDelete({
 
   return (
     <View style={[{ width, height: H }, style]}>
-      <Bin near={near} gulp={gulp} color={binColor} left={(width - BIN_W) / 2} top={binTop} />
+      <Bin near={near} gulp={gulp} show={show} color={binColor} left={(width - BIN_W) / 2} top={binTop} />
       {list.map((it, i) => (
         <Row
           key={it.id}
@@ -127,6 +127,7 @@ export function CrumpleDelete({
           muted={mutedColor}
           near={near}
           gulp={gulp}
+          show={show}
           onGone={gone}
         />
       ))}
@@ -156,10 +157,11 @@ type RowProps = {
   muted: string;
   near: SharedValue<number>;
   gulp: SharedValue<number>;
+  show: SharedValue<number>;
   onGone: (id: string) => void;
 };
 
-function Row({ item, index, W, rowH, step, thresh, ballSize, mouthY, paper, ink, muted, near, gulp, onGone }: RowProps) {
+function Row({ item, index, W, rowH, step, thresh, ballSize, mouthY, paper, ink, muted, near, gulp, show, onGone }: RowProps) {
   const dx = useSharedValue(0); // finger offset
   const fly = useSharedValue(0); // 0..1 flight to the bin
   const x0 = useSharedValue(0); // where the flight started
@@ -189,6 +191,12 @@ function Row({ item, index, W, rowH, step, thresh, ballSize, mouthY, paper, ink,
   );
 
   useAnimatedReaction(
+    () => c.value > 0.1,
+    (v, prev) => {
+      if (v !== prev) show.value = v ? 1 : 0;
+    },
+  );
+  useAnimatedReaction(
     () => c.value > 0.5,
     (v, prev) => {
       if (v !== prev) near.value = v ? 1 : 0;
@@ -199,6 +207,7 @@ function Row({ item, index, W, rowH, step, thresh, ballSize, mouthY, paper, ink,
     (v, prev) => {
       if (v && !prev) {
         near.value = 0;
+        show.value = withDelay(700, withTiming(0, { duration: 10 }));
         gulp.value = withSequence(withTiming(1, { duration: 70 }), withSpring(0, { damping: 4, stiffness: 300, mass: 0.5 }));
       }
     },
@@ -267,23 +276,51 @@ function Row({ item, index, W, rowH, step, thresh, ballSize, mouthY, paper, ink,
       transform: [
         { translateX: x },
         { translateY: yy },
-        { rotate: `${sgn * (e * 70 + t * 540)}deg` },
+        { rotate: `${sgn * (e * 24 + t * 540)}deg` },
         { scale: 1 - 0.5 * t },
       ],
     };
   });
 
-  const paperStyle = useAnimatedStyle(() => {
-    const cc = c.value;
-    const e = 1 - (1 - cc) * (1 - cc);
-    const w = W + (B - W) * e;
-    const h = rowH + (B - rowH) * e;
-    return { width: w, height: h, borderRadius: Math.min(h / 2, 14 + (B / 2 - 14) * e) };
-  });
-  const contentStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - c.value * 2.2) }));
-  const creaseStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, (c.value - 0.08) / 0.5)) }));
-  const shadeStyle = useAnimatedStyle(() => ({ opacity: c.value * 0.9 }));
-  const glintStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, c.value - 0.5) * 1.4 }));
+  const contentStyle = useAnimatedStyle(() => ({ opacity: Math.max(0.25, 1 - c.value * 0.75) }));
+
+  const body = (
+    <View style={[styles.content, { width: W, height: rowH }]}>
+      <View style={[styles.dot, { backgroundColor: item.color ?? "#a1a1aa" }]} />
+      <View style={{ flex: 1 }}>
+        <Text numberOfLines={1} style={[styles.title, { color: ink }]}>
+          {item.title}
+        </Text>
+        {item.subtitle ? (
+          <Text numberOfLines={1} style={[styles.sub, { color: muted }]}>
+            {item.subtitle}
+          </Text>
+        ) : null}
+      </View>
+      <Text style={[styles.hint, { color: muted }]}>‹ swipe</Text>
+    </View>
+  );
+
+  const tiles = [];
+  for (let r = 0; r < ROWS; r++) {
+    for (let k = 0; k < COLS; k++) {
+      tiles.push(
+        <Facet
+          key={r * COLS + k}
+          i={r * COLS + k + index * 31}
+          col={k}
+          row={r}
+          W={W}
+          rowH={rowH}
+          B={B}
+          c={c}
+          paper={paper}
+          body={body}
+          contentStyle={contentStyle}
+        />,
+      );
+    }
+  }
 
   return (
     <Animated.View
@@ -293,41 +330,83 @@ function Row({ item, index, W, rowH, step, thresh, ballSize, mouthY, paper, ink,
       onTouchEnd={up}
       onTouchCancel={up}
     >
-      <Animated.View style={[styles.paper, { backgroundColor: paper }, paperStyle]}>
-        <Animated.View style={[styles.content, { width: W, height: rowH, marginLeft: -W / 2, marginTop: -rowH / 2 }, contentStyle]}>
-          <View style={[styles.dot, { backgroundColor: item.color ?? "#a1a1aa" }]} />
-          <View style={{ flex: 1 }}>
-            <Text numberOfLines={1} style={[styles.title, { color: ink }]}>
-              {item.title}
-            </Text>
-            {item.subtitle ? (
-              <Text numberOfLines={1} style={[styles.sub, { color: muted }]}>
-                {item.subtitle}
-              </Text>
-            ) : null}
-          </View>
-          <Text style={[styles.hint, { color: muted }]}>‹ swipe</Text>
-        </Animated.View>
+      <View style={styles.anchor}>{tiles}</View>
+    </Animated.View>
+  );
+}
 
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, creaseStyle]}>
-          {CREASES.map((cr, i) => (
-            <View
-              key={i}
-              style={{
-                position: "absolute",
-                top: cr.t,
-                left: cr.l,
-                width: 260,
-                height: cr.h,
-                backgroundColor: cr.k ? "rgba(255,255,255,0.75)" : "rgba(0,0,0,0.2)",
-                transform: [{ rotate: `${cr.r}deg` }],
-              }}
-            />
-          ))}
-        </Animated.View>
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(0,0,0,0.17)" }, shadeStyle]} />
-        <Animated.View pointerEvents="none" style={[styles.glint, glintStyle]} />
+type FacetProps = {
+  i: number;
+  col: number;
+  row: number;
+  W: number;
+  rowH: number;
+  B: number;
+  c: SharedValue<number>;
+  paper: string;
+  body: React.ReactNode;
+  contentStyle: ReturnType<typeof useAnimatedStyle>;
+};
+
+function Facet({ i, col, row, W, rowH, B, c, paper, body, contentStyle }: FacetProps) {
+  const tw = W / COLS;
+  const th = rowH / ROWS;
+  const cx0 = (col + 0.5) * tw - W / 2;
+  const cy0 = (row + 0.5) * th - rowH / 2;
+  // Where this facet ends up inside the ball, how late it folds, how far it turns.
+  const ang = rnd(i, 1) * Math.PI * 2;
+  const rad = Math.sqrt(rnd(i, 2)) * B * 0.3;
+  const tx = Math.cos(ang) * rad;
+  const ty = Math.sin(ang) * rad;
+  const delay = rnd(i, 3) * 0.32;
+  const spin = (rnd(i, 4) - 0.5) * 220;
+  const shrink = 0.42 + rnd(i, 5) * 0.2;
+  const dark = rnd(i, 6) > 0.42;
+  const tone = 0.07 + rnd(i, 7) * 0.2;
+  const R = 14;
+  const tl = col === 0 && row === 0;
+  const tr = col === COLS - 1 && row === 0;
+  const bl = col === 0 && row === ROWS - 1;
+  const br = col === COLS - 1 && row === ROWS - 1;
+
+  const style = useAnimatedStyle(() => {
+    const p = Math.min(1, Math.max(0, (c.value - delay) / (1 - delay)));
+    const e = 1 - (1 - p) * (1 - p);
+    const edge = R * (1 - e) + 2 * e;
+    const inner = 2 * e;
+    return {
+      borderTopLeftRadius: tl ? edge : inner,
+      borderTopRightRadius: tr ? edge : inner,
+      borderBottomLeftRadius: bl ? edge : inner,
+      borderBottomRightRadius: br ? edge : inner,
+      transform: [
+        { translateX: cx0 * (1 - e) + tx * e },
+        { translateY: cy0 * (1 - e) + ty * e },
+        { rotate: `${spin * e}deg` },
+        { scale: 1 - shrink * e },
+      ],
+    };
+  });
+  const shade = useAnimatedStyle(() => {
+    const p = Math.min(1, Math.max(0, (c.value - delay) / (1 - delay)));
+    return { opacity: p * tone * (dark ? 1 : 0.8) };
+  });
+
+  return (
+    <Animated.View
+      style={[
+        styles.facet,
+        { width: tw + 2, height: th + 2, left: -tw / 2 - 0.5, top: -th / 2 - 0.5, backgroundColor: paper, zIndex: Math.floor(rnd(i, 8) * 6) },
+        style,
+      ]}
+    >
+      <Animated.View style={[{ position: "absolute", left: -col * tw, top: -row * th, width: W, height: rowH }, contentStyle]}>
+        {body}
       </Animated.View>
+      <Animated.View
+        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, { backgroundColor: dark ? "#000" : "#fff" }, shade]}
+      />
     </Animated.View>
   );
 }
@@ -335,23 +414,30 @@ function Row({ item, index, W, rowH, step, thresh, ballSize, mouthY, paper, ink,
 function Bin({
   near,
   gulp,
+  show,
   color,
   left,
   top,
 }: {
   near: SharedValue<number>;
   gulp: SharedValue<number>;
+  show: SharedValue<number>;
   color: string;
   left: number;
   top: number;
 }) {
   const open = useDerivedValue(() => withSpring(near.value, { damping: 12, stiffness: 160 }));
   const lid = useAnimatedStyle(() => ({ transform: [{ rotate: `${-open.value * 58}deg` }] }));
+  const vis = useDerivedValue(() => withTiming(show.value, { duration: 240 }));
+  const wrap = useAnimatedStyle(() => ({
+    opacity: vis.value,
+    transform: [{ translateY: (1 - vis.value) * 18 }, { scale: 0.88 + 0.12 * vis.value }],
+  }));
   const body = useAnimatedStyle(() => ({
     transform: [{ scaleY: 1 - 0.09 * gulp.value }, { scaleX: 1 + 0.06 * gulp.value }],
   }));
   return (
-    <View pointerEvents="none" style={{ position: "absolute", left, top, width: BIN_W, height: BIN_H + LID_H }}>
+    <Animated.View pointerEvents="none" style={[{ position: "absolute", left, top, width: BIN_W, height: BIN_H + LID_H }, wrap]}>
       <Animated.View style={[styles.lid, { backgroundColor: color }, lid]}>
         <View style={styles.lidHandle} />
       </Animated.View>
@@ -360,33 +446,19 @@ function Bin({
         <View style={styles.rib} />
         <View style={styles.rib} />
       </Animated.View>
-    </View>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   row: { position: "absolute", left: 0, alignItems: "center", justifyContent: "center" },
-  paper: {
-    overflow: "hidden",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "rgba(0,0,0,0.12)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  content: {
-    position: "absolute",
-    left: "50%",
-    top: "50%",
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 18,
-    gap: 12,
-  },
+  anchor: { position: "absolute", left: "50%", top: "50%", width: 0, height: 0 },
+  facet: { position: "absolute", overflow: "hidden" },
+  content: { flexDirection: "row", alignItems: "center", paddingHorizontal: 18, gap: 12 },
   dot: { width: 10, height: 10, borderRadius: 5 },
   title: { fontSize: 16, fontWeight: "600" },
   sub: { fontSize: 12, marginTop: 2 },
   hint: { fontSize: 11, opacity: 0.6 },
-  glint: { position: "absolute", left: 9, top: 7, width: 10, height: 10, borderRadius: 5, backgroundColor: "rgba(255,255,255,0.8)" },
   lid: {
     position: "absolute",
     left: -5,
