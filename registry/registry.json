@@ -811,6 +811,85 @@
         "react-native-reanimated",
         "@shopify/react-native-skia"
       ]
+    },
+    "accordion-fold": {
+      "description": "Paper-concertina card that unfolds in 3D with continuous content across the panels.",
+      "files": [
+        "demo/components/glint/accordion-fold.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "etch-progress": {
+      "description": "Etch A Sketch progress indicator: orthogonal line, turning knobs, shake to dust.",
+      "files": [
+        "demo/components/glint/etch-progress.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    },
+    "jelly-button": {
+      "description": "Soft-body button that dents under your finger and wobbles on springs when released.",
+      "files": [
+        "demo/components/glint/jelly-button.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    },
+    "lava-lamp": {
+      "description": "Lava lamp with metaball wax, tilt and drag stirring, and a tappable heat switch.",
+      "files": [
+        "demo/components/glint/lava-lamp.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated",
+        "expo-sensors (optional)"
+      ]
+    },
+    "rolodex": {
+      "description": "Side-on rotating card wheel with momentum, detents and motion streaks.",
+      "files": [
+        "demo/components/glint/rolodex.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "rubber-stamp": {
+      "description": "Draggable rubber stamp that leaves patchy, drying ink imprints and re-inks on a pad.",
+      "files": [
+        "demo/components/glint/rubber-stamp.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    },
+    "scratch-off": {
+      "description": "Silver foil scratch card with coin cursor, falling flakes and an auto-clearing sweep.",
+      "files": [
+        "demo/components/glint/scratch-off.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    },
+    "wax-seal": {
+      "description": "Hold to melt wax, release to stamp an embossed seal, tap or drag to crack it open.",
+      "files": [
+        "demo/components/glint/wax-seal.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
     }
   }
 }

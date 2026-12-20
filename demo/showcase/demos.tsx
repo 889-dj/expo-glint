@@ -84,6 +84,14 @@ import { SlingshotSend } from "../components/glint/slingshot-send";
 import { SnowGlobe } from "../components/glint/snow-globe";
 import { SplitFlapBoard } from "../components/glint/split-flap-board";
 import { VinylScrubber } from "../components/glint/vinyl-scrubber";
+import { AccordionFoldCard } from "../components/glint/accordion-fold";
+import { EtchProgress } from "../components/glint/etch-progress";
+import { JellyButton } from "../components/glint/jelly-button";
+import { LavaLamp } from "../components/glint/lava-lamp";
+import { Rolodex } from "../components/glint/rolodex";
+import { RubberStamp } from "../components/glint/rubber-stamp";
+import { ScratchOff } from "../components/glint/scratch-off";
+import { WaxSeal } from "../components/glint/wax-seal";
 import { Backdrop, Hero, Stage } from "./ui";
 import { colors, type Category } from "./theme";
 
@@ -1474,6 +1482,110 @@ export const DEMOS: Demo[] = [
     props: ["progress","playing","title","artist","onScrub","color","size","duration"],
     render: () => (
       <Stage a="#4a2a24" b="#26253a"><VinylScrubber /></Stage>
+    ),
+  },
+  {
+    id: "accordion-fold",
+    name: "Accordion Fold Card",
+    category: "Cards",
+    accent: "#ee6a3c",
+    blurb: "A card folded like a paper concertina. Drag sideways or tap and it unfolds in 3D: panels hinge on alternating edges, shade light and dark as they turn, cast soft shadows on each other, and the picture runs continuous across every fold. Release and it springs open or shut.",
+    props: ["children","panels","width","height","color","defaultOpen","onToggle"],
+    render: () => (
+      <View style={{ flex: 1, backgroundColor: "#09090b", alignItems: "center", justifyContent: "center" }}>
+        <AccordionFoldCard />
+      </View>
+    ),
+  },
+  {
+    id: "etch-progress",
+    name: "Etch Progress",
+    category: "Loaders",
+    accent: "#d4262c",
+    blurb: "An Etch A Sketch as a progress bar: one right-angled line zigzags across the grey screen with the stylus at its tip while the knobs turn. Shake it (quick drag or the button) and the line crumbles to dust.",
+    props: ["progress","autoPlay","color","onShake","width","duration"],
+    render: () => (
+      <View style={{ flex: 1, backgroundColor: "#09090b", alignItems: "center", justifyContent: "center" }}>
+        <EtchProgress />
+      </View>
+    ),
+  },
+  {
+    id: "jelly-button",
+    name: "Jelly Button",
+    category: "Touch",
+    accent: "#ff4d8d",
+    blurb: "A button made of jelly. The press point dents the skin while the body squashes wider and flatter with its volume preserved. Let go and the outline wobbles on springs, overshoots into a stretch and settles, with the label and gloss deforming along.",
+    props: ["onPress","label","color","size","labelColor","style"],
+    render: () => (
+      <View style={{ flex: 1, backgroundColor: "#09090b", alignItems: "center", justifyContent: "center" }}>
+        <JellyButton label="Squish me" />
+      </View>
+    ),
+  },
+  {
+    id: "lava-lamp",
+    name: "Lava Lamp",
+    category: "Touch",
+    accent: "#ff4d2e",
+    blurb: "A brass-capped glass lamp full of glowing wax metaballs that rise, merge and split. Tilt the phone or drag through the glass to stir, tap the brass base to switch the heat: cold wax slumps into a puddle, hot wax climbs.",
+    props: ["color","secondColor","height","heated","onToggle"],
+    render: () => (
+      <View style={{ flex: 1, backgroundColor: "#09090b", alignItems: "center", justifyContent: "center" }}>
+        <LavaLamp />
+      </View>
+    ),
+  },
+  {
+    id: "rolodex",
+    name: "Rolodex",
+    category: "Cards",
+    accent: "#f59e0b",
+    blurb: "A wheel of index cards seen side-on. Drag to spin it with momentum; hard flicks blur and streak, slow drags click into a detent with a mechanical overshoot while pawls flick at each card.",
+    props: ["items","onChange","cardHeight","cardWidth","initialIndex"],
+    render: () => (
+      <View style={{ flex: 1, backgroundColor: "#09090b", alignItems: "center", justifyContent: "center" }}>
+        <Rolodex />
+      </View>
+    ),
+  },
+  {
+    id: "rubber-stamp",
+    name: "Rubber Stamp",
+    category: "Touch",
+    accent: "#c2261f",
+    blurb: "Pick up a wooden rubber stamp, drag it over the page and let go: it thumps down and lifts away leaving a wet, patchy, slightly rotated imprint that dries darker. Each stamp uses ink; press the pad to re-ink.",
+    props: ["label","color","onStamp","stamps","width","height"],
+    render: () => (
+      <View style={{ flex: 1, backgroundColor: "#09090b", alignItems: "center", justifyContent: "center" }}>
+        <RubberStamp label="APPROVED" />
+      </View>
+    ),
+  },
+  {
+    id: "scratch-off",
+    name: "Scratch Off",
+    category: "Cards",
+    accent: "#cbd5e1",
+    blurb: "A glittering silver foil card: scratch it with a coin cursor, foil flakes jump off and fall, and past about 55% the rest sweeps away to reveal the prize.",
+    props: ["children","width","height","onReveal","brushSize","threshold"],
+    render: () => (
+      <View style={{ flex: 1, backgroundColor: "#09090b", alignItems: "center", justifyContent: "center" }}>
+        <ScratchOff width={280} height={170} />
+      </View>
+    ),
+  },
+  {
+    id: "wax-seal",
+    name: "Wax Seal",
+    category: "Cards",
+    accent: "#b3202a",
+    blurb: "Hold to melt sealing wax onto an envelope: a glowing stick drips into a gooey puddle. Release to stamp a raised, embossed seal with a ridged rim and wax squeezed out at the edge. Tap or drag across it to crack it open: the halves fall away and the flap lifts.",
+    props: ["color","label","onSealed","onOpen","autoReset","size","style"],
+    render: () => (
+      <View style={{ flex: 1, backgroundColor: "#09090b", alignItems: "center", justifyContent: "center" }}>
+        <WaxSeal label="RW" />
+      </View>
     ),
   },
 ];

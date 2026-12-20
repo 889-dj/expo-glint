@@ -601,4 +601,36 @@ import { NumberTicker } from "./glint/number-ticker";`,
     imports: "import { VinylScrubber } from \"./glint/vinyl-scrubber\";",
     body: "<View style={{ flex: 1, alignItems: \"center\", justifyContent: \"center\", backgroundColor: \"#0f0d0c\" }}>\n  <VinylScrubber title=\"Midnight Drive\" artist=\"The Glints\" onScrub={(p) => console.log(p)} />\n</View>",
   },
+  "accordion-fold": {
+    imports: "import { View } from \"react-native\";\nimport { AccordionFoldCard } from \"./glint/accordion-fold\";",
+    body: "<AccordionFoldCard panels={5} width={320} height={200} onToggle={(open) => console.log(open)} />",
+  },
+  "etch-progress": {
+    imports: "import { View } from \"react-native\";\nimport { EtchProgress } from \"./glint/etch-progress\";",
+    body: "<EtchProgress progress={0.6} color=\"#d4262c\" onShake={() => console.log(\"shaken\")} />",
+  },
+  "jelly-button": {
+    imports: "import { View } from \"react-native\";\nimport { JellyButton } from \"./glint/jelly-button\";",
+    body: "<View style={{ flex: 1, backgroundColor: \"#09090b\", alignItems: \"center\", justifyContent: \"center\" }}>\n  <JellyButton label=\"Squish me\" color=\"#ff4d8d\" onPress={() => {}} />\n</View>",
+  },
+  "lava-lamp": {
+    imports: "import { View } from \"react-native\";\nimport { LavaLamp } from \"./glint/lava-lamp\";",
+    body: "<LavaLamp color=\"#ff4d2e\" secondColor=\"#ffb020\" height={380} onToggle={(hot) => console.log(hot)} />",
+  },
+  "rolodex": {
+    imports: "import { View } from \"react-native\";\nimport { Rolodex } from \"./glint/rolodex\";",
+    body: "<Rolodex\n  cardHeight={112}\n  items={[\n    { title: \"Ada\", subtitle: \"London\", color: \"#e11d48\" },\n    { title: \"Grace\", subtitle: \"Arlington\", color: \"#22c55e\" },\n    { title: \"Alan\", subtitle: \"Wilmslow\", color: \"#6366f1\" },\n  ]}\n  onChange={(i) => console.log(i)}\n/>",
+  },
+  "rubber-stamp": {
+    imports: "import { View } from \"react-native\";\nimport { RubberStamp } from \"./glint/rubber-stamp\";",
+    body: "<RubberStamp label=\"PAID\" color=\"#1d4ed8\" stamps={6} onStamp={(n) => console.log(\"stamped\", n)} />",
+  },
+  "scratch-off": {
+    imports: "import { View } from \"react-native\";\nimport { ScratchOff } from \"./glint/scratch-off\";",
+    body: "<ScratchOff width={280} height={170} brushSize={34} onReveal={() => console.log(\"revealed\")} />",
+  },
+  "wax-seal": {
+    imports: "import { View } from \"react-native\";\nimport { WaxSeal } from \"./glint/wax-seal\";",
+    body: "<View style={{ flex: 1, backgroundColor: \"#09090b\", alignItems: \"center\", justifyContent: \"center\" }}>\n  <WaxSeal label=\"RW\" color=\"#b3202a\" onSealed={() => {}} onOpen={() => {}} />\n</View>",
+  },
 };
