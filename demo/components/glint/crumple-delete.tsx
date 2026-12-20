@@ -189,7 +189,10 @@ function makeNote(W: number, H: number, item: CrumpleItem, paper: string, ink: s
     const hint = "‹ swipe";
     canvas.drawText(hint, W - 18 - subFont.measureText(hint).width, H / 2 + 4, paint, subFont);
     surface.flush();
-    return surface.makeImageSnapshot();
+    const snap = surface.makeImageSnapshot();
+    // A texture-backed snapshot belongs to the offscreen GPU context and draws blank
+    // elsewhere, so copy it to a plain raster image (what Skia's own helpers do).
+    return snap.makeNonTextureImage() ?? snap;
   } catch {
     return null;
   }
