@@ -1251,12 +1251,12 @@ export const DEMOS: Demo[] = [
     name: "Morph Tab Bar",
     category: "Touch",
     accent: "#a78bfa",
-    blurb: "A liquid-notch bottom bar. Tap a tab and a glossy bubble hops along an arc while the notch in the bar stretches like liquid to follow it, then settles without wobble.",
+    blurb: "A liquid-notch bottom bar with a perfectly round notch hugging a glossy bubble. Tap a tab and the bubble hops across with a gooey trail, or grab it and slide it along the bar: it snaps to the nearest tab.",
     props: ["tabs","value","defaultValue","onChange","colors","height"],
     render: () => (
       <Stage>
         <MorphTabBar style={{ alignSelf: "stretch" }} />
-        <Label>Tap a tab</Label>
+        <Label>Tap a tab or drag the bubble</Label>
       </Stage>
     ),
   },

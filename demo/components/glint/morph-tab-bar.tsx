@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable, StyleSheet, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from "react-native";
 import Animated, {
   interpolateColor,
   useAnimatedStyle,
@@ -25,10 +25,12 @@ import {
 
 /**
  * MorphTabBar — a liquid-notch bottom navigation bar. The bar is one Skia path
- * silhouette with a soft concave notch; an accent bubble floats in the notch
- * and carries the active icon. On change the bubble hops along a short arc, the
- * notch stretches like liquid (leading edge first) with a gooey droplet bridge
- * between bubble and notch, then settles with clamped springs (no wobble).
+ * silhouette with a perfectly circular notch that hugs an accent bubble, which
+ * floats in it and carries the active icon. Tap a tab and the bubble hops along
+ * an arc, the notch trails behind it joined by a gooey droplet bridge, then
+ * settles with clamped springs (no wobble). Or grab the bubble and slide it
+ * along the bar: the notch stays locked around it, and on release it snaps to
+ * the nearest tab (a quick flick carries it further).
  *
  * Icons: pass a built-in icon name ("home" | "search" | "heart" | "user" |
  * "bell" | "chat" | "plus") for a crisp drawn vector icon. Any other string is
@@ -83,12 +85,13 @@ const OVER = 40; // room above the bar for the floating bubble
 const PAD_X = 20; // also the bar corner radius
 const BUBBLE = 46;
 const ICON = 22;
-const NOTCH_DEPTH = 34;
+const GAP = 7; // ring of bar-free space around the bubble
+const NOTCH_R = BUBBLE / 2 + GAP; // the circular notch
+const FILLET = 7; // soft shoulders where the bar meets the notch
 const ICON_Y = 25; // icon centre, below the bar top
 const BUBBLE_Y = -3; // bubble centre, below the bar top (so it overlaps the edge)
 
-// Notch edges: leading moves fast, trailing lags -> the notch stretches.
-const LEAD = { stiffness: 420, damping: 32, mass: 0.8, overshootClamping: true };
+// The notch trails the bubble a little, which opens the gooey bridge.
 const TRAIL = { stiffness: 150, damping: 26, mass: 0.9, overshootClamping: true };
 const BUBBLE_SPRING = { stiffness: 340, damping: 30, mass: 0.8, overshootClamping: true };
 const POP = { stiffness: 380, damping: 28, mass: 0.7, overshootClamping: true };
@@ -219,19 +222,21 @@ export function MorphTabBar({
   const [w, setW] = useState(0);
   const n = Math.max(tabs.length, 1);
   const slotW = (w - PAD_X * 2) / n;
-  const notchW = Math.max(Math.min(slotW - 2, 84), BUBBLE);
   const T = OVER; // bar top inside the canvas
   const H = height;
 
-  const l = useSharedValue(0);
-  const r = useSharedValue(0);
-  const bx = useSharedValue(0);
+  const nx = useSharedValue(0); // notch centre
+  const bx = useSharedValue(0); // bubble centre
+  const lift = useSharedValue(0); // 1 while the bubble is held
   const pop = useSharedValue(1);
   const pressIdx = useSharedValue(-1);
   const pressK = useSharedValue(0);
   const breathe = useSharedValue(0);
   const ready = useRef(false);
   const lastIdx = useRef(idx);
+  const dragging = useRef(false);
+  const suppress = useRef(false); // a drag must not also count as a tap
+  const drag = useRef({ active: false, moved: false, sx: 0, sbx: 0, lx: 0, lt: 0, vx: 0 });
 
   useEffect(() => {
     breathe.value = withRepeat(withTiming(1, { duration: 1900 }), -1, true);
@@ -240,46 +245,49 @@ export function MorphTabBar({
   useEffect(() => {
     if (slotW <= 0) return;
     const c = PAD_X + idx * slotW + slotW / 2;
-    const tl = c - notchW / 2;
-    const tr = c + notchW / 2;
     if (!ready.current) {
       ready.current = true;
-      l.value = tl;
-      r.value = tr;
+      nx.value = c;
       bx.value = c;
       return;
     }
-    const right = tr > r.value;
-    l.value = withSpring(tl, right ? TRAIL : LEAD);
-    r.value = withSpring(tr, right ? LEAD : TRAIL);
+    if (dragging.current) return;
     bx.value = withSpring(c, BUBBLE_SPRING);
+    nx.value = withSpring(c, TRAIL);
     if (lastIdx.current !== idx) {
       pop.value = 0.72;
       pop.value = withDelay(110, withSpring(1, POP));
     }
     lastIdx.current = idx;
-  }, [idx, slotW, notchW, l, r, bx, pop]);
+  }, [idx, slotW, nx, bx, pop]);
 
   // 0 at rest, ~1 mid-flight.
   const stretch = useDerivedValue(() =>
-    Math.min(Math.max((r.value - l.value - notchW) / Math.max(slotW, 1), 0), 1),
+    Math.min((Math.abs(bx.value - nx.value) / Math.max(slotW, 1)) * 1.2, 1),
   );
-  const by = useDerivedValue(() => T + BUBBLE_Y - 11 * stretch.value);
+  const by = useDerivedValue(() => T + BUBBLE_Y - 11 * stretch.value - 5 * lift.value);
 
   const barPath = useDerivedValue(() => {
     const rad = PAD_X;
-    const L = l.value;
-    const R = r.value;
-    const m = (L + R) / 2;
-    const bw = R - L;
-    const d = NOTCH_DEPTH - 6 * stretch.value;
+    const cx = nx.value;
+    const cy = T + BUBBLE_Y;
+    const dy = T - cy; // the circle's centre sits a hair above the bar's top edge
+    const hw = Math.sqrt(Math.max(NOTCH_R * NOTCH_R - dy * dy, 1));
+    const f = Math.min(FILLET, Math.max(cx - hw - rad, 0), Math.max(w - rad - (cx + hw), 0));
+    const a0 = Math.atan2(dy, -hw) - f / NOTCH_R; // left shoulder, a little way down the circle
+    const a1 = Math.atan2(dy, hw) + f / NOTCH_R; // right shoulder
     const k = 0.5523 * rad;
     const b = Skia.PathBuilder.Make();
     b.moveTo(rad, T);
-    b.lineTo(Math.max(L, rad), T);
-    b.cubicTo(L + bw * 0.36, T, m - bw * 0.22, T + d, m, T + d);
-    b.cubicTo(m + bw * 0.22, T + d, R - bw * 0.36, T, R, T);
-    b.lineTo(Math.max(w - rad, R), T);
+    b.lineTo(cx - hw - f, T);
+    b.quadTo(cx - hw, T, cx + NOTCH_R * Math.cos(a0), cy + NOTCH_R * Math.sin(a0));
+    const steps = 40;
+    for (let i = 1; i <= steps; i++) {
+      const a = a0 + ((a1 - a0) * i) / steps; // sweeps through the bottom of the circle
+      b.lineTo(cx + NOTCH_R * Math.cos(a), cy + NOTCH_R * Math.sin(a));
+    }
+    b.quadTo(cx + hw, T, cx + hw + f, T);
+    b.lineTo(w - rad, T);
     b.cubicTo(w - rad + k, T, w, T + rad - k, w, T + rad);
     b.lineTo(w, T + H - rad);
     b.cubicTo(w, T + H - rad + k, w - rad + k, T + H, w - rad, T + H);
@@ -292,11 +300,11 @@ export function MorphTabBar({
   });
 
   // Gooey neck between the (leading) bubble and the (lagging) notch.
-  const sep = useDerivedValue(() => bx.value - (l.value + r.value) / 2);
+  const sep = useDerivedValue(() => bx.value - nx.value);
   const neck = useDerivedValue(() => {
-    const nx = (l.value + r.value) / 2;
-    const ny = T + NOTCH_DEPTH - 8;
-    const dx = nx - bx.value;
+    const nxv = nx.value;
+    const ny = T + BUBBLE_Y;
+    const dx = nxv - bx.value;
     const dy = ny - by.value;
     const len = Math.max(Math.sqrt(dx * dx + dy * dy), 1);
     const px = -dy / len;
@@ -305,14 +313,13 @@ export function MorphTabBar({
     const wd = 1.5 + 2 * stretch.value; // ...thin at the droplet
     const b = Skia.PathBuilder.Make();
     b.moveTo(bx.value + px * wb, by.value + py * wb);
-    b.lineTo(nx + px * wd, ny + py * wd);
-    b.lineTo(nx - px * wd, ny - py * wd);
+    b.lineTo(nxv + px * wd, ny + py * wd);
+    b.lineTo(nxv - px * wd, ny - py * wd);
     b.lineTo(bx.value - px * wb, by.value - py * wb);
     b.close();
     return b.build();
   });
   const neckOpacity = useDerivedValue(() => Math.min(Math.abs(sep.value) / 8, 1));
-  const dropX = useDerivedValue(() => (l.value + r.value) / 2);
   const dropR = useDerivedValue(() => 2.5 + 3.5 * stretch.value);
 
   const glowOpacity = useDerivedValue(() => 0.3 + 0.22 * breathe.value);
@@ -320,8 +327,8 @@ export function MorphTabBar({
   const bubbleT = useDerivedValue(() => [
     { translateX: bx.value },
     { translateY: by.value },
-    { scaleX: 1 + 0.07 * stretch.value },
-    { scaleY: 1 - 0.05 * stretch.value },
+    { scaleX: (1 + 0.07 * stretch.value) * (1 + 0.06 * lift.value) },
+    { scaleY: (1 - 0.05 * stretch.value) * (1 + 0.06 * lift.value) },
     { translateX: -bx.value },
     { translateY: -by.value },
   ]);
@@ -339,6 +346,62 @@ export function MorphTabBar({
     if (key !== current) onChange?.(key);
   };
 
+  const first = PAD_X + slotW / 2;
+  const last = PAD_X + (n - 1) * slotW + slotW / 2;
+
+  const onTouchStart = (e: GestureResponderEvent) => {
+    const d = drag.current;
+    d.active = true;
+    d.moved = false;
+    suppress.current = false;
+    d.sx = e.nativeEvent.pageX;
+    d.lx = d.sx;
+    d.lt = Date.now();
+    d.vx = 0;
+    d.sbx = bx.value;
+  };
+  const onTouchMove = (e: GestureResponderEvent) => {
+    const d = drag.current;
+    if (!d.active || slotW <= 0) return;
+    const x = e.nativeEvent.pageX;
+    if (!d.moved) {
+      if (Math.abs(x - d.sx) < 8) return;
+      d.moved = true;
+      dragging.current = true;
+      suppress.current = true;
+      lift.value = withTiming(1, { duration: 120 });
+    }
+    const now = Date.now();
+    d.vx = (x - d.lx) / Math.max(1, now - d.lt);
+    d.lx = x;
+    d.lt = now;
+    const v = Math.min(Math.max(d.sbx + (x - d.sx), first), last);
+    bx.value = v; // the notch stays locked around the bubble while it is held
+    nx.value = v;
+  };
+  const onTouchEnd = () => {
+    const d = drag.current;
+    if (!d.active) return;
+    d.active = false;
+    if (!d.moved || slotW <= 0) return;
+    dragging.current = false;
+    lift.value = withTiming(0, { duration: 200 });
+    const proj = Math.min(Math.max(bx.value + d.vx * 140, first), last);
+    const i = Math.min(Math.max(Math.round((proj - first) / slotW), 0), n - 1);
+    const target = first + i * slotW;
+    bx.value = withSpring(target, BUBBLE_SPRING);
+    nx.value = withSpring(target, TRAIL);
+    const key = tabs[i]?.key;
+    if (key !== undefined) {
+      if (i !== lastIdx.current) {
+        pop.value = 0.72;
+        pop.value = withDelay(110, withSpring(1, POP));
+        lastIdx.current = i;
+      }
+      pick(key);
+    }
+  };
+
   const c = {
     background: colors?.background ?? "#17171d",
     bubble: colors?.bubble ?? "#a78bfa",
@@ -353,6 +416,10 @@ export function MorphTabBar({
     <View
       style={StyleSheet.flatten([styles.root, { height: H + OVER }, style])}
       onLayout={(e) => setW(e.nativeEvent.layout.width)}
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
+      onTouchCancel={onTouchEnd}
     >
       {w > 0 && slotW > 0 ? (
         <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -364,7 +431,7 @@ export function MorphTabBar({
           {/* bridge + droplet */}
           <Group opacity={neckOpacity}>
             <Path path={neck} color={c.bubble} />
-            <Circle cx={dropX} cy={T + NOTCH_DEPTH - 8} r={dropR} color={c.bubble} />
+            <Circle cx={nx} cy={T + BUBBLE_Y} r={dropR} color={c.bubble} />
           </Group>
 
           {/* bubble */}
@@ -426,7 +493,9 @@ export function MorphTabBar({
             pressK={pressK}
             idleColor={c.icon}
             activeColor={c.activeIcon}
-            onPress={() => pick(t.key)}
+            onPress={() => {
+              if (!suppress.current) pick(t.key);
+            }}
           />
         ))}
       </View>
@@ -475,7 +544,7 @@ function lighten(hex: string, amount = 0.06): string {
 }
 
 const styles = StyleSheet.create({
-  root: { minWidth: 240 },
+  root: { minWidth: 300 },
   row: { position: "absolute", left: PAD_X, right: PAD_X, flexDirection: "row" },
   slot: { flex: 1, alignItems: "center", justifyContent: "center", gap: 5 },
   iconBox: { width: ICON + 4, height: ICON, alignItems: "center", justifyContent: "center" },
