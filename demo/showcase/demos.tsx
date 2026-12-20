@@ -61,7 +61,6 @@ import { MorphBlob } from "../components/glint/morph-blob";
 import { HoldButton } from "../components/glint/hold-button";
 import { SlideConfirm } from "../components/glint/slide-confirm";
 import { Fireflies } from "../components/glint/fireflies";
-import { BlobRefresh } from "../components/glint/blob-refresh";
 import { BurningPaper } from "../components/glint/burning-paper";
 import { FrostedCard } from "../components/glint/frosted-card";
 import { MagnifierLens } from "../components/glint/magnifier-lens";
@@ -1174,26 +1173,6 @@ export const DEMOS: Demo[] = [
         <SlideConfirm style={{ alignSelf: "stretch" }} />
         <Label>Drag the knob all the way</Label>
       </Stage>
-    ),
-  },
-  {
-    id: "blob-refresh",
-    name: "Blob Refresh",
-    category: "Loaders",
-    accent: "#8b5cf6",
-    blurb: "Pull a list down from the top: a gooey blob stretches out of the edge on a thinning neck. Release past the threshold and it snaps, drops into place as a ball and spins while loading, then melts back.",
-    props: ["onRefresh","refreshing","color","scrollable","pullDistance","ballSize","children"],
-    render: () => (
-      <View style={{ flex: 1, backgroundColor: "#09090b" }}>
-        <BlobRefresh onRefresh={() => new Promise((r) => setTimeout(r, 1800))}>
-          {Array.from({ length: 14 }, (_, i) => (
-            <View key={i} style={{ marginHorizontal: 16, marginTop: 12, padding: 18, borderRadius: 16, backgroundColor: "#18181b" }}>
-              <Text style={{ color: "#fafafa", fontSize: 16, fontWeight: "700" }}>{"Row " + (i + 1)}</Text>
-              <Text style={{ color: "#a1a1aa", marginTop: 4 }}>Pull down from the top to refresh.</Text>
-            </View>
-          ))}
-        </BlobRefresh>
-      </View>
     ),
   },
   {

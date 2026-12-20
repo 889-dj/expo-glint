@@ -505,11 +505,6 @@ import { NumberTicker } from "./glint/number-ticker";`,
         </View>
       </View>`,
   },
-  "blob-refresh": {
-    full: true,
-    imports: "import { Text, View } from \"react-native\";\nimport { BlobRefresh } from \"./glint/blob-refresh\";",
-    body: "<BlobRefresh onRefresh={() => new Promise((r) => setTimeout(r, 1800))} color=\"#8b5cf6\">\n  {Array.from({ length: 14 }, (_, i) => (\n    <View key={i} style={{ margin: 12, padding: 18, borderRadius: 16, backgroundColor: \"#18181b\" }}>\n      <Text style={{ color: \"#fff\", fontWeight: \"700\" }}>{\"Row \" + (i + 1)}</Text>\n    </View>\n  ))}\n</BlobRefresh>",
-  },
   "burning-paper": {
     imports: "import { BurningPaper } from './glint/burning-paper';",
     body: "<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#18181b' }}>\n  <BurningPaper onBurn={() => console.log('burnt')} />\n</View>",

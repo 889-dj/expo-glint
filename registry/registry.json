@@ -585,16 +585,6 @@
         "react-native-safe-area-context"
       ]
     },
-    "blob-refresh": {
-      "description": "Pull-to-refresh where a gooey blob detaches into a spinning ball while loading.",
-      "files": [
-        "demo/components/glint/blob-refresh.tsx"
-      ],
-      "dependencies": [
-        "@shopify/react-native-skia",
-        "react-native-reanimated"
-      ]
-    },
     "burning-paper": {
       "description": "A note that burns away from the touched edge with a glowing ember line, sparks and ash; restorable.",
       "files": [

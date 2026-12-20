@@ -51,7 +51,6 @@ Then install the dependencies the CLI prints, with `npx expo install`.
 
 ## Loaders
 
-- [Blob Refresh](https://raw.githubusercontent.com/889-dj/expo-glint/main/demo/components/glint/blob-refresh.tsx): Pull a list down from the top: a gooey blob stretches out of the edge on a thinning neck. Release past the threshold and it snaps, drops into place as a ball and spins while loading, then melts back. id: blob-refresh; needs @shopify/react-native-skia, react-native-reanimated, react-native-worklets; props: onRefresh, refreshing, color, scrollable, pullDistance, ballSize, children
 - [Loading Dots](https://raw.githubusercontent.com/889-dj/expo-glint/main/demo/components/glint/loading-dots.tsx): Dots swell and fade in a travelling wave. One shared phase drives them all. id: loading-dots; needs react-native-reanimated, react-native-worklets; props: count, size, gap, color, duration
 - [Progress Ring](https://raw.githubusercontent.com/889-dj/expo-glint/main/demo/components/glint/progress-ring.tsx): A circular progress arc with a gradient. It glides to each new value; children sit in the middle. id: progress-ring; needs @shopify/react-native-skia, react-native-reanimated, react-native-worklets; props: value, size, strokeWidth, colors, trackColor
 - [Pulse Rings](https://raw.githubusercontent.com/889-dj/expo-glint/main/demo/components/glint/pulse-rings.tsx): Rings expand from a point and fade, like a radar ping or a live indicator. id: pulse-rings; needs react-native-reanimated, react-native-worklets; props: size, rings, color, duration, thickness, core
