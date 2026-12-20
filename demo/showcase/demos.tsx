@@ -74,6 +74,16 @@ import { TearTicket } from "../components/glint/tear-ticket";
 import { ToastStack } from "../components/glint/toast-stack";
 import { WaterDrops } from "../components/glint/water-drops";
 import { ZipperToggle } from "../components/glint/zipper-toggle";
+import { Balloon } from "../components/glint/balloon";
+import { BubbleWrap } from "../components/glint/bubble-wrap";
+import { CombinationDial } from "../components/glint/combination-dial";
+import { Hourglass } from "../components/glint/hourglass";
+import { InkReveal } from "../components/glint/ink-reveal";
+import { PageCurl } from "../components/glint/page-curl";
+import { SlingshotSend } from "../components/glint/slingshot-send";
+import { SnowGlobe } from "../components/glint/snow-globe";
+import { SplitFlapBoard } from "../components/glint/split-flap-board";
+import { VinylScrubber } from "../components/glint/vinyl-scrubber";
 import { Backdrop, Hero, Stage } from "./ui";
 import { colors, type Category } from "./theme";
 
@@ -1354,6 +1364,116 @@ export const DEMOS: Demo[] = [
     props: ["open","defaultOpen","onChange","children","height","color","teethColor","pullColor","contentColor"],
     render: () => (
       <Stage><ZipperToggle /></Stage>
+    ),
+  },
+  {
+    id: "balloon",
+    name: "Balloon",
+    category: "Touch",
+    accent: "#ef4444",
+    blurb: "Hold to inflate a glossy balloon; the skin thins and creaks as it nears its limit. Let go and it floats on its string (tap to deflate or re-inflate). Hold too long and it pops into shreds and confetti.",
+    props: ["color","maxSize","minSize","onPop","onInflate","resetDelay","confetti"],
+    render: () => (
+      <Stage><Balloon /></Stage>
+    ),
+  },
+  {
+    id: "bubble-wrap",
+    name: "Bubble Wrap",
+    category: "Touch",
+    accent: "#8fd3ff",
+    blurb: "A sheet of glossy bubble wrap. Press a bubble and it squashes, then pops with a shockwave; popped bubbles stay flat and crinkled. Drag a finger across the sheet to pop them continuously.",
+    props: ["rows","cols","size","color","gap","onPop","resetKey"],
+    render: () => (
+      <Stage><BubbleWrap /></Stage>
+    ),
+  },
+  {
+    id: "combination-dial",
+    name: "Combination Dial",
+    category: "Touch",
+    accent: "#ff5a36",
+    blurb: "A steel safe door with a real combination dial. Spin it with your finger, let it coast and click over each number, then dial right, left, right to the code. The bolt slides back and the door swings open; a wrong number shakes it shut.",
+    props: ["code","size","color","maxNumber","onUnlock","onStep","showHint","relockMs"],
+    render: () => (
+      <Stage><CombinationDial /></Stage>
+    ),
+  },
+  {
+    id: "hourglass",
+    name: "Hourglass",
+    category: "Loaders",
+    accent: "#f2c46d",
+    blurb: "Sand runs through the neck of a glass hourglass in a thin stream, a funnel sinking above and a cone growing below. Tap it, or drag and flick it over, and it turns with the sand sloshing behind; it can flip itself when the time is up.",
+    props: ["duration","running","autoFlip","onDone","color","progress","frameColor","size"],
+    render: () => (
+      <Stage a="#5a4326" b="#2a2f45"><Hourglass autoFlip duration={10000} /></Stage>
+    ),
+  },
+  {
+    id: "ink-reveal",
+    name: "Ink Reveal",
+    category: "Touch",
+    accent: "#7c3aed",
+    blurb: "Tap anywhere and an ink drop lands under your finger and bleeds outward in an irregular blob with finger-like tendrils and a dark wet rim, revealing the next theme. Tap again and the old theme bleeds back in.",
+    props: ["from","to","duration","color","onReveal","width","height","borderRadius"],
+    render: () => (
+      <Stage><InkReveal /></Stage>
+    ),
+  },
+  {
+    id: "page-curl",
+    name: "Page Curl",
+    category: "Cards",
+    accent: "#d97706",
+    blurb: "Drag or swipe a page leftwards and it curls over like real paper, with a shaded roll, the paper's back side and a shadow on the page below. Let go past halfway to finish the turn, or it unrolls back.",
+    props: ["pages","width","height","curlRadius","peek","backColor","initialPage","onPage"],
+    render: () => (
+      <Stage><PageCurl /></Stage>
+    ),
+  },
+  {
+    id: "slingshot-send",
+    name: "Slingshot Send",
+    category: "Cards",
+    accent: "#f59e0b",
+    blurb: "A card sits in a wooden slingshot. Pull it back and the rubber bands stretch and thin while a dotted arc previews the shot; let go and it is flung away with a twang, then a fresh card drops in.",
+    props: ["label","subtitle","accent","power","width","onSend","children"],
+    render: () => (
+      <Stage><SlingshotSend /></Stage>
+    ),
+  },
+  {
+    id: "snow-globe",
+    name: "Snow Globe",
+    category: "Touch",
+    accent: "#7fb0d8",
+    blurb: "A glass globe with a tiny cabin and pines inside. Drag or flick it and the flakes swirl with your finger, shake the phone and the whole drift lifts off, then it all settles into a lazy fall and piles back up at the bottom.",
+    props: ["flakes","size","sceneColor","snowColor","glassColor","shake","onShake"],
+    render: () => (
+      <Stage a="#2c4a72" b="#1d3350"><SnowGlobe /></Stage>
+    ),
+  },
+  {
+    id: "split-flap-board",
+    name: "Split Flap Board",
+    category: "Text",
+    accent: "#ffd24a",
+    blurb: "An airport departures board where every character is a hinged split-flap. Tap it and each cell clacks through the alphabet in order, left to right and row by row, until it lands on its letter.",
+    props: ["text","cycle","rows","cols","cellWidth","cellHeight","color","flapColor","charset","stagger","flipMs","onSettled"],
+    render: () => (
+      <Stage><SplitFlapBoard /></Stage>
+    ),
+  },
+  {
+    id: "vinyl-scrubber",
+    name: "Vinyl Scrubber",
+    category: "Media",
+    accent: "#e8452c",
+    blurb: "A turntable with a grooved record and a tonearm that creeps toward the label as the track plays. Turn the record with your finger to scrub, forward or back, and the needle slides across the grooves; tap the label to play or pause with a real spin-up and spin-down.",
+    props: ["progress","playing","title","artist","onScrub","color","size","duration"],
+    render: () => (
+      <Stage a="#4a2a24" b="#26253a"><VinylScrubber /></Stage>
     ),
   },
 ];

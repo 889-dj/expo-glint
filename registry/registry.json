@@ -711,6 +711,106 @@
         "react-native-reanimated",
         "@shopify/react-native-skia"
       ]
+    },
+    "balloon": {
+      "description": "Hold-to-inflate Skia balloon with tension, floating string, and a shredding pop.",
+      "files": [
+        "demo/components/glint/balloon.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia"
+      ]
+    },
+    "bubble-wrap": {
+      "description": "Glossy Skia bubble wrap: squash, pop with shockwave, crinkled leftovers, drag to pop continuously.",
+      "files": [
+        "demo/components/glint/bubble-wrap.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia"
+      ]
+    },
+    "combination-dial": {
+      "description": "A safe-style combination dial you spin by dragging, with inertia, detent clicks, a retracting bolt and a door that swings open on the right code.",
+      "files": [
+        "demo/components/glint/combination-dial.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia"
+      ]
+    },
+    "hourglass": {
+      "description": "A wood-and-brass hourglass with a real sand stream and cone; tap or flick to flip it, use it as a timer or progress indicator.",
+      "files": [
+        "demo/components/glint/hourglass.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia"
+      ]
+    },
+    "ink-reveal": {
+      "description": "Tap to drop ink that bleeds in an organic blob and reveals the next theme underneath.",
+      "files": [
+        "demo/components/glint/ink-reveal.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia"
+      ]
+    },
+    "page-curl": {
+      "description": "A book page turn: drag the page and it curls like real paper with a shaded roll, back side and shadows.",
+      "files": [
+        "demo/components/glint/page-curl.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia"
+      ]
+    },
+    "slingshot-send": {
+      "description": "Pull-back slingshot that flings a card along a previewed arc, with stretching Skia rubber bands.",
+      "files": [
+        "demo/components/glint/slingshot-send.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia"
+      ]
+    },
+    "snow-globe": {
+      "description": "A snow globe: drag or shake to swirl the flakes, then watch them drift down and pile into a drift.",
+      "files": [
+        "demo/components/glint/snow-globe.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia",
+        "expo-sensors"
+      ]
+    },
+    "split-flap-board": {
+      "description": "Departures-board text where each character is a hinged split-flap that flips through the character set in 3D.",
+      "files": [
+        "demo/components/glint/split-flap-board.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "vinyl-scrubber": {
+      "description": "A turntable: spinning record with rotating sheen, tonearm tracking the progress, drag the record to scrub, tap the label to play or pause.",
+      "files": [
+        "demo/components/glint/vinyl-scrubber.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia"
+      ]
     }
   }
 }

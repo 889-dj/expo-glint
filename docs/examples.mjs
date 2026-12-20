@@ -561,4 +561,44 @@ import { NumberTicker } from "./glint/number-ticker";`,
     imports: "import { ZipperToggle } from \"./glint/zipper-toggle\";",
     body: "<ZipperToggle height={180}><Text style={{ color: \"#fff\", fontSize: 18 }}>Surprise inside</Text></ZipperToggle>",
   },
+  "balloon": {
+    imports: "import { Balloon } from './glint/balloon';",
+    body: "<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#09090b' }}>\n  <Balloon color=\"#ef4444\" maxSize={150} onPop={() => console.log('pop')} />\n</View>",
+  },
+  "bubble-wrap": {
+    imports: "import { BubbleWrap } from './glint/bubble-wrap';",
+    body: "<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#09090b' }}>\n  <BubbleWrap rows={7} cols={6} onPop={(n) => console.log(n)} />\n</View>",
+  },
+  "combination-dial": {
+    imports: "import { CombinationDial } from './glint/combination-dial';",
+    body: "<CombinationDial code={[12, 28, 7]} onUnlock={() => console.log('open')} />",
+  },
+  "hourglass": {
+    imports: "import { Hourglass } from \"./glint/hourglass\";",
+    body: "<View style={{ flex: 1, alignItems: \"center\", justifyContent: \"center\", backgroundColor: \"#14110d\" }}>\n  <Hourglass duration={10000} autoFlip onDone={() => console.log(\"time!\")} />\n</View>",
+  },
+  "ink-reveal": {
+    imports: "import { InkReveal } from './glint/ink-reveal';",
+    body: "<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0b0b10' }}><InkReveal /></View>",
+  },
+  "page-curl": {
+    imports: "import { PageCurl } from './glint/page-curl';",
+    body: "<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1c1917' }}><PageCurl /></View>",
+  },
+  "slingshot-send": {
+    imports: "import { SlingshotSend } from './glint/slingshot-send';",
+    body: "<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#09090b' }}>\n  <SlingshotSend label=\"Send it\" subtitle=\"Pull back, let go\" onSend={() => console.log('sent')} />\n</View>",
+  },
+  "snow-globe": {
+    imports: "import { SnowGlobe } from \"./glint/snow-globe\";",
+    body: "<View style={{ flex: 1, alignItems: \"center\", justifyContent: \"center\", backgroundColor: \"#0b1220\" }}>\n  <SnowGlobe flakes={160} />\n</View>",
+  },
+  "split-flap-board": {
+    imports: "import { SplitFlapBoard } from './glint/split-flap-board';",
+    body: "<SplitFlapBoard text={['LONDON  0945', 'TOKYO   1120']} />",
+  },
+  "vinyl-scrubber": {
+    imports: "import { VinylScrubber } from \"./glint/vinyl-scrubber\";",
+    body: "<View style={{ flex: 1, alignItems: \"center\", justifyContent: \"center\", backgroundColor: \"#0f0d0c\" }}>\n  <VinylScrubber title=\"Midnight Drive\" artist=\"The Glints\" onScrub={(p) => console.log(p)} />\n</View>",
+  },
 };
