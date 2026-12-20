@@ -45,7 +45,7 @@ export type HourglassProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-type Frame = { t: number[] | null; b: number[] | null; sx: number[]; sy: number[]; stream: number; apex: number; fl: number };
+type Frame = { t: number[] | null; b: number[] | null; sx: number[]; sy: number[]; stream: number; apex: number; fl: number; clk: number };
 
 const FILL = 0.55; // share of a bulb a full load of sand takes up
 const SLOPE = 0.67; // angle of repose, ~34 degrees
@@ -189,7 +189,7 @@ export function Hourglass({
   const doneFlag = useSharedValue(0);
   const flipAt = useSharedValue(0);
   const dragging = useSharedValue(0);
-  const frame = useSharedValue<Frame>({ t: null, b: null, sx: [], sy: [], stream: 0, apex: 0, fl: 0 });
+  const frame = useSharedValue<Frame>({ t: null, b: null, sx: [], sy: [], stream: 0, apex: 0, fl: 0, clk: 0 });
 
   const runningSV = useSharedValue(running ? 1 : 0);
   const durSV = useSharedValue(duration);
@@ -261,8 +261,8 @@ export function Hourglass({
     // Shape the sand in the frame that is level with gravity.
     const cs = Math.cos(lagRad);
     const sn = Math.sin(lagRad);
-    const K = 26;
-    const funnel = Hh * 0.26;
+    const K = 30;
+    const tt = clk.value;
     const flow = fl.value > 0.02 && top > 0.0005 ? fl.value : 0;
     let apexOut = 0;
 
@@ -309,16 +309,23 @@ export function Hourglass({
         ys.sort((p, q) => p - q);
         sl.push(ys);
       }
+      // Top bulb: a near-flat, faintly dished surface; once draining, a soft
+      // gaussian bowl (never a V) forms over the neck. Bottom bulb: a mound with
+      // a rounded tip whose flanks flatten out toward the glass.
+      const dish0 = Hh * (0.025 + 0.07 * (1 - amt)) * cf;
+      const dishR = Wmax * (0.32 + 0.16 * amt);
+      const tipR = Wmax * (0.07 + 0.1 * (1 - amt)) + 2;
       const surf = (x: number, v: number) => {
+        const ax = Math.abs(x);
         if (isTop) {
-          // The dimple above the neck is a bounded depth below the sand's own
-          // surface (so a full bulb has a shallow dimple, a nearly empty one a
-          // deep funnel down to the neck). Letting the apex always sit at the
-          // neck made a full bulb unable to hold its sand at all.
-          const apexC = Math.min(0, v + funnel * cf);
-          return Math.max(v, apexC - 1.35 * Math.abs(x));
+          const d = Math.min(dish0, Math.max(0, -v - 0.5));
+          const u = x / dishR;
+          const noise = (Math.sin(x * 0.55 / s + 1.3) + 0.6 * Math.sin(x * 1.37 / s + tt * 1.5 * cf)) * 0.2 * s;
+          return v + d * Math.exp(-u * u) - 2.5 * s * (x / Wmax) * (x / Wmax) + noise;
         }
-        return v + SLOPE * mf * Math.abs(x);
+        const body = (Math.sqrt(ax * ax + tipR * tipR) - tipR) * (1 - 0.3 * Math.min(1, ax / Wmax));
+        const ripple = Math.sin(ax * 0.6 / s - tt * 16) * 0.28 * s * cf * Math.min(1, ax / (14 * s));
+        return v + SLOPE * mf * body + ripple;
       };
       const areaAt = (v: number) => {
         let a = 0;
@@ -345,7 +352,7 @@ export function Hourglass({
         apexOut = v;
       }
       const pts: number[] = [];
-      const NP = 30;
+      const NP = 56;
       const x0 = xmin - 2;
       const x1 = xmax + 2;
       for (let i = 0; i <= NP; i++) {
@@ -361,22 +368,34 @@ export function Hourglass({
     const tPts = shape(polyT, ltv, areaT);
     const bPts = shape(polyB, 1 - ltv, areaB);
 
-    // Stream and flying grains.
+    // Falling grains (accelerating) and the bounce at the impact point.
     const sx: number[] = [];
     const sy: number[] = [];
     let stream = 0;
     if (flow > 0.05 && sh > 0.5) {
       stream = flow;
-      const y0 = 0;
-      const y1 = Math.max(6, apexOut + 1);
+      const y0 = -2 * s;
+      const y1 = Math.max(6 * s, apexOut + 1);
       const len = y1 - y0;
-      for (let i = 0; i < 26; i++) {
-        const f = (i / 26 + clk.value * 2.3) % 1;
-        sx.push(Math.sin(i * 12.9898 + clk.value * 9) * 0.7 * (0.5 + f));
-        sy.push(y0 + f * len);
+      const wob = (y: number) => Math.sin(y * 0.09 / s - tt * 7) * 0.5 * s * Math.min(1, (y - y0) / 30);
+      for (let i = 0; i < 14; i++) {
+        const p = (i / 14 + tt * 0.85 + Math.sin(i * 7.7) * 0.05 + 1) % 1;
+        const y = y0 + len * p * p;
+        sx.push(wob(y) + Math.sin(i * 12.9898) * 0.55 * s);
+        sy.push(y);
+      }
+      if (bPts) {
+        for (let i = 0; i < 7; i++) {
+          const q = (tt * 2.4 + i * 0.37) % 1;
+          const dir = i % 2 === 0 ? 1 : -1;
+          const k = 0.5 + ((i * 0.618) % 1);
+          sx.push(dir * k * 7 * s * q);
+          sy.push(y1 - 1 - 5 * s * k * Math.sin(q * Math.PI));
+        }
       }
     }
-    frame.value = { t: tPts, b: bPts, sx, sy, stream, apex: apexOut, fl: flow };  });
+    frame.value = { t: tPts, b: bPts, sx, sy, stream, apex: apexOut, fl: flow, clk: tt };
+  });
 
   const glassTf = useDerivedValue(() => [{ rotate: (rot.value * Math.PI) / 180 }]);
   const sandTf = useDerivedValue(() => [{ rotate: (-lag.value * Math.PI) / 180 }]);
@@ -404,20 +423,35 @@ export function Hourglass({
   const lineT = useDerivedValue(() => build(frame.value.t, false));
   const fillB = useDerivedValue(() => build(frame.value.b, true));
   const lineB = useDerivedValue(() => build(frame.value.b, false));
-  const streamLine = useDerivedValue(() => {
+  const streamShape = useDerivedValue(() => {
     const f = frame.value;
     const b = Skia.PathBuilder.Make();
     if (f.stream > 0.05) {
-      b.moveTo(Ox, Oy - 3 * s);
-      b.lineTo(Ox, Oy + Math.max(6, f.apex));
+      const y0 = -2 * s;
+      const y1 = Math.max(6 * s, f.apex + 1);
+      const N = 14;
+      const w = 0.95 * s * f.stream;
+      const L: number[] = [];
+      const R: number[] = [];
+      for (let i = 0; i <= N; i++) {
+        const u = i / N;
+        const y = y0 + (y1 - y0) * u;
+        const cx = Math.sin(y * 0.09 / s - f.clk * 7) * 0.5 * s * Math.min(1, u * 4);
+        const hw = w * (1 - 0.45 * u) * (0.9 + 0.1 * Math.sin(y * 0.3 - f.clk * 12));
+        L.push(Ox + cx - hw, Oy + y);
+        R.push(Ox + cx + hw, Oy + y);
+      }
+      b.moveTo(L[0], L[1]);
+      for (let i = 1; i <= N; i++) b.lineTo(L[i * 2], L[i * 2 + 1]);
+      for (let i = N; i >= 0; i--) b.lineTo(R[i * 2], R[i * 2 + 1]);
+      b.close();
     }
     return b.build();
   });
-  const streamW = useDerivedValue(() => 1.5 * s * frame.value.stream);
   const grains = useDerivedValue(() => {
     const f = frame.value;
     const out: { x: number; y: number }[] = [];
-    for (let i = 0; i < f.sx.length; i++) out.push({ x: Ox + f.sx[i] * s, y: Oy + f.sy[i] });
+    for (let i = 0; i < f.sx.length; i++) out.push({ x: Ox + f.sx[i], y: Oy + f.sy[i] });
     return out;
   });
 
@@ -502,26 +536,27 @@ export function Hourglass({
           <Path path={geo.pathFull} color="rgba(190,225,255,0.07)" />
 
           {/* sand: each bulb is clipped, the sand is drawn in the sand's own frame */}
-          <Group clip={geo.pathT}>
-            <Group transform={sandTf} origin={vec(Ox, Oy)}>
-              <Path path={fillT}>
-                <LinearGradient start={vec(Ox - Wmax, 0)} end={vec(Ox + Wmax, 0)} colors={[sandDark, sandLight, color, sandDark]} positions={[0, 0.32, 0.62, 1]} />
-              </Path>
-              <Path path={lineT} style="stroke" strokeWidth={1.3 * s} color={sandLight} opacity={0.8} />
+          {[
+            { clip: geo.pathT, fill: fillT, line: lineT },
+            { clip: geo.pathB, fill: fillB, line: lineB },
+          ].map((L, i) => (
+            <Group key={i} clip={L.clip}>
+              <Group transform={sandTf} origin={vec(Ox, Oy)}>
+                <Path path={L.fill}>
+                  <LinearGradient start={vec(Ox - Wmax, 0)} end={vec(Ox + Wmax, 0)} colors={[sandDark, sandLight, color, sandDark]} positions={[0, 0.32, 0.62, 1]} />
+                </Path>
+                <Path path={L.fill}>
+                  <LinearGradient start={vec(0, Oy - Hh * 0.6)} end={vec(0, Oy + Hh)} colors={["rgba(60,28,0,0)", "rgba(60,28,0,0.5)"]} />
+                </Path>
+                <Path path={L.line} style="stroke" strokeWidth={3.2 * s} color={sandLight} opacity={0.25} />
+                <Path path={L.line} style="stroke" strokeWidth={1.1 * s} color={sandLight} opacity={0.85} />
+              </Group>
             </Group>
-          </Group>
-          <Group clip={geo.pathB}>
-            <Group transform={sandTf} origin={vec(Ox, Oy)}>
-              <Path path={fillB}>
-                <LinearGradient start={vec(Ox - Wmax, 0)} end={vec(Ox + Wmax, 0)} colors={[sandDark, sandLight, color, sandDark]} positions={[0, 0.32, 0.62, 1]} />
-              </Path>
-              <Path path={lineB} style="stroke" strokeWidth={1.3 * s} color={sandLight} opacity={0.8} />
-            </Group>
-          </Group>
+          ))}
           <Group clip={geo.pathFull}>
             <Group transform={sandTf} origin={vec(Ox, Oy)}>
-              <Path path={streamLine} style="stroke" strokeWidth={streamW} color={color} />
-              <Points points={grains} mode="points" style="stroke" strokeCap="round" strokeWidth={1.8 * s} color={sandLight} opacity={0.9} />
+              <Path path={streamShape} color={color} />
+              <Points points={grains} mode="points" style="stroke" strokeCap="round" strokeWidth={1.7 * s} color={sandLight} opacity={0.95} />
             </Group>
           </Group>
 

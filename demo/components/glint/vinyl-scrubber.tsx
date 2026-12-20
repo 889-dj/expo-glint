@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { StyleSheet, Text, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable, StyleSheet, Text, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from "react-native";
 import {
   Blur,
   Canvas,
@@ -24,6 +24,8 @@ import Animated, {
   useFrameCallback,
   useSharedValue,
   withDelay,
+  withRepeat,
+  withSequence,
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
@@ -132,6 +134,13 @@ export function VinylScrubber({
   const C = { x: s * 0.52, y: H * 0.54 };
   const Pv = { x: W - s * 0.13, y: H * 0.17 };
   const labelR = Rr * 0.34;
+  const armBack = 0.17 * s; // arm overlay reaches this far behind the pivot (counterweight)
+  const armBand = Math.max(56, 0.18 * s); // width of the arm's touch band
+  const tipD = Math.max(68, 0.23 * s); // diameter of the headshell touch disc
+  const lvW = 0.11 * s;
+  const lvH = 0.23 * s;
+  const lvX = Pv.x - lvW / 2;
+  const lvY = Pv.y + 0.15 * s;
 
   const [internal, setInternal] = useState(true);
   const isPlaying = playing ?? internal;
@@ -149,6 +158,8 @@ export function VinylScrubber({
   const autoSV = useSharedValue(autoAdvance ? 1 : 0);
   const durSV = useSharedValue(Math.max(1, duration));
   const endedSV = useSharedValue(0);
+  const hint = useSharedValue(0); // first-time "lift the arm" affordance
+  const pulse = useSharedValue(0);
 
   const isPlayingRef = useRef(isPlaying);
   isPlayingRef.current = isPlaying;
@@ -182,6 +193,15 @@ export function VinylScrubber({
       park.value = withDelay(350, withTiming(1, { duration: 900, easing: Easing.inOut(Easing.cubic) }));
     }
   }, [isPlaying, playSV, lift, park, prog, endedSV]);
+  useEffect(() => {
+    // faint pulsing ring on the headshell for ~2s; any touch dismisses it early
+    hint.value = withDelay(500, withSequence(withTiming(1, { duration: 300 }), withDelay(1500, withTiming(0, { duration: 400 }))));
+    pulse.value = withDelay(500, withRepeat(withTiming(1, { duration: 700, easing: Easing.inOut(Easing.sin) }), 4, true));
+    return () => {
+      cancelAnimation(hint);
+      cancelAnimation(pulse);
+    };
+  }, [hint, pulse]);
   useEffect(() => {
     autoSV.value = autoAdvance ? 1 : 0;
   }, [autoAdvance, autoSV]);
@@ -221,17 +241,14 @@ export function VinylScrubber({
   });
 
   // ---- touch ------------------------------------------------------------
+  // The record (scrub / label tap) is handled by the root view. The tonearm and the
+  // cue lever are separate native views stacked ABOVE it, so the OS hit-tests them
+  // and the arm always wins when a finger lands on it (no coordinate maths needed).
   const rootRef = useRef<{ measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void } | null>(null);
   const g = useRef({
     ox: null as number | null,
     oy: null as number | null,
     on: false,
-    arm: false,
-    armLive: false,
-    stopped: false,
-    th0: 0,
-    phi0: 0,
-    th: 0,
     inLabel: false,
     scrub: false,
     moved: 0,
@@ -239,6 +256,16 @@ export function VinylScrubber({
     sy: 0,
     prev: 0,
     t: 0,
+    // arm gesture
+    armTouch: false,
+    armLive: false,
+    stopped: false,
+    th0: 0,
+    th: 0,
+    rg: 0,
+    asx: 0,
+    asy: 0,
+    amoved: 0,
   });
   const measure = useCallback(() => {
     rootRef.current?.measureInWindow((x, y) => {
@@ -246,73 +273,38 @@ export function VinylScrubber({
       g.current.oy = y;
     });
   }, []);
+  const hintOn = useRef(true);
+  const dismissHint = useCallback(() => {
+    if (!hintOn.current) return;
+    hintOn.current = false;
+    cancelAnimation(hint);
+    cancelAnimation(pulse);
+    hint.value = withTiming(0, { duration: 200 });
+  }, [hint, pulse]);
 
-  const armThetaNow = () => {
-    if (dragSV.value === 1) return dragTh.value;
-    const p = clamp01(prog.value);
-    const r0 = arm.rOut + (arm.rIn - arm.rOut) * p;
-    return thetaFor(r0 + (arm.rPark - r0) * park.value, arm.dPC, arm.La, arm.angC);
-  };
   const onStart = (e: GestureResponderEvent) => {
     const d = g.current;
+    if (d.armTouch) {
+      d.on = false;
+      return; // the arm overlay owns this touch
+    }
+    dismissHint();
     const p = pt(e);
     d.sx = p.x;
     d.sy = p.y;
     d.moved = 0;
     d.scrub = false;
     d.on = false;
-    d.arm = false;
-    d.armLive = false;
     if (d.ox !== null && d.oy !== null) {
-      const lx = p.x - d.ox;
-      const ly = p.y - d.oy;
-      const dist = Math.hypot(lx - C.x, ly - C.y);
+      const dist = Math.hypot(p.x - d.ox - C.x, p.y - d.oy - C.y);
       d.inLabel = dist <= labelR * 1.15;
-      // generous hit area along the whole arm: counterweight, tube, headshell
-      const th = armThetaNow();
-      const ux = Math.cos(th);
-      const uy = Math.sin(th);
-      const t0 = -0.15 * s;
-      const t1 = arm.La + 0.05 * s;
-      const t = Math.max(t0, Math.min(t1, (lx - Pv.x) * ux + (ly - Pv.y) * uy));
-      const dArm = Math.hypot(lx - (Pv.x + ux * t), ly - (Pv.y + uy * t));
-      const dTip = Math.hypot(lx - (Pv.x + ux * arm.La), ly - (Pv.y + uy * arm.La));
-      const armHit = dArm <= Math.max(0.085 * s, 22) && !(d.inLabel && dTip > 0.06 * s);
-      if (armHit) {
-        d.arm = true;
-        d.th0 = th;
-        d.th = th;
-        d.phi0 = Math.atan2(ly - Pv.y, lx - Pv.x);
-      } else {
-        d.on = dist <= Rr * 1.03;
-      }
+      d.on = dist <= Rr * 1.03;
     }
     measure();
   };
   const onMove = (e: GestureResponderEvent) => {
     const d = g.current;
-    if (d.arm && d.ox !== null && d.oy !== null) {
-      const p = pt(e);
-      d.moved = Math.max(d.moved, Math.hypot(p.x - d.sx, p.y - d.sy));
-      if (!d.armLive) {
-        if (d.moved < 5) return;
-        // pick the arm up: stylus lifts, the music stops, the platter starts to spin down
-        d.armLive = true;
-        cancelAnimation(dragTh);
-        cancelAnimation(lift);
-        cancelAnimation(park);
-        dragTh.value = d.th0;
-        dragSV.value = 1;
-        lift.value = withTiming(1, { duration: 160, easing: Easing.out(Easing.quad) });
-        d.stopped = isPlayingRef.current;
-        if (d.stopped) setPlay(false);
-      }
-      const phi = Math.atan2(p.y - d.oy - Pv.y, p.x - d.ox - Pv.x);
-      d.th = Math.max(arm.thMin, Math.min(arm.thMax, d.th0 + wrapPi(phi - d.phi0)));
-      dragTh.value = d.th;
-      return;
-    }
-    if (!d.on || d.ox === null || d.oy === null) return;
+    if (d.armTouch || !d.on || d.ox === null || d.oy === null) return;
     const p = pt(e);
     const rx = p.x - d.ox - C.x;
     const ry = p.y - d.oy - C.y;
@@ -343,43 +335,7 @@ export function VinylScrubber({
   };
   const onEnd = () => {
     const d = g.current;
-    if (d.arm) {
-      const wasLive = d.armLive;
-      d.arm = false;
-      d.armLive = false;
-      if (!wasLive) return;
-      const tx = Pv.x + Math.cos(d.th) * arm.La - C.x;
-      const ty = Pv.y + Math.sin(d.th) * arm.La - C.y;
-      const r = Math.hypot(tx, ty);
-      if (r <= Rr * 0.99) {
-        // lower the needle where it is: position follows the stylus radius
-        const rr = Math.max(arm.rIn, Math.min(arm.rOut, r));
-        const p = (arm.rOut - rr) / (arm.rOut - arm.rIn);
-        prog.value = p;
-        endedSV.value = 0;
-        park.value = 0;
-        dragTh.value = withTiming(thetaFor(rr, arm.dPC, arm.La, arm.angC), { duration: 140, easing: Easing.out(Easing.quad) }, (fin) => {
-          "worklet";
-          if (fin) dragSV.value = 0;
-        });
-        lift.value = withTiming(0, { duration: 240, easing: Easing.in(Easing.quad) });
-        cbs.current.onScrub?.(p);
-        if (d.stopped || !isPlayingRef.current) setPlay(true);
-      } else {
-        // off the record: settle on the rest post, the record stays stopped
-        dragTh.value = withTiming(arm.thMax, { duration: 280, easing: Easing.inOut(Easing.cubic) }, (fin) => {
-          "worklet";
-          if (fin) {
-            park.value = 1;
-            dragSV.value = 0;
-          }
-        });
-        if (isPlayingRef.current && !d.stopped) setPlay(false);
-      }
-      d.stopped = false;
-      return;
-    }
-    if (!d.on) return;
+    if (d.armTouch || !d.on) return;
     if (d.scrub) {
       if (Date.now() - d.t > 120) omega.value = 0; // let go while holding still
       touching.value = 0;
@@ -389,6 +345,108 @@ export function VinylScrubber({
     d.on = false;
     d.scrub = false;
   };
+
+  // lift / lower the arm: the cueing lever and a tap on the arm both land here
+  const toggleCue = useCallback(() => {
+    if (g.current.armLive) return;
+    dismissHint();
+    setPlay(!isPlayingRef.current);
+  }, [setPlay, dismissHint]);
+
+  // ---- arm overlay: native hit-tested, deltas only -------------------------
+  type Ev = GestureResponderEvent;
+  const armStart = (e: Ev, bar: boolean) => {
+    e.stopPropagation?.();
+    const d = g.current;
+    const p = pt(e);
+    d.armTouch = true;
+    d.armLive = false;
+    d.asx = p.x;
+    d.asy = p.y;
+    d.amoved = 0;
+    d.th0 = armTh.value;
+    d.th = d.th0;
+    // distance of the grabbed point from the pivot, along the arm. locationX is in the
+    // overlay's own (unrotated) frame; on the headshell disc we simply use the arm length.
+    const lx = (e.nativeEvent as unknown as { locationX?: number }).locationX;
+    let rg = arm.La;
+    if (bar && typeof lx === "number" && Number.isFinite(lx)) rg = lx - armBack;
+    d.rg = Math.max(arm.La * 0.4, Math.min(arm.La, rg));
+    dismissHint();
+  };
+  const armMove = (e: Ev) => {
+    e.stopPropagation?.();
+    const d = g.current;
+    if (!d.armTouch) return;
+    const p = pt(e);
+    const dx = p.x - d.asx;
+    const dy = p.y - d.asy;
+    d.amoved = Math.max(d.amoved, Math.hypot(dx, dy));
+    if (!d.armLive) {
+      if (d.amoved < 6) return;
+      // pick the arm up: stylus lifts, the music stops, the platter starts to spin down
+      d.armLive = true;
+      cancelAnimation(dragTh);
+      cancelAnimation(lift);
+      cancelAnimation(park);
+      dragTh.value = d.th0;
+      dragSV.value = 1;
+      lift.value = withTiming(1, { duration: 160, easing: Easing.out(Easing.quad) });
+      d.stopped = isPlayingRef.current;
+      if (d.stopped) setPlay(false);
+    }
+    // grabbed point = where it was on the arm + how far the finger has travelled since
+    const gx = Math.cos(d.th0) * d.rg + dx;
+    const gy = Math.sin(d.th0) * d.rg + dy;
+    d.th = Math.max(arm.thMin, Math.min(arm.thMax, d.th0 + wrapPi(Math.atan2(gy, gx) - d.th0)));
+    dragTh.value = d.th;
+  };
+  const armEnd = (e: Ev, cancelled: boolean) => {
+    e.stopPropagation?.();
+    const d = g.current;
+    const wasLive = d.armLive;
+    d.armTouch = false;
+    d.armLive = false;
+    if (!wasLive) {
+      if (!cancelled && d.amoved < 6) toggleCue(); // a tap on the arm lifts / lowers it
+      return;
+    }
+    const tx = Pv.x + Math.cos(d.th) * arm.La - C.x;
+    const ty = Pv.y + Math.sin(d.th) * arm.La - C.y;
+    const r = Math.hypot(tx, ty);
+    if (r <= Rr * 0.99) {
+      // lower the needle where it is: position follows the stylus radius
+      const rr = Math.max(arm.rIn, Math.min(arm.rOut, r));
+      const p = (arm.rOut - rr) / (arm.rOut - arm.rIn);
+      prog.value = p;
+      endedSV.value = 0;
+      park.value = 0;
+      dragTh.value = withTiming(thetaFor(rr, arm.dPC, arm.La, arm.angC), { duration: 140, easing: Easing.out(Easing.quad) }, (fin) => {
+        "worklet";
+        if (fin) dragSV.value = 0;
+      });
+      lift.value = withTiming(0, { duration: 240, easing: Easing.in(Easing.quad) });
+      cbs.current.onScrub?.(p);
+      if (d.stopped || !isPlayingRef.current) setPlay(true);
+    } else {
+      // off the record: settle on the rest post, the record stays stopped
+      dragTh.value = withTiming(arm.thMax, { duration: 280, easing: Easing.inOut(Easing.cubic) }, (fin) => {
+        "worklet";
+        if (fin) {
+          park.value = 1;
+          dragSV.value = 0;
+        }
+      });
+      if (isPlayingRef.current && !d.stopped) setPlay(false);
+    }
+    d.stopped = false;
+  };
+  const armHandlers = (bar: boolean) => ({
+    onTouchStart: (e: Ev) => armStart(e, bar),
+    onTouchMove: armMove,
+    onTouchEnd: (e: Ev) => armEnd(e, false),
+    onTouchCancel: (e: Ev) => armEnd(e, true),
+  });
 
   // ---- geometry ---------------------------------------------------------
   const arm = useMemo(() => {
@@ -407,16 +465,29 @@ export function VinylScrubber({
     };
   }, [C.x, C.y, Pv.x, Pv.y, Rr]);
 
-  const armTf = useDerivedValue(() => {
-    let th = dragTh.value;
-    if (dragSV.value !== 1) {
-      const p = clamp01(prog.value);
-      const r0 = arm.rOut + (arm.rIn - arm.rOut) * p;
-      th = thetaFor(r0 + (arm.rPark - r0) * park.value, arm.dPC, arm.La, arm.angC);
-    }
-    const sway = Math.sin(ang.value) * 0.004 * (1 - lift.value);
-    return [{ rotate: th + sway }];
+  const armTh = useDerivedValue(() => {
+    if (dragSV.value === 1) return dragTh.value;
+    const p = clamp01(prog.value);
+    const r0 = arm.rOut + (arm.rIn - arm.rOut) * p;
+    return thetaFor(r0 + (arm.rPark - r0) * park.value, arm.dPC, arm.La, arm.angC);
   });
+  const armTf = useDerivedValue(() => {
+    const sway = Math.sin(ang.value) * 0.004 * (1 - lift.value);
+    return [{ rotate: armTh.value + sway }];
+  });
+  // same transform as the drawn arm, applied to the native touch overlays
+  const armHitStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${armTh.value}rad` }] }));
+  const tipHitStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: Math.cos(armTh.value) * arm.La }, { translateY: Math.sin(armTh.value) * arm.La }],
+  }));
+  const ringStyle = useAnimatedStyle(() => ({
+    opacity: hint.value * (0.35 + 0.65 * pulse.value),
+    transform: [{ scale: 0.85 + 0.3 * pulse.value }],
+  }));
+  const hintTextStyle = useAnimatedStyle(() => ({ opacity: hint.value }));
+  // cueing lever: knob up = arm lifted
+  const knobC = useDerivedValue(() => vec(lvW / 2, lvH * 0.5 - lvH * 0.28 * lift.value));
+  const chevTf = useDerivedValue(() => [{ scaleY: 1 - 2 * lift.value }]);
   const shadowTf = useDerivedValue(() => [{ translateX: 2 + lift.value * 7 }, { translateY: 3 + lift.value * 10 }]);
   const spinTf = useDerivedValue(() => [{ rotate: ang.value }]);
   const sheenTf = useDerivedValue(() => [{ rotate: ang.value * 1.0 + 0.6 }]);
@@ -609,6 +680,88 @@ export function VinylScrubber({
           {artist}
         </Text>
       </Animated.View>
+
+      {/* ---- native hit-tested touch targets, above everything else ---- */}
+      {/* the arm itself: a wide transparent band that rotates with the drawn arm */}
+      <Animated.View
+        testID="vinyl-arm-hit"
+        style={[
+          {
+            position: "absolute",
+            left: Pv.x - armBack,
+            top: Pv.y - armBand / 2,
+            width: armBack + La + 0.02 * s,
+            height: armBand,
+            zIndex: 20,
+            transformOrigin: [armBack, armBand / 2, 0],
+          },
+          armHitStyle,
+        ]}
+        {...armHandlers(true)}
+      />
+      {/* the headshell: a big disc that follows the stylus */}
+      <Animated.View
+        testID="vinyl-headshell-hit"
+        style={[
+          { position: "absolute", left: Pv.x - tipD / 2, top: Pv.y - tipD / 2, width: tipD, height: tipD, borderRadius: tipD / 2, zIndex: 21 },
+          tipHitStyle,
+        ]}
+        {...armHandlers(false)}
+      >
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            {
+              position: "absolute",
+              left: tipD * 0.18,
+              top: tipD * 0.18,
+              width: tipD * 0.64,
+              height: tipD * 0.64,
+              borderRadius: tipD,
+              borderWidth: 2,
+              borderColor: color,
+              backgroundColor: "rgba(255,255,255,0.06)",
+            },
+            ringStyle,
+          ]}
+        />
+        <Animated.Text
+          pointerEvents="none"
+          numberOfLines={1}
+          style={[{ position: "absolute", left: tipD / 2 - 45, width: 90, top: tipD * 0.92, textAlign: "center", color: "#ffffff", fontSize: 9, fontWeight: "700", letterSpacing: 0.6 }, hintTextStyle]}
+        >
+          lift the arm
+        </Animated.Text>
+      </Animated.View>
+
+      {/* cueing lever */}
+      <Pressable
+        testID="vinyl-cue-lever"
+        accessibilityRole="button"
+        accessibilityLabel="Lift or lower the tonearm"
+        onPress={toggleCue}
+        hitSlop={{ left: Math.ceil(Math.max(0, (52 - lvW) / 2)), right: Math.ceil(Math.max(0, (52 - lvW) / 2)), top: Math.ceil(Math.max(0, (52 - lvH) / 2)), bottom: Math.ceil(Math.max(0, (52 - lvH) / 2)) }}
+        style={{ position: "absolute", left: lvX, top: lvY, width: lvW, height: lvH, zIndex: 22 }}
+      >
+        <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
+          <RoundedRect x={0} y={0} width={lvW} height={lvH} r={lvW * 0.22} color="rgba(255,255,255,0.05)" />
+          <RoundedRect x={lvW * 0.5 - lvW * 0.07} y={lvH * 0.1} width={lvW * 0.14} height={lvH * 0.5} r={lvW * 0.07} color="#050505" />
+          <Circle c={knobC} r={lvW * 0.27}>
+            <RadialGradient c={vec(lvW * 0.42, lvH * 0.3)} r={lvW * 0.5} colors={["#eef0f2", "#8b9097", "#33363a"]} />
+          </Circle>
+          <Group transform={chevTf} origin={vec(lvW / 2, lvH * 0.78)}>
+            <Path
+              path={`M ${lvW * 0.28} ${lvH * 0.81} L ${lvW * 0.5} ${lvH * 0.74} L ${lvW * 0.72} ${lvH * 0.81}`}
+              style="stroke"
+              strokeWidth={1.8}
+              strokeCap="round"
+              strokeJoin="round"
+              color="rgba(255,255,255,0.75)"
+            />
+          </Group>
+          <Circle c={vec(lvW / 2, lvH * 0.94)} r={0.9} color={color} />
+        </Canvas>
+      </Pressable>
     </View>
   );
 }
