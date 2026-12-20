@@ -61,6 +61,22 @@ import { MorphBlob } from "../components/glint/morph-blob";
 import { HoldButton } from "../components/glint/hold-button";
 import { SlideConfirm } from "../components/glint/slide-confirm";
 import { Fireflies } from "../components/glint/fireflies";
+import { BlobRefresh } from "../components/glint/blob-refresh";
+import { BurningPaper } from "../components/glint/burning-paper";
+import { FrostedCard } from "../components/glint/frosted-card";
+import { MagnifierLens } from "../components/glint/magnifier-lens";
+import { MorphTabBar } from "../components/glint/morph-tab-bar";
+import { OtpInput } from "../components/glint/otp-input";
+import { PaperPlaneSend } from "../components/glint/paper-plane-send";
+import { PeelReveal } from "../components/glint/peel-reveal";
+import { RockerSwitch } from "../components/glint/rocker-switch";
+import { SlotCounter } from "../components/glint/slot-counter";
+import { SquishySegment } from "../components/glint/squishy-segment";
+import { StarRating } from "../components/glint/star-rating";
+import { TearTicket } from "../components/glint/tear-ticket";
+import { ToastStack } from "../components/glint/toast-stack";
+import { WaterDrops } from "../components/glint/water-drops";
+import { ZipperToggle } from "../components/glint/zipper-toggle";
 import { Backdrop, Hero, Stage } from "./ui";
 import { colors, type Category } from "./theme";
 
@@ -1160,6 +1176,235 @@ export const DEMOS: Demo[] = [
         <SlideConfirm style={{ alignSelf: "stretch" }} />
         <Label>Drag the knob all the way</Label>
       </Stage>
+    ),
+  },
+  {
+    id: "blob-refresh",
+    name: "Blob Refresh",
+    category: "Loaders",
+    accent: "#8b5cf6",
+    blurb: "Pull a list down from the top: a gooey blob stretches out of the edge on a thinning neck. Release past the threshold and it snaps, drops into place as a ball and spins while loading, then melts back.",
+    props: ["onRefresh","refreshing","color","scrollable","pullDistance","ballSize","children"],
+    render: () => (
+      <View style={{ flex: 1, backgroundColor: "#09090b" }}>
+        <BlobRefresh onRefresh={() => new Promise((r) => setTimeout(r, 1800))}>
+          {Array.from({ length: 14 }, (_, i) => (
+            <View key={i} style={{ marginHorizontal: 16, marginTop: 12, padding: 18, borderRadius: 16, backgroundColor: "#18181b" }}>
+              <Text style={{ color: "#fafafa", fontSize: 16, fontWeight: "700" }}>{"Row " + (i + 1)}</Text>
+              <Text style={{ color: "#a1a1aa", marginTop: 4 }}>Pull down from the top to refresh.</Text>
+            </View>
+          ))}
+        </BlobRefresh>
+      </View>
+    ),
+  },
+  {
+    id: "burning-paper",
+    name: "Burning Paper",
+    category: "Touch",
+    accent: "#ff7a18",
+    blurb: "Tap the note and it ignites at the edge nearest your finger. A glowing ragged ember line eats across it, scorching ahead and leaving charred flakes, with sparks and ash drifting up. Tap the ash to restore.",
+    props: ["children","width","height","paperColor","emberColor","duration","restorable","onBurn"],
+    render: () => (
+      <Stage><BurningPaper /></Stage>
+    ),
+  },
+  {
+    id: "frosted-card",
+    name: "Frosted Card",
+    category: "Cards",
+    accent: "#a5b4fc",
+    blurb: "A pane of frosted glass over a drifting colourful backdrop. Drag it around: whatever is behind blurs and tints, and a bright specular edge catches the light. Let go with speed and it glides.",
+    props: ["blur","tint","radius","width","height","backdrop","glide","children"],
+    render: () => (
+      <FrostedCard>
+        <Text style={{ color: "#fff", fontSize: 13, fontWeight: "700", letterSpacing: 1.5, opacity: 0.8 }}>FROSTED</Text>
+        <Text style={{ color: "#fff", fontSize: 30, fontWeight: "800", marginTop: 6 }}>Drag me</Text>
+        <Text style={{ color: "#fff", fontSize: 14, opacity: 0.8, marginTop: 8 }}>Everything behind this card is blurred and tinted.</Text>
+      </FrostedCard>
+    ),
+  },
+  {
+    id: "magnifier-lens",
+    name: "Magnifier Lens",
+    category: "Touch",
+    accent: "#fcd34d",
+    blurb: "A round glass lens that magnifies whatever is under it. Drag it over the content; it trails your finger with weight, lifts while held, and keeps a glass rim, shadow and highlight.",
+    props: ["zoom","size","rimColor","idle","children"],
+    render: () => (
+      <MagnifierLens zoom={2.2}>
+        <View style={{ flex: 1, backgroundColor: "#0f172a", padding: 24, paddingTop: 80, gap: 14 }}>
+              <Text style={{ color: "#fafafa", fontSize: 30, fontWeight: "800" }}>Fine print</Text>
+              <Text style={{ color: "#a1a1aa", fontSize: 13, lineHeight: 19 }}>Tiny words get big under the lens. Drag it around, or let it drift.</Text>
+              <View style={{ flexDirection: "row", gap: 10 }}>
+                {["#f472b6", "#fbbf24", "#34d399", "#60a5fa"].map((c) => (
+                  <View key={c} style={{ flex: 1, height: 70, borderRadius: 14, backgroundColor: c }} />
+                ))}
+              </View>
+              <Text style={{ color: "#e4e4e7", fontSize: 9, lineHeight: 13 }}>{"Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. ".repeat(3)}</Text>
+            </View>
+      </MagnifierLens>
+    ),
+  },
+  {
+    id: "morph-tab-bar",
+    name: "Morph Tab Bar",
+    category: "Touch",
+    accent: "#a78bfa",
+    blurb: "Tap a tab and the active bubble stretches like goo toward it, leading edge first, then squashes into place and settles without wobble.",
+    props: ["tabs","value","defaultValue","onChange","colors","height"],
+    render: () => (
+      <Stage>
+        <MorphTabBar style={{ alignSelf: "stretch" }} />
+        <Label>Tap a tab</Label>
+      </Stage>
+    ),
+  },
+  {
+    id: "otp-input",
+    name: "OTP Input",
+    category: "Touch",
+    accent: "#4ade80",
+    blurb: "PIN boxes where each digit pops in and the caret pulses. A wrong code shakes and clears; the right one gives a success pulse. Demo code is 1234.",
+    props: ["length","value","onChange","onComplete","correctCode","error","colors","boxSize"],
+    render: () => (
+      <Stage>
+        <OtpInput correctCode="1234" />
+        <Label>Tap the boxes, enter 1234</Label>
+      </Stage>
+    ),
+  },
+  {
+    id: "paper-plane-send",
+    name: "Paper Plane Send",
+    category: "Touch",
+    accent: "#0ea5e9",
+    blurb: "Swipe the message card up (the fold follows your finger) or tap Send: it folds into a paper plane, dips, and flies off. A fresh card fades back in afterwards.",
+    props: ["children","to","message","width","height","paperColor","accent","onSend"],
+    render: () => (
+      <Stage><PaperPlaneSend /></Stage>
+    ),
+  },
+  {
+    id: "peel-reveal",
+    name: "Peel Reveal",
+    category: "Cards",
+    accent: "#f97316",
+    blurb: "Drag the corner of a card and it peels back like a sticker, with a curled flap, back side and soft shadow, revealing what is underneath. Peel far enough and it lifts away; tap to restore.",
+    props: ["children","back","width","height","peelColor","threshold","restPeel","onPeel"],
+    render: () => (
+      <Stage><PeelReveal /></Stage>
+    ),
+  },
+  {
+    id: "rocker-switch",
+    name: "Rocker Switch",
+    category: "Buttons",
+    accent: "#22c55e",
+    blurb: "A chunky physical rocker: press and it dips toward your finger, then clacks over with a short rebound while the lit half sinks and the shadow slides.",
+    props: ["value","defaultValue","onChange","onColor","offColor","housingColor","size","disabled","showLabels"],
+    render: () => (
+      <Stage><RockerSwitch /></Stage>
+    ),
+  },
+  {
+    id: "slot-counter",
+    name: "Slot Counter",
+    category: "Text",
+    accent: "#f43f5e",
+    blurb: "Digits spin like mechanical slot reels and lock in one after another with a tiny settle squash. Change the value and every reel spins again.",
+    props: ["value","prefix","suffix","duration","stagger","fontSize","color","fontWeight"],
+    render: () => (
+      <Stage><SlotCounter value={1284} prefix="$" /></Stage>
+    ),
+  },
+  {
+    id: "squishy-segment",
+    name: "Squishy Segment",
+    category: "Buttons",
+    accent: "#f472b6",
+    blurb: "A segmented control whose thumb stretches toward the next segment before landing, squashing and settling with clamped springs.",
+    props: ["options","value","defaultValue","onChange","colors","width","height"],
+    render: () => (
+      <Stage>
+        <SquishySegment style={{ alignSelf: "stretch" }} />
+        <Label>Tap a segment</Label>
+      </Stage>
+    ),
+  },
+  {
+    id: "star-rating",
+    name: "Star Rating",
+    category: "Touch",
+    accent: "#fbbf24",
+    blurb: "Tap a star and it pops and bursts into sparks. Drag across the row to fill stars continuously, then it settles on a whole or half star.",
+    props: ["value","defaultValue","onChange","count","size","color","emptyColor","allowHalf","gap","readOnly"],
+    render: () => (
+      <Stage><StarRating defaultValue={3} allowHalf /></Stage>
+    ),
+  },
+  {
+    id: "tear-ticket",
+    name: "Tear Ticket",
+    category: "Cards",
+    accent: "#f59e0b",
+    blurb: "Drag down along the perforation and the ticket tears open with a ragged edge; the stub rips free and tumbles away. Let go early and the tear closes. It resets itself, or tap to restore.",
+    props: ["children","stub","width","height","stubWidth","color","threshold","onTear"],
+    render: () => (
+      <Stage><TearTicket /></Stage>
+    ),
+  },
+  {
+    id: "toast-stack",
+    name: "Toast Stack",
+    category: "Cards",
+    accent: "#60a5fa",
+    blurb: "Notifications pile up like cards with depth. Touch and hold to fan them out, swipe sideways to dismiss, or let them auto-dismiss.",
+    props: ["toasts","defaultToasts","onDismiss","position","duration","maxVisible","toastHeight","ref"],
+    render: () => (
+      <Stage>
+        <ToastStack
+          duration={0}
+          defaultToasts={[
+            { id: "a", title: "Welcome back", message: "Touch and hold to fan out", icon: "👋", color: "#60a5fa" },
+            { id: "b", title: "Upload complete", message: "3 photos synced", icon: "✓", color: "#4ade80" },
+            { id: "c", title: "New message", message: "Swipe me sideways", icon: "✉", color: "#f472b6" },
+          ]}
+        />
+      </Stage>
+    ),
+  },
+  {
+    id: "water-drops",
+    name: "Water Drops",
+    category: "Backgrounds",
+    accent: "#7dd3fc",
+    blurb: "Rain on a window. Droplets sit on the glass, then slide, merge and leave beaded trails; each one shows an upside-down magnified copy of what is behind it. Tap to add a drop.",
+    props: ["maxDrops","magnify","invert","maxRadius","rain","initial","tint","children"],
+    render: () => (
+      <WaterDrops>
+        <View style={{ flex: 1, backgroundColor: "#0b1b2e", padding: 28, paddingTop: 90, gap: 14 }}>
+          <Text style={{ color: "#fafafa", fontSize: 38, fontWeight: "800" }}>Rainy day</Text>
+          <Text style={{ color: "#93c5fd", fontSize: 16 }}>Tap the glass to add a drop.</Text>
+          <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
+            {["#f472b6", "#fbbf24", "#34d399", "#60a5fa"].map((c) => (
+              <View key={c} style={{ flex: 1, height: 90, borderRadius: 16, backgroundColor: c }} />
+            ))}
+          </View>
+          <Text style={{ color: "#e4e4e7", fontSize: 18, lineHeight: 26, marginTop: 10 }}>Watch the letters flip upside down inside every drop.</Text>
+        </View>
+      </WaterDrops>
+    ),
+  },
+  {
+    id: "zipper-toggle",
+    name: "Zipper Toggle",
+    category: "Touch",
+    accent: "#f59e0b",
+    blurb: "Drag the zipper pull to unzip a section: teeth part behind the slider and the fabric peels open to reveal your content. Release past halfway and it finishes itself.",
+    props: ["open","defaultOpen","onChange","children","height","color","teethColor","pullColor","contentColor"],
+    render: () => (
+      <Stage><ZipperToggle /></Stage>
     ),
   },
 ];

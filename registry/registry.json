@@ -584,6 +584,160 @@
         "react-native-reanimated",
         "react-native-safe-area-context"
       ]
+    },
+    "blob-refresh": {
+      "description": "Pull-to-refresh where a gooey blob detaches into a spinning ball while loading.",
+      "files": [
+        "demo/components/glint/blob-refresh.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    },
+    "burning-paper": {
+      "description": "A note that burns away from the touched edge with a glowing ember line, sparks and ash; restorable.",
+      "files": [
+        "demo/components/glint/burning-paper.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia"
+      ]
+    },
+    "frosted-card": {
+      "description": "Draggable frosted glass card with backdrop blur, tint and a specular edge.",
+      "files": [
+        "demo/components/glint/frosted-card.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    },
+    "magnifier-lens": {
+      "description": "Draggable circular magnifying lens that enlarges the content beneath it.",
+      "files": [
+        "demo/components/glint/magnifier-lens.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    },
+    "morph-tab-bar": {
+      "description": "Bottom tab bar whose active bubble stretches and slides between tabs with a goo-like squash.",
+      "files": [
+        "demo/components/glint/morph-tab-bar.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "otp-input": {
+      "description": "OTP/PIN boxes with pop-in digits, pulsing caret, shake-on-error and success pulse, backed by a hidden TextInput.",
+      "files": [
+        "demo/components/glint/otp-input.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "paper-plane-send": {
+      "description": "A message card that folds into a paper plane and flies away when swiped up or sent.",
+      "files": [
+        "demo/components/glint/paper-plane-send.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia"
+      ]
+    },
+    "peel-reveal": {
+      "description": "Peel back the corner of a card to reveal what is underneath, with a curled flap and shadow.",
+      "files": [
+        "demo/components/glint/peel-reveal.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia"
+      ]
+    },
+    "rocker-switch": {
+      "description": "Chunky physical rocker switch with tilt, snap and shadow shift.",
+      "files": [
+        "demo/components/glint/rocker-switch.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "slot-counter": {
+      "description": "Slot-machine digit reels that spin and settle one by one when the value changes.",
+      "files": [
+        "demo/components/glint/slot-counter.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "squishy-segment": {
+      "description": "Segmented control with a squash-and-stretch thumb and wobble-free spring settling.",
+      "files": [
+        "demo/components/glint/squishy-segment.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "star-rating": {
+      "description": "Star rating with particle bursts and continuous drag-to-fill.",
+      "files": [
+        "demo/components/glint/star-rating.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia"
+      ]
+    },
+    "tear-ticket": {
+      "description": "A ticket you tear along its perforation; the stub rips off with a ragged edge and falls away.",
+      "files": [
+        "demo/components/glint/tear-ticket.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia"
+      ]
+    },
+    "toast-stack": {
+      "description": "Stacked toast notifications that fan out on hold, swipe to dismiss and auto-dismiss, with a ref and hook API.",
+      "files": [
+        "demo/components/glint/toast-stack.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "water-drops": {
+      "description": "Raindrops slide, merge and leave trails on glass, magnifying the scene behind them.",
+      "files": [
+        "demo/components/glint/water-drops.tsx"
+      ],
+      "dependencies": [
+        "@shopify/react-native-skia",
+        "react-native-reanimated"
+      ]
+    },
+    "zipper-toggle": {
+      "description": "Drag a zipper pull to open or close a section, with interlocking teeth.",
+      "files": [
+        "demo/components/glint/zipper-toggle.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia"
+      ]
     }
   }
 }

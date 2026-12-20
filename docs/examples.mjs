@@ -505,4 +505,73 @@ import { NumberTicker } from "./glint/number-ticker";`,
         </View>
       </View>`,
   },
+  "blob-refresh": {
+    full: true,
+    imports: "import { Text, View } from \"react-native\";\nimport { BlobRefresh } from \"./glint/blob-refresh\";",
+    body: "<BlobRefresh onRefresh={() => new Promise((r) => setTimeout(r, 1800))} color=\"#8b5cf6\">\n  {Array.from({ length: 14 }, (_, i) => (\n    <View key={i} style={{ margin: 12, padding: 18, borderRadius: 16, backgroundColor: \"#18181b\" }}>\n      <Text style={{ color: \"#fff\", fontWeight: \"700\" }}>{\"Row \" + (i + 1)}</Text>\n    </View>\n  ))}\n</BlobRefresh>",
+  },
+  "burning-paper": {
+    imports: "import { BurningPaper } from './glint/burning-paper';",
+    body: "<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#18181b' }}>\n  <BurningPaper onBurn={() => console.log('burnt')} />\n</View>",
+  },
+  "frosted-card": {
+    full: true,
+    imports: "import { Text } from \"react-native\";\nimport { FrostedCard } from \"./glint/frosted-card\";",
+    body: "<FrostedCard blur={20} radius={28}>\n  <Text style={{ color: \"#fff\", fontSize: 28, fontWeight: \"800\" }}>Drag me</Text>\n  <Text style={{ color: \"#fff\", opacity: 0.8, marginTop: 8 }}>Everything behind this card is blurred.</Text>\n</FrostedCard>",
+  },
+  "magnifier-lens": {
+    full: true,
+    imports: "import { Text, View } from \"react-native\";\nimport { MagnifierLens } from \"./glint/magnifier-lens\";",
+    body: "<MagnifierLens zoom={2} size={140}>\n  <View style={{ flex: 1, backgroundColor: \"#0f172a\", padding: 24, paddingTop: 80 }}>\n    <Text style={{ color: \"#fff\", fontSize: 30, fontWeight: \"800\" }}>Fine print</Text>\n    <Text style={{ color: \"#a1a1aa\", fontSize: 10 }}>Tiny words get big under the lens.</Text>\n  </View>\n</MagnifierLens>",
+  },
+  "morph-tab-bar": {
+    imports: "import { MorphTabBar } from \"./glint/morph-tab-bar\";",
+    body: "<View style={{ flex: 1, justifyContent: \"flex-end\", padding: 24, backgroundColor: \"#09090b\" }}>\n  <MorphTabBar />\n</View>",
+  },
+  "otp-input": {
+    imports: "import { OtpInput } from \"./glint/otp-input\";",
+    body: "<View style={{ flex: 1, justifyContent: \"center\", backgroundColor: \"#09090b\" }}>\n  <OtpInput correctCode=\"1234\" />\n</View>",
+  },
+  "paper-plane-send": {
+    imports: "import { PaperPlaneSend } from './glint/paper-plane-send';",
+    body: "<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#18181b' }}>\n  <PaperPlaneSend onSend={() => console.log('sent')} />\n</View>",
+  },
+  "peel-reveal": {
+    imports: "import { PeelReveal } from './glint/peel-reveal';",
+    body: "<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#18181b' }}>\n  <PeelReveal />\n</View>",
+  },
+  "rocker-switch": {
+    imports: "import { RockerSwitch } from \"./glint/rocker-switch\";",
+    body: "<RockerSwitch defaultValue onChange={(v) => console.log(v)} />",
+  },
+  "slot-counter": {
+    imports: "import { SlotCounter } from \"./glint/slot-counter\";",
+    body: "<SlotCounter value={1284} prefix=\"$\" />",
+  },
+  "squishy-segment": {
+    imports: "import { SquishySegment } from \"./glint/squishy-segment\";",
+    body: "<View style={{ flex: 1, justifyContent: \"center\", padding: 24, backgroundColor: \"#09090b\" }}>\n  <SquishySegment />\n</View>",
+  },
+  "star-rating": {
+    imports: "import { StarRating } from \"./glint/star-rating\";",
+    body: "<StarRating defaultValue={3} allowHalf onChange={(v) => console.log(v)} />",
+  },
+  "tear-ticket": {
+    imports: "import { TearTicket } from './glint/tear-ticket';",
+    body: "<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#18181b' }}>\n  <TearTicket />\n</View>",
+  },
+  "toast-stack": {
+    full: true,
+    imports: "import { ToastStack } from \"./glint/toast-stack\";",
+    body: "<View style={{ flex: 1, backgroundColor: \"#09090b\" }}>\n      <ToastStack\n        duration={0}\n        defaultToasts={[\n          { id: \"a\", title: \"Welcome back\", message: \"Touch and hold to fan out\", icon: \"👋\", color: \"#60a5fa\" },\n          { id: \"b\", title: \"Upload complete\", message: \"3 photos synced\", icon: \"✓\", color: \"#4ade80\" },\n          { id: \"c\", title: \"New message\", message: \"Swipe me sideways\", icon: \"✉\", color: \"#f472b6\" },\n        ]}\n      />\n    </View>",
+  },
+  "water-drops": {
+    full: true,
+    imports: "import { Text, View } from \"react-native\";\nimport { WaterDrops } from \"./glint/water-drops\";",
+    body: "<WaterDrops maxDrops={8} rain={0.4}>\n  <View style={{ flex: 1, backgroundColor: \"#0b1b2e\", padding: 28, paddingTop: 90 }}>\n    <Text style={{ color: \"#fff\", fontSize: 38, fontWeight: \"800\" }}>Rainy day</Text>\n    <Text style={{ color: \"#93c5fd\", fontSize: 16 }}>Tap the glass to add a drop.</Text>\n  </View>\n</WaterDrops>",
+  },
+  "zipper-toggle": {
+    imports: "import { ZipperToggle } from \"./glint/zipper-toggle\";",
+    body: "<ZipperToggle height={180}><Text style={{ color: \"#fff\", fontSize: 18 }}>Surprise inside</Text></ZipperToggle>",
+  },
 };
