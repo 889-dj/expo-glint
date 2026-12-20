@@ -626,11 +626,12 @@
       ]
     },
     "morph-tab-bar": {
-      "description": "Bottom tab bar whose active bubble stretches and slides between tabs with a goo-like squash.",
+      "description": "A liquid-notch bottom tab bar: a glossy bubble hops to the active tab while the bar stretches a notch to follow it.",
       "files": [
         "demo/components/glint/morph-tab-bar.tsx"
       ],
       "dependencies": [
+        "@shopify/react-native-skia",
         "react-native-reanimated"
       ]
     },

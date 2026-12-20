@@ -1,26 +1,49 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, {
   interpolateColor,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
+  withDelay,
+  withRepeat,
   withSpring,
+  withTiming,
   type SharedValue,
 } from "react-native-reanimated";
+import {
+  Blur,
+  Canvas,
+  Circle,
+  Group,
+  LinearGradient,
+  Oval,
+  Path,
+  Skia,
+  vec,
+} from "@shopify/react-native-skia";
 
 /**
- * MorphTabBar — a bottom tab bar where the active bubble stretches like goo
- * toward the tapped tab (leading edge first), then squashes into place and
- * settles without wobble.
+ * MorphTabBar — a liquid-notch bottom navigation bar. The bar is one Skia path
+ * silhouette with a soft concave notch; an accent bubble floats in the notch
+ * and carries the active icon. On change the bubble hops along a short arc, the
+ * notch stretches like liquid (leading edge first) with a gooey droplet bridge
+ * between bubble and notch, then settles with clamped springs (no wobble).
  *
- * Dependencies: react-native-reanimated
+ * Icons: pass a built-in icon name ("home" | "search" | "heart" | "user" |
+ * "bell" | "chat" | "plus") for a crisp drawn vector icon. Any other string is
+ * rendered as a text glyph, and any element is rendered as-is.
+ *
+ * Dependencies: react-native-reanimated, @shopify/react-native-skia
  */
+
+export type MorphTabIconName = "home" | "search" | "heart" | "user" | "bell" | "chat" | "plus";
 
 export type MorphTab = {
   key: string;
   label: string;
-  /** A string (emoji / glyph) or any element. */
-  icon: ReactNode;
+  /** A built-in icon name, a text glyph, or any element. */
+  icon: ReactNode | MorphTabIconName;
 };
 
 export type MorphTabBarProps = {
@@ -29,58 +52,157 @@ export type MorphTabBarProps = {
   defaultValue?: string;
   onChange?: (key: string) => void;
   colors?: { background?: string; bubble?: string; icon?: string; activeIcon?: string };
+  /** Height of the bar itself (the bubble floats above it). */
   height?: number;
   style?: StyleProp<ViewStyle>;
 };
 
 const DEFAULT_TABS: MorphTab[] = [
-  { key: "home", label: "Home", icon: "⌂" },
-  { key: "search", label: "Search", icon: "⌕" },
-  { key: "saved", label: "Saved", icon: "♡" },
-  { key: "me", label: "Me", icon: "☺" },
+  { key: "home", label: "Home", icon: "home" },
+  { key: "search", label: "Search", icon: "search" },
+  { key: "saved", label: "Saved", icon: "heart" },
+  { key: "me", label: "Profile", icon: "user" },
 ];
 
-const PAD = 6;
-const LEAD = { stiffness: 420, damping: 32, mass: 0.8, overshootClamping: true };
-const TRAIL = { stiffness: 160, damping: 26, mass: 0.9, overshootClamping: true };
+// Icons drawn on a 24x24 grid, stroked.
+const ICON_PATHS: Record<MorphTabIconName, string> = {
+  home: "M3 11 L12 3.5 L21 11 M5.5 9.5 V20 H10 V14 H14 V20 H18.5 V9.5",
+  search: "M17.5 11 A6.5 6.5 0 1 1 4.5 11 A6.5 6.5 0 1 1 17.5 11 Z M16 16 L21 21",
+  heart:
+    "M12 20 C5 14.5 3 11.5 3 8.5 A4.5 4.5 0 0 1 12 6.5 A4.5 4.5 0 0 1 21 8.5 C21 11.5 19 14.5 12 20 Z",
+  user: "M16 8 A4 4 0 1 1 8 8 A4 4 0 1 1 16 8 Z M4.5 21 C4.5 16.5 8 14.5 12 14.5 C16 14.5 19.5 16.5 19.5 21",
+  bell: "M6 17 V11 A6 6 0 0 1 18 11 V17 L19.5 18.5 H4.5 Z M10 21.5 H14",
+  chat: "M4 5 H20 V16 H11 L6 20 V16 H4 Z",
+  plus: "M12 5 V19 M5 12 H19",
+};
 
-type ItemProps = {
+const isIconName = (v: unknown): v is MorphTabIconName =>
+  typeof v === "string" && v in ICON_PATHS;
+
+const OVER = 40; // room above the bar for the floating bubble
+const PAD_X = 20; // also the bar corner radius
+const BUBBLE = 46;
+const ICON = 22;
+const NOTCH_DEPTH = 34;
+const ICON_Y = 25; // icon centre, below the bar top
+const BUBBLE_Y = -3; // bubble centre, below the bar top (so it overlaps the edge)
+
+// Notch edges: leading moves fast, trailing lags -> the notch stretches.
+const LEAD = { stiffness: 420, damping: 32, mass: 0.8, overshootClamping: true };
+const TRAIL = { stiffness: 150, damping: 26, mass: 0.9, overshootClamping: true };
+const BUBBLE_SPRING = { stiffness: 340, damping: 30, mass: 0.8, overshootClamping: true };
+const POP = { stiffness: 380, damping: 28, mass: 0.7, overshootClamping: true };
+
+/* ---------------------------------------------------------------- icons -- */
+
+type NavIconProps = {
+  name: MorphTabIconName;
+  index: number;
+  cx: number;
+  top: number;
+  slotW: number;
+  bx: SharedValue<number>;
+  by: SharedValue<number>;
+  pop: SharedValue<number>;
+  pressIdx: SharedValue<number>;
+  pressK: SharedValue<number>;
+  idleColor: string;
+  activeColor: string;
+};
+
+function NavIcon({
+  name, index, cx, top, slotW, bx, by, pop, pressIdx, pressK, idleColor, activeColor,
+}: NavIconProps) {
+  const path = useMemo(() => Skia.Path.MakeFromSVGString(ICON_PATHS[name])!, [name]);
+  const k = ICON / 24;
+
+  const near = useDerivedValue(() =>
+    Math.min(Math.max(1 - Math.abs(bx.value - cx) / (slotW * 0.5), 0), 1),
+  );
+  const idleOpacity = useDerivedValue(() => 1 - near.value);
+  const idleT = useDerivedValue(() => {
+    const press = pressIdx.value === index ? pressK.value : 0;
+    const s = k * (1 - 0.14 * press);
+    return [{ translateX: cx }, { translateY: top + ICON_Y }, { scale: s }, { translateX: -12 }, { translateY: -12 }];
+  });
+  const activeT = useDerivedValue(() => {
+    const press = pressIdx.value === index ? pressK.value : 0;
+    const s = k * pop.value * (1 - 0.1 * press);
+    return [{ translateX: bx.value }, { translateY: by.value }, { scale: s }, { translateX: -12 }, { translateY: -12 }];
+  });
+
+  return (
+    <>
+      <Group opacity={idleOpacity} transform={idleT}>
+        <Path path={path} style="stroke" strokeWidth={2} strokeCap="round" strokeJoin="round" color={idleColor} />
+      </Group>
+      <Group opacity={near} transform={activeT}>
+        <Path path={path} style="stroke" strokeWidth={2.2} strokeCap="round" strokeJoin="round" color={activeColor} />
+      </Group>
+    </>
+  );
+}
+
+/* ----------------------------------------------------------------- slot -- */
+
+type SlotProps = {
   tab: MorphTab;
   index: number;
+  cx: number;
   slotW: number;
-  l: SharedValue<number>;
-  r: SharedValue<number>;
-  from: string;
-  to: string;
+  bx: SharedValue<number>;
+  pressIdx: SharedValue<number>;
+  pressK: SharedValue<number>;
+  idleColor: string;
+  activeColor: string;
   onPress: () => void;
 };
 
-function Item({ tab, index, slotW, l, r, from, to, onPress }: ItemProps) {
-  const near = (center: number) => {
-    "worklet";
-    return Math.min(Math.max(1 - Math.abs(center - (PAD + index * slotW + slotW / 2)) / Math.max(slotW, 1), 0), 1);
-  };
-  const color = useAnimatedStyle(() => ({
-    color: interpolateColor(near((l.value + r.value) / 2), [0, 1], [from, to]),
+function Slot({ tab, index, cx, slotW, bx, pressIdx, pressK, idleColor, activeColor, onPress }: SlotProps) {
+  const near = useDerivedValue(() =>
+    Math.min(Math.max(1 - Math.abs(bx.value - cx) / (slotW * 0.5), 0), 1),
+  );
+  const label = useAnimatedStyle(() => ({
+    color: interpolateColor(near.value, [0, 1], [idleColor, activeColor]),
+    transform: [{ scale: 1 - 0.1 * (pressIdx.value === index ? pressK.value : 0) }],
   }));
-  const lift = useAnimatedStyle(() => ({
-    transform: [{ translateY: -3 * near((l.value + r.value) / 2) }],
+  const custom = useAnimatedStyle(() => ({
+    opacity: 1 - near.value,
+    transform: [{ scale: 1 - 0.14 * (pressIdx.value === index ? pressK.value : 0) }],
   }));
+  const drawn = isIconName(tab.icon);
+
   return (
-    <Pressable style={styles.item} onPress={onPress}>
-      <Animated.View style={[styles.itemInner, lift]}>
-        {typeof tab.icon === "string" ? (
-          <Animated.Text style={[styles.icon, color]}>{tab.icon}</Animated.Text>
-        ) : (
-          tab.icon
+    <Pressable
+      style={styles.slot}
+      onPress={onPress}
+      onPressIn={() => {
+        pressIdx.value = index;
+        pressK.value = withTiming(1, { duration: 80 });
+      }}
+      onPressOut={() => {
+        pressK.value = withTiming(0, { duration: 160 });
+      }}
+    >
+      <View style={styles.iconBox}>
+        {drawn ? null : (
+          <Animated.View style={custom}>
+            {typeof tab.icon === "string" ? (
+              <Animated.Text style={[styles.glyph, { color: idleColor }]}>{tab.icon}</Animated.Text>
+            ) : (
+              (tab.icon as ReactNode)
+            )}
+          </Animated.View>
         )}
-        <Animated.Text style={[styles.label, color]} numberOfLines={1}>
-          {tab.label}
-        </Animated.Text>
-      </Animated.View>
+      </View>
+      <Animated.Text style={[styles.label, label]} numberOfLines={1}>
+        {tab.label}
+      </Animated.Text>
     </Pressable>
   );
 }
+
+/* ------------------------------------------------------------------ bar -- */
 
 export function MorphTabBar({
   tabs = DEFAULT_TABS,
@@ -95,37 +217,122 @@ export function MorphTabBar({
   const current = value ?? inner;
   const idx = Math.max(tabs.findIndex((t) => t.key === current), 0);
   const [w, setW] = useState(0);
-  const slotW = tabs.length > 0 ? (w - PAD * 2) / tabs.length : 0;
-  const bubbleW = Math.min(Math.max(slotW - 10, 0), 72);
+  const n = Math.max(tabs.length, 1);
+  const slotW = (w - PAD_X * 2) / n;
+  const notchW = Math.max(Math.min(slotW - 2, 84), BUBBLE);
+  const T = OVER; // bar top inside the canvas
+  const H = height;
 
   const l = useSharedValue(0);
   const r = useSharedValue(0);
+  const bx = useSharedValue(0);
+  const pop = useSharedValue(1);
+  const pressIdx = useSharedValue(-1);
+  const pressK = useSharedValue(0);
+  const breathe = useSharedValue(0);
   const ready = useRef(false);
+  const lastIdx = useRef(idx);
+
+  useEffect(() => {
+    breathe.value = withRepeat(withTiming(1, { duration: 1900 }), -1, true);
+  }, [breathe]);
 
   useEffect(() => {
     if (slotW <= 0) return;
-    const center = PAD + idx * slotW + slotW / 2;
-    const tl = center - bubbleW / 2;
-    const tr = center + bubbleW / 2;
+    const c = PAD_X + idx * slotW + slotW / 2;
+    const tl = c - notchW / 2;
+    const tr = c + notchW / 2;
     if (!ready.current) {
       ready.current = true;
       l.value = tl;
       r.value = tr;
+      bx.value = c;
       return;
     }
     const right = tr > r.value;
     l.value = withSpring(tl, right ? TRAIL : LEAD);
     r.value = withSpring(tr, right ? LEAD : TRAIL);
-  }, [idx, slotW, bubbleW, l, r]);
+    bx.value = withSpring(c, BUBBLE_SPRING);
+    if (lastIdx.current !== idx) {
+      pop.value = 0.72;
+      pop.value = withDelay(110, withSpring(1, POP));
+    }
+    lastIdx.current = idx;
+  }, [idx, slotW, notchW, l, r, bx, pop]);
 
-  const bubble = useAnimatedStyle(() => {
-    const stretch = Math.min(Math.max(r.value - l.value - bubbleW, 0) / Math.max(slotW, 1), 1);
-    return {
-      left: l.value,
-      width: Math.max(r.value - l.value, 0),
-      transform: [{ scaleY: 1 - stretch * 0.22 }],
-    };
+  // 0 at rest, ~1 mid-flight.
+  const stretch = useDerivedValue(() =>
+    Math.min(Math.max((r.value - l.value - notchW) / Math.max(slotW, 1), 0), 1),
+  );
+  const by = useDerivedValue(() => T + BUBBLE_Y - 11 * stretch.value);
+
+  const barPath = useDerivedValue(() => {
+    const rad = PAD_X;
+    const L = l.value;
+    const R = r.value;
+    const m = (L + R) / 2;
+    const bw = R - L;
+    const d = NOTCH_DEPTH - 6 * stretch.value;
+    const k = 0.5523 * rad;
+    const b = Skia.PathBuilder.Make();
+    b.moveTo(rad, T);
+    b.lineTo(Math.max(L, rad), T);
+    b.cubicTo(L + bw * 0.36, T, m - bw * 0.22, T + d, m, T + d);
+    b.cubicTo(m + bw * 0.22, T + d, R - bw * 0.36, T, R, T);
+    b.lineTo(Math.max(w - rad, R), T);
+    b.cubicTo(w - rad + k, T, w, T + rad - k, w, T + rad);
+    b.lineTo(w, T + H - rad);
+    b.cubicTo(w, T + H - rad + k, w - rad + k, T + H, w - rad, T + H);
+    b.lineTo(rad, T + H);
+    b.cubicTo(rad - k, T + H, 0, T + H - rad + k, 0, T + H - rad);
+    b.lineTo(0, T + rad);
+    b.cubicTo(0, T + rad - k, rad - k, T, rad, T);
+    b.close();
+    return b.build();
   });
+
+  // Gooey neck between the (leading) bubble and the (lagging) notch.
+  const sep = useDerivedValue(() => bx.value - (l.value + r.value) / 2);
+  const neck = useDerivedValue(() => {
+    const nx = (l.value + r.value) / 2;
+    const ny = T + NOTCH_DEPTH - 8;
+    const dx = nx - bx.value;
+    const dy = ny - by.value;
+    const len = Math.max(Math.sqrt(dx * dx + dy * dy), 1);
+    const px = -dy / len;
+    const py = dx / len;
+    const wb = 5 + 6 * stretch.value; // wide at the bubble...
+    const wd = 1.5 + 2 * stretch.value; // ...thin at the droplet
+    const b = Skia.PathBuilder.Make();
+    b.moveTo(bx.value + px * wb, by.value + py * wb);
+    b.lineTo(nx + px * wd, ny + py * wd);
+    b.lineTo(nx - px * wd, ny - py * wd);
+    b.lineTo(bx.value - px * wb, by.value - py * wb);
+    b.close();
+    return b.build();
+  });
+  const neckOpacity = useDerivedValue(() => Math.min(Math.abs(sep.value) / 8, 1));
+  const dropX = useDerivedValue(() => (l.value + r.value) / 2);
+  const dropR = useDerivedValue(() => 2.5 + 3.5 * stretch.value);
+
+  const glowOpacity = useDerivedValue(() => 0.3 + 0.22 * breathe.value);
+  const glowR = useDerivedValue(() => BUBBLE / 2 + 3 + 2 * breathe.value);
+  const bubbleT = useDerivedValue(() => [
+    { translateX: bx.value },
+    { translateY: by.value },
+    { scaleX: 1 + 0.07 * stretch.value },
+    { scaleY: 1 - 0.05 * stretch.value },
+    { translateX: -bx.value },
+    { translateY: -by.value },
+  ]);
+  const bubbleGradStart = useDerivedValue(() => vec(bx.value, by.value - BUBBLE / 2));
+  const bubbleGradEnd = useDerivedValue(() => vec(bx.value, by.value + BUBBLE / 2));
+  const glossRect = useDerivedValue(() => ({
+    x: bx.value - 12,
+    y: by.value - BUBBLE / 2 + 4,
+    width: 24,
+    height: 12,
+  }));
 
   const pick = (key: string) => {
     if (value === undefined) setInner(key);
@@ -133,36 +340,92 @@ export function MorphTabBar({
   };
 
   const c = {
-    background: colors?.background ?? "#18181b",
+    background: colors?.background ?? "#17171d",
     bubble: colors?.bubble ?? "#a78bfa",
-    icon: colors?.icon ?? "#a1a1aa",
-    activeIcon: colors?.activeIcon ?? "#09090b",
+    icon: colors?.icon ?? "#8d8d99",
+    activeIcon: colors?.activeIcon ?? "#ffffff",
   };
+
+  const barGradEnd = useMemo(() => vec(0, T + H), [T, H]);
+  const barGradStart = useMemo(() => vec(0, T), [T]);
 
   return (
     <View
-      style={[styles.bar, { height, backgroundColor: c.background, borderRadius: height / 2 }, style]}
+      style={StyleSheet.flatten([styles.root, { height: H + OVER }, style])}
       onLayout={(e) => setW(e.nativeEvent.layout.width)}
     >
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          styles.bubble,
-          { top: 7, bottom: 7, borderRadius: (height - 14) / 2, backgroundColor: c.bubble },
-          bubble,
-        ]}
-      />
-      <View style={[StyleSheet.absoluteFill, styles.row]}>
+      {w > 0 && slotW > 0 ? (
+        <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Path path={barPath}>
+            <LinearGradient start={barGradStart} end={barGradEnd} colors={[lighten(c.background), c.background]} />
+          </Path>
+          <Path path={barPath} style="stroke" strokeWidth={1} color="rgba(255,255,255,0.1)" />
+
+          {/* bridge + droplet */}
+          <Group opacity={neckOpacity}>
+            <Path path={neck} color={c.bubble} />
+            <Circle cx={dropX} cy={T + NOTCH_DEPTH - 8} r={dropR} color={c.bubble} />
+          </Group>
+
+          {/* bubble */}
+          <Group transform={bubbleT}>
+            <Circle cx={bx} cy={by} r={glowR} color={c.bubble} opacity={glowOpacity}>
+              <Blur blur={9} />
+            </Circle>
+            <Circle cx={bx} cy={by} r={BUBBLE / 2} color={c.bubble}>
+              <LinearGradient start={bubbleGradStart} end={bubbleGradEnd} colors={[lighten(c.bubble, 0.28), c.bubble]} />
+            </Circle>
+            <Oval rect={glossRect} color="rgba(255,255,255,0.3)">
+              <Blur blur={2.5} />
+            </Oval>
+          </Group>
+
+          {tabs.map((t, i) =>
+            isIconName(t.icon) ? (
+              <NavIcon
+                key={t.key}
+                name={t.icon}
+                index={i}
+                cx={PAD_X + i * slotW + slotW / 2}
+                top={T}
+                slotW={slotW}
+                bx={bx}
+                by={by}
+                pop={pop}
+                pressIdx={pressIdx}
+                pressK={pressK}
+                idleColor={c.icon}
+                activeColor={c.activeIcon}
+              />
+            ) : null,
+          )}
+        </Canvas>
+      ) : null}
+
+      {/* non-drawn icons riding in the bubble */}
+      {w > 0 && slotW > 0
+        ? tabs.map((t, i) =>
+            isIconName(t.icon) ? null : (
+              <BubbleCustom key={t.key} cx={PAD_X + i * slotW + slotW / 2} slotW={slotW} bx={bx} by={by} pop={pop} color={c.activeIcon}>
+                {t.icon}
+              </BubbleCustom>
+            ),
+          )
+        : null}
+
+      <View style={[styles.row, { top: OVER, height: H }]}>
         {tabs.map((t, i) => (
-          <Item
+          <Slot
             key={t.key}
             tab={t}
             index={i}
+            cx={PAD_X + i * slotW + slotW / 2}
             slotW={slotW}
-            l={l}
-            r={r}
-            from={c.icon}
-            to={c.activeIcon}
+            bx={bx}
+            pressIdx={pressIdx}
+            pressK={pressK}
+            idleColor={c.icon}
+            activeColor={c.activeIcon}
             onPress={() => pick(t.key)}
           />
         ))}
@@ -171,12 +434,58 @@ export function MorphTabBar({
   );
 }
 
+function BubbleCustom({
+  cx, slotW, bx, by, pop, color, children,
+}: {
+  cx: number;
+  slotW: number;
+  bx: SharedValue<number>;
+  by: SharedValue<number>;
+  pop: SharedValue<number>;
+  color: string;
+  children: ReactNode;
+}) {
+  const st = useAnimatedStyle(() => ({
+    opacity: Math.min(Math.max(1 - Math.abs(bx.value - cx) / (slotW * 0.5), 0), 1),
+    left: bx.value - BUBBLE / 2,
+    top: by.value - BUBBLE / 2,
+    transform: [{ scale: pop.value }],
+  }));
+  return (
+    <Animated.View pointerEvents="none" style={[styles.bubbleCustom, st]}>
+      {typeof children === "string" ? (
+        <Animated.Text style={[styles.glyph, { color }]}>{children}</Animated.Text>
+      ) : (
+        children
+      )}
+    </Animated.View>
+  );
+}
+
+/** Mix a #rrggbb colour toward white (falls back to the input otherwise). */
+function lighten(hex: string, amount = 0.06): string {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  const ch = (v: number) => Math.round(v + (255 - v) * amount);
+  const rr = ch((n >> 16) & 255);
+  const gg = ch((n >> 8) & 255);
+  const bb = ch(n & 255);
+  return `rgb(${rr},${gg},${bb})`;
+}
+
 const styles = StyleSheet.create({
-  bar: { minWidth: 240, borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(255,255,255,0.16)" },
-  bubble: { position: "absolute" },
-  row: { flexDirection: "row", paddingHorizontal: PAD },
-  item: { flex: 1, alignItems: "center", justifyContent: "center" },
-  itemInner: { alignItems: "center", justifyContent: "center", gap: 1 },
-  icon: { fontSize: 22, lineHeight: 26 },
-  label: { fontSize: 10, fontWeight: "600" },
+  root: { minWidth: 240 },
+  row: { position: "absolute", left: PAD_X, right: PAD_X, flexDirection: "row" },
+  slot: { flex: 1, alignItems: "center", justifyContent: "center", gap: 5 },
+  iconBox: { width: ICON + 4, height: ICON, alignItems: "center", justifyContent: "center" },
+  glyph: { fontSize: 20, lineHeight: 24 },
+  label: { fontSize: 10, lineHeight: 12, fontWeight: "600", letterSpacing: 0.2 },
+  bubbleCustom: {
+    position: "absolute",
+    width: BUBBLE,
+    height: BUBBLE,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 });

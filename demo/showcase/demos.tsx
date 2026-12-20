@@ -1251,7 +1251,7 @@ export const DEMOS: Demo[] = [
     name: "Morph Tab Bar",
     category: "Touch",
     accent: "#a78bfa",
-    blurb: "Tap a tab and the active bubble stretches like goo toward it, leading edge first, then squashes into place and settles without wobble.",
+    blurb: "A liquid-notch bottom bar. Tap a tab and a glossy bubble hops along an arc while the notch in the bar stretches like liquid to follow it, then settles without wobble.",
     props: ["tabs","value","defaultValue","onChange","colors","height"],
     render: () => (
       <Stage>
@@ -1301,7 +1301,7 @@ export const DEMOS: Demo[] = [
     name: "Rocker Switch",
     category: "Buttons",
     accent: "#22c55e",
-    blurb: "A chunky physical rocker: press and it dips toward your finger, then clacks over with a short rebound while the lit half sinks and the shadow slides.",
+    blurb: "A real wall rocker switch on a faceplate with screws. Press and the half under your finger dips, then it clicks over on its pivot while the I mark and the LED light up.",
     props: ["value","defaultValue","onChange","onColor","offColor","housingColor","size","disabled","showLabels"],
     render: () => (
       <Stage><RockerSwitch /></Stage>
@@ -1401,7 +1401,7 @@ export const DEMOS: Demo[] = [
     name: "Zipper Toggle",
     category: "Touch",
     accent: "#f59e0b",
-    blurb: "Drag the zipper pull to unzip a section: teeth part behind the slider and the fabric peels open to reveal your content. Release past halfway and it finishes itself.",
+    blurb: "Drag the zipper pull to unzip a section: teeth stay locked ahead of the slider and part behind it while the fabric peels open. Stop anywhere and it stays; flick it to run to the end.",
     props: ["open","defaultOpen","onChange","children","height","color","teethColor","pullColor","contentColor"],
     render: () => (
       <Stage><ZipperToggle /></Stage>
