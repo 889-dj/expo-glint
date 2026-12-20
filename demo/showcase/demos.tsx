@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Animated, { interpolateColor, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { AuroraBackground } from "../components/glint/aurora-background";
 import { PlasmaBackground } from "../components/glint/plasma-background";
@@ -16,6 +17,8 @@ import { GlassReveal } from "../components/glint/glass-reveal";
 import { ElasticSticker } from "../components/glint/elastic-sticker";
 import { ReceiptPrinter } from "../components/glint/receipt-printer";
 import { CameraIsland } from "../components/glint/camera-island";
+import { CrumpleDelete } from "../components/glint/crumple-delete";
+import { PullCord } from "../components/glint/pull-cord";
 import { LiquidAscii } from "../components/glint/liquid-ascii";
 import { Metaballs } from "../components/glint/metaballs";
 import { HolographicCard } from "../components/glint/holographic-card";
@@ -286,6 +289,34 @@ function SkeletonDemo() {
   );
 }
 
+function CordScene() {
+  const p = useSharedValue(0);
+  const bg = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(p.value, [0, 1], ["#f4f2ec", "#0b0b10"]) }));
+  const card = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(p.value, [0, 1], ["#ffffff", "#17171e"]),
+    borderColor: interpolateColor(p.value, [0, 1], ["#e4e4e7", "#2a2a33"]),
+  }));
+  const ink = useAnimatedStyle(() => ({ color: interpolateColor(p.value, [0, 1], ["#18181b", "#fafafa"]) }));
+  const sub = useAnimatedStyle(() => ({ color: interpolateColor(p.value, [0, 1], ["#71717a", "#a1a1aa"]) }));
+  return (
+    <Animated.View style={[{ flex: 1 }, bg]}>
+      <View style={{ flex: 1, justifyContent: "center", padding: 28, gap: 16 }}>
+        <Animated.Text style={[{ fontSize: 36, fontWeight: "800", letterSpacing: -1.2, lineHeight: 40 }, ink]}>
+          {"Pull the\ncord."}
+        </Animated.Text>
+        <Animated.Text style={[{ fontSize: 14, lineHeight: 20, maxWidth: 230 }, sub]}>
+          Stretch it past the click to switch between light and dark.
+        </Animated.Text>
+        <Animated.View style={[{ padding: 16, borderRadius: 18, borderWidth: 1, gap: 4, maxWidth: 260 }, card]}>
+          <Animated.Text style={[{ fontSize: 15, fontWeight: "700" }, ink]}>Everything fades together</Animated.Text>
+          <Animated.Text style={[{ fontSize: 12 }, sub]}>Colours follow the cord's progress value.</Animated.Text>
+        </Animated.View>
+      </View>
+      <PullCord progress={p} style={{ position: "absolute", top: 0, right: 20 }} />
+    </Animated.View>
+  );
+}
+
 export const DEMOS: Demo[] = [
   // ---------------- Backgrounds ----------------
   {
@@ -520,6 +551,28 @@ export const DEMOS: Demo[] = [
         <Hero eyebrow="Camera" title={"Pull the\nisland down"} sub="Shoot · then shake to develop" buttons={false} />
       </View>
     ),
+  },
+  {
+    id: "crumple-delete",
+    name: "Crumple Delete",
+    category: "Touch",
+    accent: "#a1a1aa",
+    blurb: "Swipe a note sideways and it screws itself into a paper ball under your finger. Let go and it is lobbed into the bin, the lid pops, the bin gulps and the rows close the gap.",
+    props: ["items", "onDelete", "width", "rowHeight", "ballSize", "threshold", "paperColor", "binColor"],
+    render: () => (
+      <Stage>
+        <CrumpleDelete />
+      </Stage>
+    ),
+  },
+  {
+    id: "pull-cord",
+    name: "Pull Cord",
+    category: "Touch",
+    accent: "#fbbf24",
+    blurb: "A pull-chain with a sun/moon knob. Stretch it down and it clicks between light and dark, then snaps back and swings. Drive your own colours from its progress value.",
+    props: ["mode", "defaultMode", "onChange", "progress", "length", "threshold", "maxStretch"],
+    render: () => <CordScene />,
   },
   {
     id: "liquid-ascii",

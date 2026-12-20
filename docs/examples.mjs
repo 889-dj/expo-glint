@@ -279,6 +279,26 @@ import { GrainOverlay } from "./glint/grain-overlay";`,
       <Center title={"Pull the\\nisland down"} sub="Shoot · then shake to develop" />
     </View>`,
   },
+  "crumple-delete": {
+    imports: `import { CrumpleDelete } from "./glint/crumple-delete";`,
+    body: `<CrumpleDelete />`,
+  },
+  "pull-cord": {
+    full: true,
+    imports: `import Animated, { interpolateColor, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
+import { PullCord } from "./glint/pull-cord";`,
+    setup: `const p = useSharedValue(0);
+  const bg = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(p.value, [0, 1], ["#f4f2ec", "#0b0b10"]) }));
+  const ink = useAnimatedStyle(() => ({ color: interpolateColor(p.value, [0, 1], ["#18181b", "#fafafa"]) }));
+  const sub = useAnimatedStyle(() => ({ color: interpolateColor(p.value, [0, 1], ["#71717a", "#a1a1aa"]) }));`,
+    body: `<Animated.View style={[{ flex: 1 }, bg]}>
+      <View style={{ flex: 1, justifyContent: "center", padding: 28, gap: 14 }}>
+        <Animated.Text style={[{ fontSize: 36, fontWeight: "800", letterSpacing: -1.2, lineHeight: 40 }, ink]}>{"Pull the\\ncord."}</Animated.Text>
+        <Animated.Text style={[{ fontSize: 14 }, sub]}>Stretch it past the click to switch light and dark.</Animated.Text>
+      </View>
+      <PullCord progress={p} style={{ position: "absolute", top: 0, right: 20 }} />
+    </Animated.View>`,
+  },
   "liquid-ascii": {
     full: true,
     imports: `import { LiquidAscii } from "./glint/liquid-ascii";`,

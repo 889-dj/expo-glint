@@ -554,6 +554,24 @@
         "react-native-reanimated"
       ]
     },
+    "crumple-delete": {
+      "description": "Swipe a note and it crumples into a paper ball that is lobbed into a bin.",
+      "files": [
+        "demo/components/glint/crumple-delete.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
+    "pull-cord": {
+      "description": "A pull-chain with a sun/moon knob: stretch it to switch between light and dark.",
+      "files": [
+        "demo/components/glint/pull-cord.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated"
+      ]
+    },
     "camera-island": {
       "description": "A Dynamic Island-style pill you pull down into a live camera. Shoot an instant-film photo, shake to develop it.",
       "files": [
