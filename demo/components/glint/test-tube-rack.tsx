@@ -54,6 +54,7 @@ function mix(a: string, b: string, t: number) {
   return `rgb(${r(0)},${r(1)},${r(2)})`;
 }
 function seeded(n: number) {
+  "worklet";
   const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return v - Math.floor(v);
 }
