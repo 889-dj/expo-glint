@@ -525,7 +525,52 @@ export function WaxSeal({
     tri.lineTo(PAD + W, PAD);
     tri.lineTo(PAD + W / 2, cy);
     tri.close();
-    return { ridges: ridges.build(), pearls, crease: crease.build(), tri: tri.build() };
+    const mx = PAD + W / 2;
+    const my = cy + 6;
+    const left = Skia.PathBuilder.Make();
+    left.moveTo(PAD + 2, PAD + 2);
+    left.lineTo(mx, my);
+    left.lineTo(PAD + 2, PAD + H - 2);
+    left.close();
+    const right = Skia.PathBuilder.Make();
+    right.moveTo(PAD + W - 2, PAD + 2);
+    right.lineTo(mx, my);
+    right.lineTo(PAD + W - 2, PAD + H - 2);
+    right.close();
+    const bottom = Skia.PathBuilder.Make();
+    bottom.moveTo(PAD + 2, PAD + H - 2);
+    bottom.lineTo(mx, my);
+    bottom.lineTo(PAD + W - 2, PAD + H - 2);
+    bottom.close();
+    let seed = 4242;
+    const rnd = () => {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    };
+    const grainLight = Array.from({ length: 260 }, () => vec(PAD + 6 + rnd() * (W - 12), PAD + 6 + rnd() * (H - 12)));
+    const grainDark = Array.from({ length: 200 }, () => vec(PAD + 6 + rnd() * (W - 12), PAD + 6 + rnd() * (H - 12)));
+    const lattice = Skia.PathBuilder.Make();
+    const step = 12;
+    for (let k = -H; k <= W; k += step) {
+      lattice.moveTo(PAD + k, PAD + H);
+      lattice.lineTo(PAD + k + H, PAD);
+    }
+    for (let k = 0; k <= W + H; k += step) {
+      lattice.moveTo(PAD + k, PAD + H);
+      lattice.lineTo(PAD + k - H, PAD);
+    }
+    return {
+      ridges: ridges.build(),
+      pearls,
+      crease: crease.build(),
+      tri: tri.build(),
+      left: left.build(),
+      right: right.build(),
+      bottom: bottom.build(),
+      grainLight,
+      grainDark,
+      lattice: lattice.build(),
+    };
   }, [R, PAD, H, W, cy]);
 
   // --- touch ---
@@ -611,11 +656,12 @@ export function WaxSeal({
   const mid = mix(color, "#ffffff", 0.08);
   const dark = mix(color, "#000000", 0.4);
   const deep = mix(color, "#000000", 0.62);
-  const paperA = "#f3e8cf";
-  const paperB = "#dccaa0";
-  const flapA = "#e7d8b7";
-  const flapB = "#cdb98c";
-  const inner = "#a8946a";
+  const paperA = "#243a66";
+  const paperB = "#0f1c3a";
+  const flapA = "#2d4676";
+  const flapB = "#16264b";
+  const inner = "#0c1631";
+  const gold = "#d8b96a";
   const rd = R * 0.74;
   const flat = StyleSheet.flatten([{ width: CW, height: CH }, style]) as ViewStyle;
 
@@ -686,13 +732,15 @@ export function WaxSeal({
     >
       <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
         {/* envelope */}
-        <RoundedRect x={PAD} y={PAD + 8} width={W} height={H} r={16} color="rgba(0,0,0,0.5)">
-          <Blur blur={12} />
+        <RoundedRect x={PAD} y={PAD + 10} width={W} height={H} r={14} color="rgba(0,0,0,0.6)">
+          <Blur blur={14} />
         </RoundedRect>
-        <RoundedRect x={PAD} y={PAD} width={W} height={H} r={16}>
+        <RoundedRect x={PAD} y={PAD + 3} width={W} height={H} r={14} color="rgba(0,0,0,0.35)">
+          <Blur blur={3} />
+        </RoundedRect>
+        <RoundedRect x={PAD} y={PAD} width={W} height={H} r={14}>
           <LinearGradient start={vec(0, PAD)} end={vec(0, PAD + H)} colors={[paperA, paperB]} />
         </RoundedRect>
-        <Path path={geom.crease} style="stroke" strokeWidth={1.5} color="rgba(90,60,20,0.18)" />
         <Path path={geom.tri} color={inner} />
         {/* the letter inside */}
         <Group opacity={letterOp} transform={letterTf}>
@@ -701,6 +749,28 @@ export function WaxSeal({
             <RoundedRect key={k} x={PAD + W * 0.2} y={PAD + H * 0.13 + k * H * 0.07} width={W * (k === 4 ? 0.3 : 0.6)} height={4} r={2} color="rgba(60,40,10,0.22)" />
           ))}
         </Group>
+        {/* the pocket: two side flaps and the bottom flap, folded over the letter */}
+        <Path path={geom.left}>
+          <LinearGradient start={vec(PAD, 0)} end={vec(PAD + W / 2, 0)} colors={["#1c3059", "#2a4272"]} />
+        </Path>
+        <Path path={geom.right}>
+          <LinearGradient start={vec(PAD + W, 0)} end={vec(PAD + W / 2, 0)} colors={["#0f1c3a", "#1b2f58"]} />
+        </Path>
+        <Path path={geom.bottom}>
+          <LinearGradient start={vec(0, PAD + H)} end={vec(0, cy)} colors={["#16264b", "#263e6c"]} />
+        </Path>
+        <Path path={geom.left} style="stroke" strokeWidth={1} color="rgba(255,255,255,0.12)" />
+        <Path path={geom.right} style="stroke" strokeWidth={1} color="rgba(0,0,0,0.45)" />
+        <Path path={geom.bottom} style="stroke" strokeWidth={1.2} color="rgba(255,255,255,0.16)" />
+        {/* paper grain */}
+        <Points points={geom.grainLight} mode="points" style="stroke" strokeWidth={1} strokeCap="round" color="rgba(255,255,255,0.10)" />
+        <Points points={geom.grainDark} mode="points" style="stroke" strokeWidth={1} strokeCap="round" color="rgba(0,0,0,0.18)" />
+        {/* thin gold foil border */}
+        <RoundedRect x={PAD + 5} y={PAD + 5} width={W - 10} height={H - 10} r={10} style="stroke" strokeWidth={1} color={gold} opacity={0.75} />
+        {/* soft rim light */}
+        <RoundedRect x={PAD + 0.5} y={PAD + 0.5} width={W - 1} height={H - 1} r={14} style="stroke" strokeWidth={1}>
+          <LinearGradient start={vec(0, PAD)} end={vec(0, PAD + H)} colors={["rgba(255,255,255,0.3)", "rgba(255,255,255,0.03)", "rgba(0,0,0,0.5)"]} />
+        </RoundedRect>
         {/* flap */}
         <Group opacity={flapFront}>
           <Path path={flapPath} color="rgba(0,0,0,0.35)" transform={[{ translateY: 5 }]}>
@@ -709,11 +779,15 @@ export function WaxSeal({
           <Path path={flapPath}>
             <LinearGradient start={vec(0, PAD)} end={vec(0, cy)} colors={[flapA, flapB]} />
           </Path>
-          <Path path={flapPath} style="stroke" strokeWidth={1.4} strokeJoin="round" color="rgba(90,60,20,0.35)" />
+          <Path path={flapPath} style="stroke" strokeWidth={1.4} strokeJoin="round" color="rgba(0,0,0,0.5)" />
+          <Path path={flapPath} style="stroke" strokeWidth={1} strokeJoin="round" color={gold} opacity={0.7} />
         </Group>
         <Group opacity={flapBack}>
           <Path path={flapPath} color={inner} />
-          <Path path={flapPath} style="stroke" strokeWidth={1.4} strokeJoin="round" color="rgba(60,40,10,0.4)" />
+          <Group clip={flapPath}>
+            <Path path={geom.lattice} style="stroke" strokeWidth={0.8} color={gold} opacity={0.22} />
+          </Group>
+          <Path path={flapPath} style="stroke" strokeWidth={1.4} strokeJoin="round" color="rgba(0,0,0,0.55)" />
         </Group>
 
         {/* seal shadow */}
@@ -773,5 +847,5 @@ export function WaxSeal({
 const styles = StyleSheet.create({
   center: { alignItems: "center", justifyContent: "center" },
   hintWrap: { position: "absolute", alignItems: "center" },
-  hint: { color: "#7b6844", fontSize: 11.5, letterSpacing: 1.2, textTransform: "uppercase", fontWeight: "600" },
+  hint: { color: "#c9a85a", fontSize: 11.5, letterSpacing: 1.2, textTransform: "uppercase", fontWeight: "600" },
 });
