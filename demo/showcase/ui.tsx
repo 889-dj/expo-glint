@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Canvas, Fill, RadialGradient, vec } from "@shopify/react-native-skia";
 import { colors } from "./theme";
 
@@ -111,3 +112,39 @@ const styles = StyleSheet.create({
   },
   ghostText: { color: colors.text, fontWeight: "600", fontSize: 15 },
 });
+
+
+/** Chips at the top of a demo that switch between alternative versions of the same component. */
+export function VariantPicker({ items }: { items: { label: string; node: React.ReactNode }[] }) {
+  const [i, setI] = useState(0);
+  const insets = useSafeAreaInsets();
+  const cur = items[Math.min(i, items.length - 1)];
+  return (
+    <View style={{ flex: 1 }}>
+      <View key={cur.label} style={{ flex: 1 }}>
+        {cur.node}
+      </View>
+      <View style={{ position: "absolute", top: insets.top + 66, left: 0, right: 0 }} pointerEvents="box-none">
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+          {items.map((it, k) => (
+            <Pressable
+              key={it.label}
+              onPress={() => setI(k)}
+              hitSlop={4}
+              style={{
+                paddingHorizontal: 14,
+                paddingVertical: 8,
+                borderRadius: 999,
+                borderWidth: 1,
+                borderColor: k === i ? "rgba(255,255,255,0.55)" : "rgba(255,255,255,0.14)",
+                backgroundColor: k === i ? "rgba(255,255,255,0.16)" : "rgba(255,255,255,0.05)",
+              }}
+            >
+              <Text style={{ color: k === i ? "#fafafa" : "#a1a1aa", fontSize: 13, fontWeight: "600" }}>{it.label}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      </View>
+    </View>
+  );
+}

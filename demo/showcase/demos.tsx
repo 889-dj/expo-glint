@@ -90,7 +90,14 @@ import { JellyButton } from "../components/glint/jelly-button";
 import { RubberStamp } from "../components/glint/rubber-stamp";
 import { ScratchOff } from "../components/glint/scratch-off";
 import { WaxSeal } from "../components/glint/wax-seal";
-import { Backdrop, Hero, Stage } from "./ui";
+import { VARIANTS as V_SLIDE } from "./variants/slide-confirm";
+import { VARIANTS as V_HOLD } from "./variants/hold-button";
+import { VARIANTS as V_MARQUEE } from "./variants/marquee";
+import { VARIANTS as V_SHIMMER } from "./variants/shimmer-skeleton";
+import { VARIANTS as V_DOTS } from "./variants/loading-dots";
+import { VARIANTS as V_CONFETTI } from "./variants/confetti-burst";
+import { VARIANTS as V_TOAST } from "./variants/toast-stack";
+import { Backdrop, Hero, Stage, VariantPicker } from "./ui";
 import { colors, type Category } from "./theme";
 
 export type Demo = {
@@ -755,6 +762,7 @@ export const DEMOS: Demo[] = [
     blurb: "An endless, seamless ticker. Drag it sideways to scroll it yourself — it coasts, then carries on.",
     props: ["speed", "gap", "reverse", "interactive", "pauseOnTouch"],
     render: () => (
+      <VariantPicker items={[{ label: "Original", node: (
       <Stage>
         <View style={{ alignSelf: "stretch", marginHorizontal: -24, gap: 16 }}>
           {[false, true].map((rev, row) => (
@@ -769,6 +777,7 @@ export const DEMOS: Demo[] = [
         </View>
         <Label>Drag a row sideways</Label>
       </Stage>
+    ) }, ...V_MARQUEE]} />
     ),
   },
 
@@ -1013,7 +1022,9 @@ export const DEMOS: Demo[] = [
     accent: "#a78bfa",
     blurb: "Loading placeholders with a soft highlight sweeping across. Compose a few to sketch a screen.",
     props: ["width", "height", "borderRadius", "baseColor", "highlightColor"],
-    render: () => <SkeletonDemo />,
+    render: () => (
+      <VariantPicker items={[{ label: "Original", node: <SkeletonDemo /> }, ...V_SHIMMER]} />
+    ),
   },
   {
     id: "confetti-burst",
@@ -1022,7 +1033,9 @@ export const DEMOS: Demo[] = [
     accent: "#f472b6",
     blurb: "Raise a number to fire a burst. Pieces fly up, tumble and fall, then fade.",
     props: ["trigger", "count", "colors", "origin", "spread", "gravity"],
-    render: () => <ConfettiDemo />,
+    render: () => (
+      <VariantPicker items={[{ label: "Original", node: <ConfettiDemo /> }, ...V_CONFETTI]} />
+    ),
   },
   {
     id: "mesh-gradient",
@@ -1134,11 +1147,13 @@ export const DEMOS: Demo[] = [
     blurb: "Dots swell and fade in a travelling wave. One shared phase drives them all.",
     props: ["count", "size", "gap", "color", "duration"],
     render: () => (
+      <VariantPicker items={[{ label: "Original", node: (
       <Stage>
         <LoadingDots size={14} gap={12} />
         <LoadingDots count={5} size={8} gap={8} color="#71717a" duration={1.6} />
         <Label>Thinking…</Label>
       </Stage>
+    ) }, ...V_DOTS]} />
     ),
   },
   {
@@ -1171,10 +1186,12 @@ export const DEMOS: Demo[] = [
     blurb: "Press and hold to confirm. A fill sweeps across; let go early and it drains back.",
     props: ["label", "doneLabel", "holdMs", "onConfirm", "fillColor"],
     render: () => (
+      <VariantPicker items={[{ label: "Original", node: (
       <Stage>
         <HoldButton />
         <Label>Hold for 1.2 seconds</Label>
       </Stage>
+    ) }, ...V_HOLD]} />
     ),
   },
   {
@@ -1185,10 +1202,12 @@ export const DEMOS: Demo[] = [
     blurb: "Drag the knob across to confirm. Stop short and it eases back; the label fades as you slide.",
     props: ["label", "doneLabel", "onConfirm", "knobSize"],
     render: () => (
+      <VariantPicker items={[{ label: "Original", node: (
       <Stage>
         <SlideConfirm style={{ alignSelf: "stretch" }} />
         <Label>Drag the knob all the way</Label>
       </Stage>
+    ) }, ...V_SLIDE]} />
     ),
   },
   {
@@ -1327,7 +1346,8 @@ export const DEMOS: Demo[] = [
     blurb: "Notifications pile up like cards with depth. Touch and hold to fan them out, swipe sideways to dismiss, or let them auto-dismiss.",
     props: ["toasts","defaultToasts","onDismiss","position","duration","maxVisible","toastHeight","ref"],
     render: () => (
-      <Stage>
+      <VariantPicker items={[{ label: "Original", node: (
+      <View style={{ flex: 1, paddingTop: 56 }}><Stage>
         <ToastStack
           duration={0}
           defaultToasts={[
@@ -1336,7 +1356,8 @@ export const DEMOS: Demo[] = [
             { id: "c", title: "New message", message: "Swipe me sideways", icon: "✉", color: "#f472b6" },
           ]}
         />
-      </Stage>
+      </Stage></View>
+    ) }, ...V_TOAST]} />
     ),
   },
   {

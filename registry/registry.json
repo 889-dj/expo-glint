@@ -104,7 +104,10 @@
       "description": "Endless seamless horizontal scroller for any children. Hold to pause.",
       "files": [
         "demo/components/glint/marquee.tsx",
-        "demo/components/glint/use-drag-scrub.ts"
+        "demo/components/glint/use-drag-scrub.ts",
+        "demo/components/glint/marquee-lights.tsx",
+        "demo/components/glint/marquee-matrix.tsx",
+        "demo/components/glint/marquee-tape.tsx"
       ],
       "dependencies": [
         "react-native-reanimated"
@@ -266,7 +269,10 @@
     "confetti-burst": {
       "description": "Raise a number to fire a burst of confetti with UI-thread physics.",
       "files": [
-        "demo/components/glint/confetti-burst.tsx"
+        "demo/components/glint/confetti-burst.tsx",
+        "demo/components/glint/confetti-champagne.tsx",
+        "demo/components/glint/confetti-pinata.tsx",
+        "demo/components/glint/confetti-popper.tsx"
       ],
       "dependencies": [
         "@shopify/react-native-skia",
@@ -276,7 +282,9 @@
     "shimmer-skeleton": {
       "description": "Loading placeholder with a soft sweeping highlight. Exports Shimmer.",
       "files": [
-        "demo/components/glint/shimmer-skeleton.tsx"
+        "demo/components/glint/shimmer-skeleton.tsx",
+        "demo/components/glint/shimmer-blueprint.tsx",
+        "demo/components/glint/shimmer-flashlight.tsx"
       ],
       "dependencies": [
         "@shopify/react-native-skia",
@@ -362,7 +370,10 @@
     "loading-dots": {
       "description": "Dots swell and fade in a travelling wave.",
       "files": [
-        "demo/components/glint/loading-dots.tsx"
+        "demo/components/glint/loading-dots.tsx",
+        "demo/components/glint/loading-dots-bounce.tsx",
+        "demo/components/glint/loading-dots-marble.tsx",
+        "demo/components/glint/loading-dots-sand.tsx"
       ],
       "dependencies": [
         "react-native-reanimated"
@@ -371,7 +382,10 @@
     "hold-button": {
       "description": "Press and hold to confirm, with a sweeping fill.",
       "files": [
-        "demo/components/glint/hold-button.tsx"
+        "demo/components/glint/hold-button.tsx",
+        "demo/components/glint/hold-button-fuse.tsx",
+        "demo/components/glint/hold-button-gauge.tsx",
+        "demo/components/glint/hold-button-pane.tsx"
       ],
       "dependencies": [
         "react-native-reanimated"
@@ -380,7 +394,10 @@
     "slide-confirm": {
       "description": "Drag the knob across to confirm; eases back if you stop short.",
       "files": [
-        "demo/components/glint/slide-confirm.tsx"
+        "demo/components/glint/slide-confirm.tsx",
+        "demo/components/glint/slide-confirm-key.tsx",
+        "demo/components/glint/slide-confirm-lever.tsx",
+        "demo/components/glint/slide-confirm-ripcord.tsx"
       ],
       "dependencies": [
         "react-native-reanimated"
@@ -686,7 +703,9 @@
     "toast-stack": {
       "description": "Stacked toast notifications that fan out on hold, swipe to dismiss and auto-dismiss, with a ref and hook API.",
       "files": [
-        "demo/components/glint/toast-stack.tsx"
+        "demo/components/glint/toast-stack.tsx",
+        "demo/components/glint/toast-corkboard.tsx",
+        "demo/components/glint/toast-toaster.tsx"
       ],
       "dependencies": [
         "react-native-reanimated"
