@@ -889,6 +889,86 @@
         "@shopify/react-native-skia",
         "react-native-reanimated"
       ]
+    },
+    "condensation-window": {
+      "description": "Skia fogged window: wipeable soft-edged holes via inverted clips, regrowing fog, beading and running droplets.",
+      "files": [
+        "demo/components/glint/condensation-window.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia"
+      ]
+    },
+    "domino-chain": {
+      "description": "Skia 2.5D domino row step indicator with pivot-based toppling, contact constraints and reverse stand-up.",
+      "files": [
+        "demo/components/glint/domino-chain.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia"
+      ]
+    },
+    "match-strike": {
+      "description": "Strike a match on a matchbox striker; flame, smoke, embers and a slowly burning, curling stick.",
+      "files": [
+        "demo/components/glint/match-strike.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia"
+      ]
+    },
+    "newtons-cradle": {
+      "description": "Pendulum-physics Newton's cradle in Skia with chrome balls, drag to lift, and auto-restart.",
+      "files": [
+        "demo/components/glint/newtons-cradle.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia"
+      ]
+    },
+    "polaroid-develop": {
+      "description": "Instant camera that ejects a Polaroid which develops over seconds; draggable, flickable, shake to speed up.",
+      "files": [
+        "demo/components/glint/polaroid-develop.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia"
+      ]
+    },
+    "test-tube-rack": {
+      "description": "Skia wooden test tube rack with sloshing liquid, bubbles and glowing labels; tilts via expo-sensors if present.",
+      "files": [
+        "demo/components/glint/test-tube-rack.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia"
+      ]
+    },
+    "thermometer-fill": {
+      "description": "Skia glass thermometer with spring-wobbling liquid, warm bulb glow, steam puffs and cold frost.",
+      "files": [
+        "demo/components/glint/thermometer-fill.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia"
+      ]
+    },
+    "venetian-blinds": {
+      "description": "Skia venetian blinds with staggered spring-driven slat tilt, ladder strings, rails, draw cord and light shafts.",
+      "files": [
+        "demo/components/glint/venetian-blinds.tsx"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia"
+      ]
     }
   }
 }

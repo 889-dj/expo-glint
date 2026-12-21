@@ -625,4 +625,36 @@ import { NumberTicker } from "./glint/number-ticker";`,
     imports: "import { View } from \"react-native\";\nimport { WaxSeal } from \"./glint/wax-seal\";",
     body: "<View style={{ flex: 1, backgroundColor: \"#09090b\", alignItems: \"center\", justifyContent: \"center\" }}>\n  <WaxSeal label=\"RW\" color=\"#b3202a\" onSealed={() => {}} onOpen={() => {}} />\n</View>",
   },
+  "condensation-window": {
+    imports: "import { CondensationWindow } from './glint/condensation-window';",
+    body: "<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#09090b' }}>\n  <CondensationWindow regrow={10} droplets={36} />\n</View>",
+  },
+  "domino-chain": {
+    imports: "import { DominoChain } from './glint/domino-chain';",
+    body: "<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#09090b' }}>\n  <DominoChain steps={5} color=\"#f97316\" labels={['Cart', 'Ship', 'Pay', 'Pack', 'Done']} onStepChange={(s) => console.log(s)} />\n</View>",
+  },
+  "match-strike": {
+    imports: "import { MatchStrike } from './glint/match-strike';",
+    body: "<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#09090b' }}>\n  <MatchStrike burnSeconds={9} onIgnite={() => console.log('lit')} onBurnOut={() => console.log('out')} />\n</View>",
+  },
+  "newtons-cradle": {
+    imports: "import { NewtonsCradle } from './glint/newtons-cradle';",
+    body: "<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#09090b' }}>\n  <NewtonsCradle count={5} size={36} />\n</View>",
+  },
+  "polaroid-develop": {
+    imports: "import { PolaroidDevelop } from './glint/polaroid-develop';",
+    body: "<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#09090b' }}>\n  <PolaroidDevelop caption=\"summer, 6:42pm\" developSeconds={8} onDeveloped={() => console.log('developed')} />\n</View>",
+  },
+  "test-tube-rack": {
+    imports: "import { TestTubeRack } from './glint/test-tube-rack';",
+    body: "<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#09090b' }}>\n  <TestTubeRack progress={0.6} tubes={4} />\n</View>",
+  },
+  "thermometer-fill": {
+    imports: "import { ThermometerFill } from './glint/thermometer-fill';",
+    body: "<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#09090b' }}>\n  <ThermometerFill value={0.7} onChange={(v) => console.log(v)} />\n</View>",
+  },
+  "venetian-blinds": {
+    imports: "import { VenetianBlinds } from './glint/venetian-blinds';",
+    body: "<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#09090b' }}>\n  <VenetianBlinds slats={14} color=\"#efe8da\" />\n</View>",
+  },
 };

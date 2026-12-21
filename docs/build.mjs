@@ -123,7 +123,7 @@ if (missing.length) {
   process.exit(1);
 }
 
-const order = ["Backgrounds", "Text", "Buttons", "Loaders", "Cards", "Media", "Touch"];
+const order = ["Backgrounds", "Text", "Buttons", "Loaders", "Cards", "Media", "Touch", "Test"];
 components.sort(
   (a, b) => order.indexOf(a.category) - order.indexOf(b.category) || a.name.localeCompare(b.name),
 );
