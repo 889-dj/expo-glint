@@ -214,7 +214,7 @@ function HalfMono({ s, R, label, hv, halfOp, ang, base, hi, deep }: HalfProps) {
   );
 }
 
-const HINTS = ["Hold to melt the wax", "Keep holding, then let go to stamp", "", "Tap or drag across the seal to break it", "Opened", "Opened"];
+const HINTS = ["Press and hold to pour wax", "Keep holding to pour more", "", "Tap or drag the seal to open", "Opened", "Opened", "Drag the stamp onto the wax"];
 
 export function WaxSeal({
   color = "#b3202a",
@@ -226,7 +226,7 @@ export function WaxSeal({
   style,
 }: WaxSealProps) {
   const W = size;
-  const H = Math.round(size * 1.08);
+  const H = Math.round(size * 0.98);
   const PAD = 16;
   const CW = W + PAD * 2;
   const CH = H + PAD * 2;
@@ -234,6 +234,9 @@ export function WaxSeal({
   const cx = CW / 2;
   const cy = PAD + Math.round(H * 0.5);
   const tipTop = cy - Math.round(R * 2.05); // where the stick's tip hovers
+  const restX = PAD + W * 0.77; // where the stamp waits
+  const restY = PAD + H * 0.68;
+  const rs = R * 0.86; // stamp radius
   const ARR = autoReset;
 
   const cbs = useRef({ onSealed, onOpen });
@@ -271,6 +274,16 @@ export function WaxSeal({
   const sdx = useSharedValue(0);
   const sdy = useSharedValue(0);
   const lastRep = useSharedValue(0);
+  const molten = useSharedValue(0);
+  const stX = useSharedValue(0);
+  const stY = useSharedValue(0);
+  const stIn = useSharedValue(0);
+  const stLift = useSharedValue(0);
+  const stGrab = useSharedValue(0);
+  const stTX = useSharedValue(0);
+  const stTY = useSharedValue(0);
+  const pressReq = useSharedValue(0);
+  const stOp = useSharedValue(0);
   // outputs
   const blob = useSharedValue<number[]>(useMemo(() => blobPts(R, 0.02, 0, 0, 0, 0, 0, 0), [R]));
   const drop = useSharedValue<number[]>([0, 0, 0, 0]); // y, radius, tail, visible
@@ -298,6 +311,7 @@ export function WaxSeal({
         crackT.value = 0;
         pud.value = 0;
         holdT.value = 0;
+        molten.value = 0;
       }
     }
 
@@ -306,20 +320,37 @@ export function WaxSeal({
       if (isDown) {
         holdT.value += dt;
         pud.value = 0.9 * (1 - Math.exp(-holdT.value * 0.85));
-      } else if (rel && pud.value >= MIN_STAMP) {
-        ph = 2;
-        stT.value = 0;
-        fired.value = 0;
-        sealS.value = 1;
-        sealV.value = -2.6;
-        frozen.value = 0;
-      } else if (!isDown) {
+      } else if (rel && pud.value >= MIN_STAMP && molten.value === 0) {
+        // step 1 is done: the wax stays molten and the stamp comes in
+        molten.value = 1;
+        stIn.value = 0;
+        stX.value = restX + 70;
+        stY.value = restY;
+        stTX.value = restX;
+        stTY.value = restY;
+        stGrab.value = 0;
+        stLift.value = 0;
+        pressReq.value = 0;
+      } else if (!isDown && molten.value === 0) {
         pud.value -= dt * 1.8;
         if (pud.value <= 0.02) {
           pud.value = 0;
           holdT.value = 0;
           ph = 0;
         }
+      }
+      if (molten.value === 1 && pressReq.value === 1) {
+        // step 2: the stamp was pressed onto the wax
+        pressReq.value = 0;
+        molten.value = 0;
+        stX.value = cx;
+        stY.value = cy;
+        ph = 2;
+        stT.value = 0;
+        fired.value = 0;
+        sealS.value = 1;
+        sealV.value = -2.6;
+        frozen.value = 0;
       }
     }
     if (ph === 2) {
@@ -351,12 +382,32 @@ export function WaxSeal({
         crackT.value = 0;
         pud.value = 0;
         holdT.value = 0;
+        molten.value = 0;
       }
     }
+    // --- the stamp ---
+    if (ph === 1 && molten.value === 1) {
+      stIn.value = Math.min(1, stIn.value + dt / 0.55);
+      const tx = stGrab.value === 1 ? stTX.value : restX;
+      const ty = stGrab.value === 1 ? stTY.value : restY;
+      const kk = Math.min(1, dt * (stGrab.value === 1 ? 24 : 8));
+      stX.value += (tx - stX.value) * kk;
+      stY.value += (ty - stY.value) * kk;
+      stLift.value += ((stGrab.value === 1 ? 1 : 0) - stLift.value) * Math.min(1, dt * 10);
+      stOp.value = stIn.value;
+    } else if (ph === 2) {
+      stX.value = cx;
+      stY.value = cy;
+      stLift.value += ((stT.value > 0.35 ? 1 : 0) - stLift.value) * Math.min(1, dt * 12);
+      stOp.value = 1 - smooth(0.4, 0.7, stT.value);
+    } else {
+      stOp.value = 0;
+    }
     phase.value = ph;
-    if (ph !== lastRep.value) {
-      lastRep.value = ph;
-      runOnJS(setHintPhase)(ph);
+    const code = ph === 1 && molten.value === 1 ? 6 : ph;
+    if (code !== lastRep.value) {
+      lastRep.value = code;
+      runOnJS(setHintPhase)(code);
     }
 
     // --- springs: seal thump and the shake while you drag ---
@@ -370,7 +421,7 @@ export function WaxSeal({
     soy.value += soyv.value * dt;
 
     open.value += ((ph >= 4 ? 1 : 0) - open.value) * Math.min(1, dt * 3.6);
-    stick.value += ((ph === 1 && (isDown || pud.value > 0.05) ? 1 : 0) - stick.value) * Math.min(1, dt * 7);
+    stick.value += ((ph === 1 && molten.value === 0 && (isDown || pud.value > 0.05) ? 1 : 0) - stick.value) * Math.min(1, dt * 7);
     bump.value *= Math.exp(-dt * 5);
 
     // --- drops from the stick ---
@@ -471,6 +522,13 @@ export function WaxSeal({
     }
     return b.build();
   });
+  const stTf = useDerivedValue(() => [{ translateX: stX.value }, { translateY: stY.value }, { scale: 1 + 0.14 * stLift.value }]);
+  const stShadowTf = useDerivedValue(() => [{ translateX: 3 + 9 * stLift.value }, { translateY: 5 + 14 * stLift.value }]);
+  const stShadowOp = useDerivedValue(() => 0.5 - 0.15 * stLift.value);
+  const stampStyle = useAnimatedStyle(() => ({
+    opacity: stOp.value,
+    transform: [{ translateX: stX.value }, { translateY: stY.value }, { scale: 1 + 0.14 * stLift.value }],
+  }));
   const wholeStyle = useAnimatedStyle(() => ({
     opacity: wholeOp.value * artOp.value,
     transform: [{ translateX: sox.value }, { translateY: soy.value }, { scale: sealS.value }],
@@ -576,7 +634,7 @@ export function WaxSeal({
   // --- touch ---
   const root = useRef<ComponentRef<typeof View>>(null);
   const origin = useRef({ x: 0, y: 0 });
-  const g = useRef({ mode: 0, sx: 0, sy: 0, moved: 0 });
+  const g = useRef({ mode: 0, sx: 0, sy: 0, moved: 0, gx: 0, gy: 0 });
   const measure = useCallback(() => {
     root.current?.measureInWindow((x, y) => {
       origin.current = { x, y };
@@ -597,7 +655,19 @@ export function WaxSeal({
     d.moved = 0;
     d.sx = p.x;
     d.sy = p.y;
-    if (ph === 0 || ph === 1) {
+    if (ph === 1 && molten.value === 1) {
+      // step 2: pick up the stamp
+      const tx = lx + cx;
+      const ty = ly + cy;
+      if (Math.hypot(tx - stX.value, ty - stY.value) < R * 1.3) {
+        d.mode = 3;
+        d.gx = stX.value - tx;
+        d.gy = stY.value - ty;
+        stTX.value = stX.value;
+        stTY.value = stY.value;
+        stGrab.value = 1;
+      } else d.mode = 0;
+    } else if (ph === 0 || ph === 1) {
       d.mode = 1;
       if (ph === 0) holdT.value = 0;
       else holdT.value = pud.value > 0 ? -Math.log(1 - Math.min(0.89, pud.value) / 0.9) / 0.85 : 0;
@@ -613,6 +683,12 @@ export function WaxSeal({
   };
   const onMove = (e: GestureResponderEvent) => {
     const d = g.current;
+    if (d.mode === 3) {
+      const q = pt(e);
+      stTX.value = q.x - origin.current.x + d.gx;
+      stTY.value = q.y - origin.current.y + d.gy;
+      return;
+    }
     if (d.mode !== 2) return;
     const p = pt(e);
     const dx = p.x - d.sx;
@@ -634,7 +710,10 @@ export function WaxSeal({
   };
   const onEnd = (e: GestureResponderEvent) => {
     const d = g.current;
-    if (d.mode === 1) {
+    if (d.mode === 3) {
+      stGrab.value = 0;
+      if (e.type !== "touchcancel" && Math.hypot(stX.value - cx, stY.value - cy) < R * 1.15) pressReq.value = 1;
+    } else if (d.mode === 1) {
       down.value = 0;
       releaseReq.value = 1;
     } else if (d.mode === 2) {
@@ -767,6 +846,10 @@ export function WaxSeal({
         <Points points={geom.grainDark} mode="points" style="stroke" strokeWidth={1} strokeCap="round" color="rgba(0,0,0,0.18)" />
         {/* thin gold foil border */}
         <RoundedRect x={PAD + 5} y={PAD + 5} width={W - 10} height={H - 10} r={10} style="stroke" strokeWidth={1} color={gold} opacity={0.75} />
+        {/* diagonal sheen across the paper */}
+        <RoundedRect x={PAD} y={PAD} width={W} height={H} r={14}>
+          <LinearGradient start={vec(PAD, PAD)} end={vec(PAD + W, PAD + H)} colors={["rgba(255,255,255,0.12)", "rgba(255,255,255,0)", "rgba(0,0,0,0.22)"]} positions={[0, 0.5, 1]} />
+        </RoundedRect>
         {/* soft rim light */}
         <RoundedRect x={PAD + 0.5} y={PAD + 0.5} width={W - 1} height={H - 1} r={14} style="stroke" strokeWidth={1}>
           <LinearGradient start={vec(0, PAD)} end={vec(0, PAD + H)} colors={["rgba(255,255,255,0.3)", "rgba(255,255,255,0.03)", "rgba(0,0,0,0.5)"]} />
@@ -808,6 +891,27 @@ export function WaxSeal({
           <Group transform={half1Tf}>{body}</Group>
         </Group>
 
+        {/* the brass stamp (step 2) */}
+        <Group transform={stTf} opacity={stOp}>
+          <Group transform={stShadowTf} opacity={stShadowOp}>
+            <Circle cx={0} cy={0} r={rs} color="#000000">
+              <Blur blur={7} />
+            </Circle>
+          </Group>
+          <Circle cx={rs * 0.82} cy={-rs * 0.86} r={rs * 0.24}>
+            <RadialGradient c={vec(rs * 0.74, -rs * 0.95)} r={rs * 0.4} colors={["#f6dd8d", "#b98a30", "#6d4a12"]} positions={[0, 0.6, 1]} />
+          </Circle>
+          <Circle cx={0} cy={0} r={rs}>
+            <RadialGradient c={vec(-rs * 0.3, -rs * 0.35)} r={rs * 1.55} colors={["#f8e6a0", "#c99c3c", "#7a5516"]} positions={[0, 0.55, 1]} />
+          </Circle>
+          <Circle cx={0} cy={0} r={rs} style="stroke" strokeWidth={1.6} color="rgba(70,42,6,0.75)" />
+          <Circle cx={0} cy={0} r={rs * 0.86} style="stroke" strokeWidth={2.4} color="rgba(255,238,180,0.55)" />
+          <Circle cx={0} cy={0} r={rs * 0.78} style="stroke" strokeWidth={1.3} color="rgba(70,42,6,0.7)" />
+          <Circle cx={0} cy={0} r={rs * 0.7}>
+            <RadialGradient c={vec(rs * 0.15, rs * 0.2)} r={rs * 0.9} colors={["#a77a26", "#8a6420", "#6a4912"]} positions={[0, 0.6, 1]} />
+          </Circle>
+        </Group>
+
         {/* the stick of wax, its glowing tip, a drip */}
         <Group transform={stickTf}>
           <RoundedRect x={cx - 11} y={tipTop - 150} width={22} height={150} r={11}>
@@ -837,7 +941,14 @@ export function WaxSeal({
         <HalfMono s={-1} R={R} label={label} hv={hv} halfOp={halfOp} ang={crackAng} base={mid} hi={hi} deep={deep} />
       </View>
 
-      <View pointerEvents="none" style={[styles.hintWrap, { top: PAD + H * 0.8, left: PAD, width: W }]}>
+      <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, top: 0, width: 0, height: 0 }, stampStyle]}>
+        <View pointerEvents="none" style={{ position: "absolute", left: -rs, top: -rs, width: rs * 2, height: rs * 2, alignItems: "center", justifyContent: "center", transform: [{ scaleX: -1 }] }}>
+          <Text style={{ position: "absolute", color: "#f3d98a", fontSize: R * (label.length === 1 ? 0.7 : label.length === 2 ? 0.54 : 0.4), fontFamily: SERIF, fontWeight: "700", fontStyle: "italic", transform: [{ translateX: -1 }, { translateY: -1.1 }] }}>{label}</Text>
+          <Text style={{ color: "#4a3008", fontSize: R * (label.length === 1 ? 0.7 : label.length === 2 ? 0.54 : 0.4), fontFamily: SERIF, fontWeight: "700", fontStyle: "italic" }}>{label}</Text>
+        </View>
+      </Animated.View>
+
+      <View pointerEvents="none" style={[styles.hintWrap, { top: PAD + H * 0.88, left: PAD, width: W }]}>
         <Text style={styles.hint}>{hint}</Text>
       </View>
     </View>
