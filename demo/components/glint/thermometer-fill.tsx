@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { StyleSheet, Text, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from "react-native";
-import { Blur, Canvas, Circle, Group, LinearGradient, Path, Points, RadialGradient, RoundedRect, Skia, vec } from "@shopify/react-native-skia";
-import { useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } from "react-native-reanimated";
+import { Canvas, Circle, Group, LinearGradient, Path, Points, RoundedRect, Skia, vec } from "@shopify/react-native-skia";
+import { useDerivedValue, useFrameCallback, useSharedValue } from "react-native-reanimated";
 
 /**
  * ThermometerFill — a glass mercury/alcohol thermometer as a progress meter.
@@ -55,19 +55,6 @@ function pt(e: GestureResponderEvent) {
   return { x: n.pageX ?? t?.pageX ?? t?.clientX ?? n.clientX ?? 0, y: n.pageY ?? t?.pageY ?? t?.clientY ?? n.clientY ?? 0 };
 }
 
-const PUFFS = 9;
-
-function Puff({ i, clk, steam, cx, top, s }: { i: number; clk: SharedValue<number>; steam: SharedValue<number>; cx: number; top: number; s: number }) {
-  const sp = 0.32 + seeded(i + 3) * 0.22;
-  const off = seeded(i + 11);
-  const prog = useDerivedValue(() => (clk.value * sp + off) % 1);
-  const x = useDerivedValue(() => cx + Math.sin(clk.value * 1.7 + i * 1.9) * (3 + prog.value * 9) * s + (seeded(i + 5) - 0.5) * 6 * s);
-  const y = useDerivedValue(() => top - 4 * s - prog.value * 42 * s);
-  const r = useDerivedValue(() => Math.max(0.5, (1.8 + prog.value * 4.6) * s));
-  const o = useDerivedValue(() => Math.max(0, Math.sin(prog.value * Math.PI) * steam.value * 0.55));
-  return <Circle cx={x} cy={y} r={r} color="rgba(255,255,255,1)" opacity={o} />;
-}
-
 export function ThermometerFill({ value, color = "#ef4444", onChange, interactive = true, size = 340, style }: ThermometerFillProps) {
   const H = Math.max(120, size);
   const s = H / 320;
@@ -115,13 +102,13 @@ export function ThermometerFill({ value, color = "#ef4444", onChange, interactiv
     }
     tgt.value = t;
     // underdamped spring: a small overshoot, then the surface rings
-    vel.value += ((t - lvl.value) * 110 - vel.value * 13.5) * dt;
+    vel.value += ((t - lvl.value) * 26 - vel.value * 10.2) * dt;
     lvl.value += vel.value * dt;
     if (!Number.isFinite(lvl.value)) {
       lvl.value = t;
       vel.value = 0;
     }
-    amp.value = Math.max(amp.value * Math.exp(-dt * 2.4), Math.min(1.2, Math.abs(vel.value) * 1.4));
+    amp.value = Math.max(amp.value * Math.exp(-dt * 3.2), Math.min(0.45, Math.abs(vel.value) * 0.8));
     phase.value += dt * (13 + amp.value * 6);
   });
 
@@ -182,8 +169,8 @@ export function ThermometerFill({ value, color = "#ef4444", onChange, interactiv
       const rr = Math.sqrt(seeded(n * 2.3 + 4)) * (bulbR - 3 * s);
       return { x: cx + Math.cos(ang) * rr, y: bulbCy + Math.sin(ang) * rr };
     };
-    for (let i = 0; i < 150; i++) frostPts.push(area(i + 1));
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 110; i++) frostPts.push(area(i + 1));
+    for (let i = 0; i < 0; i++) {
       const p = area(i + 300);
       const L = (2.4 + seeded(i + 7) * 3) * s;
       const rot = seeded(i + 21) * Math.PI;
@@ -193,11 +180,27 @@ export function ThermometerFill({ value, color = "#ef4444", onChange, interactiv
         crystals.lineTo(p.x + Math.cos(a) * L, p.y + Math.sin(a) * L);
       }
     }
-    const tube = Skia.PathBuilder.Make();
-    tube.moveTo(cx - hw, tubeTop + hw);
-    tube.lineTo(cx - hw, bulbCy);
-    tube.close();
-    return { ticks: ticks.build(), frostPts, crystals: crystals.build() };
+    // One closed outline: rounded top, straight stem, round bulb, so the bulb
+    // melts into the tube with no ring where they meet.
+    const glass = Skia.PathBuilder.Make();
+    const cyTop = tubeTop + hw;
+    const a0 = Math.asin(Math.min(0.99, hw / bulbR));
+    const yJoin = bulbCy - Math.cos(a0) * bulbR;
+    glass.moveTo(cx - hw, yJoin);
+    glass.lineTo(cx - hw, cyTop);
+    for (let k = 1; k <= 20; k++) {
+      const t = Math.PI + (Math.PI * k) / 20;
+      glass.lineTo(cx + Math.cos(t) * hw, cyTop + Math.sin(t) * hw);
+    }
+    glass.lineTo(cx + hw, yJoin);
+    const arcStart = -Math.PI / 2 + a0;
+    const arcSweep = Math.PI * 2 - a0 * 2;
+    for (let k = 1; k <= 64; k++) {
+      const t = arcStart + (arcSweep * k) / 64;
+      glass.lineTo(cx + Math.cos(t) * bulbR, bulbCy + Math.sin(t) * bulbR);
+    }
+    glass.close();
+    return { ticks: ticks.build(), frostPts, crystals: crystals.build(), glass: glass.build() };
   }, [cx, hw, s, yLo, yHi, lw, tubeTop, bulbCy, bulbR]);
 
   const liqDark = mix(color, "#000000", 0.38);
@@ -221,29 +224,12 @@ export function ThermometerFill({ value, color = "#ef4444", onChange, interactiv
     b.close();
     return b.build();
   });
-  const marker = useDerivedValue(() => {
-    const v = Math.max(-0.05, Math.min(1.08, lvl.value));
-    const ys = Math.min(bulbCy - 4 * s, Math.max(tubeTop + 5 * s, yLo + (yHi - yLo) * v));
-    const x = cx + hw + 4 * s;
-    const b = Skia.PathBuilder.Make();
-    b.moveTo(x, ys);
-    b.lineTo(x + 9 * s, ys - 4.5 * s);
-    b.lineTo(x + 9 * s, ys + 4.5 * s);
-    b.close();
-    return b.build();
-  });
-  const heat = useDerivedValue(() => Math.max(0, Math.min(1, lvl.value)));
-  const glowO = useDerivedValue(() => Math.max(0, Math.min(1, lvl.value * 1.1)) * 0.9);
-  const hotO = useDerivedValue(() => Math.pow(Math.max(0, Math.min(1, lvl.value)), 1.3) * 0.38);
   const frostO = useDerivedValue(() => Math.max(0, Math.min(1, (0.24 - lvl.value) / 0.22)));
-  const steam = useDerivedValue(() => Math.max(0, Math.min(1, (lvl.value - 0.7) / 0.22)));
 
   const nums = [0, 20, 40, 60, 80, 100];
   const numX = cx - hw - 4 * s - 14 * s - 4 * s;
 
   const flat = StyleSheet.flatten([{ width: W, height: H }, style]) as ViewStyle;
-  // heat is read via glowO/hotO; keep the reference alive for readers of the source
-  void heat;
 
   return (
     <View
@@ -257,59 +243,37 @@ export function ThermometerFill({ value, color = "#ef4444", onChange, interactiv
     >
       <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
         {/* scale plate */}
-        <RoundedRect x={1} y={1} width={Math.max(0, W - 2)} height={Math.max(0, H - 2)} r={18 * s} color="#16161c">
-          <LinearGradient start={vec(0, 0)} end={vec(0, H)} colors={["#23232b", "#121216"]} />
+        <RoundedRect x={1} y={1} width={Math.max(0, W - 2)} height={Math.max(0, H - 2)} r={18 * s} color="#ece6d6">
+          <LinearGradient start={vec(0, 0)} end={vec(0, H)} colors={["#f6f1e3", "#d9d2bf"]} />
         </RoundedRect>
-        <RoundedRect x={1} y={1} width={Math.max(0, W - 2)} height={Math.max(0, H - 2)} r={18 * s} color="rgba(255,255,255,0.09)" style="stroke" strokeWidth={1} />
-        <Path path={geo.ticks} color="rgba(255,255,255,0.55)" style="stroke" strokeWidth={Math.max(0.6, 1 * s)} />
-
-        {/* bulb glow */}
-        <Group opacity={glowO}>
-          <Circle cx={cx} cy={bulbCy} r={bulbR * 2.3} color="rgba(255,120,40,0.6)">
-            <RadialGradient c={vec(cx, bulbCy)} r={bulbR * 2.3} colors={["rgba(255,130,40,0.65)", "rgba(255,90,30,0.18)", "rgba(255,90,30,0)"]} positions={[0, 0.5, 1]} />
-          </Circle>
-        </Group>
+        <RoundedRect x={1} y={1} width={Math.max(0, W - 2)} height={Math.max(0, H - 2)} r={18 * s} color="rgba(60,50,35,0.35)" style="stroke" strokeWidth={1} />
+        <Path path={geo.ticks} color="rgba(40,34,28,0.8)" style="stroke" strokeWidth={Math.max(0.6, 1 * s)} />
 
         {/* glass, back */}
-        <RoundedRect x={cx - hw} y={tubeTop} width={tw} height={Math.max(0, bulbCy - tubeTop)} r={hw} color="rgba(190,225,255,0.10)" />
-        <Circle cx={cx} cy={bulbCy} r={bulbR} color="rgba(190,225,255,0.10)" />
+        <Path path={geo.glass} color="rgba(255,255,255,0.45)" />
 
         {/* liquid */}
         <Circle cx={cx} cy={bulbCy} r={Math.max(1, bulbR - 3.2 * s)}>
-          <RadialGradient c={vec(cx - bulbR * 0.3, bulbCy - bulbR * 0.3)} r={bulbR * 1.3} colors={[liqLight, color, liqDark]} positions={[0, 0.45, 1]} />
+          <LinearGradient start={vec(cx - bulbR, 0)} end={vec(cx + bulbR, 0)} colors={[liqDark, color, liqLight, color, liqDark]} positions={[0, 0.3, 0.42, 0.7, 1]} />
         </Circle>
         <Path path={liquid}>
           <LinearGradient start={vec(cx - lw, 0)} end={vec(cx + lw, 0)} colors={[liqDark, color, liqLight, color, liqDark]} positions={[0, 0.3, 0.42, 0.7, 1]} />
         </Path>
-        <Circle cx={cx} cy={bulbCy} r={Math.max(1, bulbR - 3.2 * s)} color="#ffb02e" opacity={hotO} />
 
         {/* frost */}
         <Group opacity={frostO}>
-          <RoundedRect x={cx - hw} y={tubeTop} width={tw} height={Math.max(0, bulbCy - tubeTop)} r={hw} color="rgba(235,248,255,0.2)" />
-          <Circle cx={cx} cy={bulbCy} r={bulbR} color="rgba(235,248,255,0.2)" />
-          <Points points={geo.frostPts} mode="points" color="rgba(255,255,255,0.9)" style="stroke" strokeWidth={Math.max(1, 1.5 * s)} strokeCap="round" />
-          <Path path={geo.crystals} color="rgba(255,255,255,0.85)" style="stroke" strokeWidth={Math.max(0.5, 0.8 * s)} strokeCap="round" />
+          <Path path={geo.glass} color="rgba(225,240,250,0.35)" />
+          <Points points={geo.frostPts} mode="points" color="rgba(255,255,255,0.7)" style="stroke" strokeWidth={Math.max(0.8, 1.1 * s)} strokeCap="round" />
         </Group>
 
         {/* glass, front: outline and highlights */}
-        <RoundedRect x={cx - hw} y={tubeTop} width={tw} height={Math.max(0, bulbCy - tubeTop)} r={hw} color="rgba(220,240,255,0.55)" style="stroke" strokeWidth={Math.max(0.8, 1.4 * s)} />
-        <Circle cx={cx} cy={bulbCy} r={bulbR} color="rgba(220,240,255,0.55)" style="stroke" strokeWidth={Math.max(0.8, 1.6 * s)} />
+        <Path path={geo.glass} color="rgba(70,85,100,0.55)" style="stroke" strokeWidth={Math.max(0.8, 1.3 * s)} />
         <RoundedRect x={cx - hw + 2.6 * s} y={tubeTop + 10 * s} width={2.4 * s} height={Math.max(0, bulbCy - tubeTop - 30 * s)} r={1.2 * s} color="rgba(255,255,255,0.4)" />
         <RoundedRect x={cx + hw - 4.6 * s} y={tubeTop + 22 * s} width={1.4 * s} height={Math.max(0, bulbCy - tubeTop - 70 * s)} r={0.7 * s} color="rgba(255,255,255,0.16)" />
         <Group transform={[{ rotate: -0.7 }]} origin={vec(cx - bulbR * 0.45, bulbCy - bulbR * 0.45)}>
           <RoundedRect x={cx - bulbR * 0.45 - 7 * s} y={bulbCy - bulbR * 0.45 - 3 * s} width={14 * s} height={6 * s} r={3 * s} color="rgba(255,255,255,0.4)" />
         </Group>
 
-        {/* level marker */}
-        <Path path={marker} color={color} />
-
-        {/* heat shimmer */}
-        <Group>
-          <Blur blur={2.4} />
-          {Array.from({ length: PUFFS }, (_, i) => (
-            <Puff key={i} i={i} clk={clk} steam={steam} cx={cx} top={tubeTop} s={s} />
-          ))}
-        </Group>
       </Canvas>
 
       {nums.map((n) => {
@@ -326,7 +290,7 @@ export function ThermometerFill({ value, color = "#ef4444", onChange, interactiv
               textAlign: "right",
               fontSize: 9.5 * s,
               lineHeight: 13 * s,
-              color: "rgba(255,255,255,0.65)",
+              color: "rgba(40,34,28,0.85)",
               fontVariant: ["tabular-nums"],
             }}
           >
@@ -334,7 +298,7 @@ export function ThermometerFill({ value, color = "#ef4444", onChange, interactiv
           </Text>
         );
       })}
-      <Text pointerEvents="none" style={{ position: "absolute", left: cx - 18 * s, width: 36 * s, top: 14 * s, textAlign: "center", fontSize: 11 * s, color: "rgba(255,255,255,0.5)" }}>
+      <Text pointerEvents="none" style={{ position: "absolute", left: cx - 18 * s, width: 36 * s, top: 14 * s, textAlign: "center", fontSize: 11 * s, color: "rgba(40,34,28,0.7)" }}>
         {"°C"}
       </Text>
     </View>
