@@ -87,8 +87,6 @@ import { VinylScrubber } from "../components/glint/vinyl-scrubber";
 import { AccordionFoldCard } from "../components/glint/accordion-fold";
 import { EtchProgress } from "../components/glint/etch-progress";
 import { JellyButton } from "../components/glint/jelly-button";
-import { LavaLamp } from "../components/glint/lava-lamp";
-import { Rolodex } from "../components/glint/rolodex";
 import { RubberStamp } from "../components/glint/rubber-stamp";
 import { ScratchOff } from "../components/glint/scratch-off";
 import { WaxSeal } from "../components/glint/wax-seal";
@@ -1520,32 +1518,6 @@ export const DEMOS: Demo[] = [
     render: () => (
       <View style={{ flex: 1, backgroundColor: "#09090b", alignItems: "center", justifyContent: "center" }}>
         <JellyButton label="Squish me" />
-      </View>
-    ),
-  },
-  {
-    id: "lava-lamp",
-    name: "Lava Lamp",
-    category: "Touch",
-    accent: "#ff4d2e",
-    blurb: "A brass-capped glass lamp full of glowing wax metaballs that rise, merge and split. Tilt the phone or drag through the glass to stir, tap the brass base to switch the heat: cold wax slumps into a puddle, hot wax climbs.",
-    props: ["color","secondColor","height","heated","onToggle"],
-    render: () => (
-      <View style={{ flex: 1, backgroundColor: "#09090b", alignItems: "center", justifyContent: "center" }}>
-        <LavaLamp />
-      </View>
-    ),
-  },
-  {
-    id: "rolodex",
-    name: "Rolodex",
-    category: "Cards",
-    accent: "#f59e0b",
-    blurb: "A wheel of index cards seen side-on. Drag to spin it with momentum; hard flicks blur and streak, slow drags click into a detent with a mechanical overshoot while pawls flick at each card.",
-    props: ["items","onChange","cardHeight","cardWidth","initialIndex"],
-    render: () => (
-      <View style={{ flex: 1, backgroundColor: "#09090b", alignItems: "center", justifyContent: "center" }}>
-        <Rolodex />
       </View>
     ),
   },

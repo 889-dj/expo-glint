@@ -613,14 +613,6 @@ import { NumberTicker } from "./glint/number-ticker";`,
     imports: "import { View } from \"react-native\";\nimport { JellyButton } from \"./glint/jelly-button\";",
     body: "<View style={{ flex: 1, backgroundColor: \"#09090b\", alignItems: \"center\", justifyContent: \"center\" }}>\n  <JellyButton label=\"Squish me\" color=\"#ff4d8d\" onPress={() => {}} />\n</View>",
   },
-  "lava-lamp": {
-    imports: "import { View } from \"react-native\";\nimport { LavaLamp } from \"./glint/lava-lamp\";",
-    body: "<LavaLamp color=\"#ff4d2e\" secondColor=\"#ffb020\" height={380} onToggle={(hot) => console.log(hot)} />",
-  },
-  "rolodex": {
-    imports: "import { View } from \"react-native\";\nimport { Rolodex } from \"./glint/rolodex\";",
-    body: "<Rolodex\n  cardHeight={112}\n  items={[\n    { title: \"Ada\", subtitle: \"London\", color: \"#e11d48\" },\n    { title: \"Grace\", subtitle: \"Arlington\", color: \"#22c55e\" },\n    { title: \"Alan\", subtitle: \"Wilmslow\", color: \"#6366f1\" },\n  ]}\n  onChange={(i) => console.log(i)}\n/>",
-  },
   "rubber-stamp": {
     imports: "import { View } from \"react-native\";\nimport { RubberStamp } from \"./glint/rubber-stamp\";",
     body: "<RubberStamp label=\"PAID\" color=\"#1d4ed8\" stamps={6} onStamp={(n) => console.log(\"stamped\", n)} />",

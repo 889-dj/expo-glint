@@ -841,26 +841,6 @@
         "react-native-reanimated"
       ]
     },
-    "lava-lamp": {
-      "description": "Lava lamp with metaball wax, tilt and drag stirring, and a tappable heat switch.",
-      "files": [
-        "demo/components/glint/lava-lamp.tsx"
-      ],
-      "dependencies": [
-        "@shopify/react-native-skia",
-        "react-native-reanimated",
-        "expo-sensors (optional)"
-      ]
-    },
-    "rolodex": {
-      "description": "Side-on rotating card wheel with momentum, detents and motion streaks.",
-      "files": [
-        "demo/components/glint/rolodex.tsx"
-      ],
-      "dependencies": [
-        "react-native-reanimated"
-      ]
-    },
     "rubber-stamp": {
       "description": "Draggable rubber stamp that leaves patchy, drying ink imprints and re-inks on a pad.",
       "files": [
