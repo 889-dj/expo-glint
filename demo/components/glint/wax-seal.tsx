@@ -1,5 +1,5 @@
 import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Platform, StyleSheet, Text, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from "react-native";
+import { Platform, StyleSheet, Text, TextInput, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from "react-native";
 import {
   Blur,
   Canvas,
@@ -44,12 +44,22 @@ export type WaxSealProps = {
   autoReset?: boolean;
   /** Width of the envelope in px. */
   size?: number;
+  /** The message written on the letter inside. */
+  message?: string;
+  /** Heading on the letter. */
+  heading?: string;
+  /** Signature at the bottom of the letter. */
+  signature?: string;
+  /** Show the little prompt under the envelope where people type the message and seal initials. */
+  editable?: boolean;
+  onMessageChange?: (text: string) => void;
+  onLabelChange?: (text: string) => void;
   style?: StyleProp<ViewStyle>;
 };
 
 const M = 44; // points on the wax outline
 const MIN_STAMP = 0.42; // smallest puddle that can still be stamped
-const RESET_AT = 3.6; // seconds after breaking before the envelope closes again
+const RESET_AT = 9; // seconds after breaking before the envelope closes again
 
 const LUMP_A = [0.4, 1.3, 2.2, 3.5, 4.4, 5.4, 5.95];
 const LUMP_W = [0.22, 0.3, 0.18, 0.26, 0.2, 0.28, 0.17];
@@ -214,6 +224,52 @@ function HalfMono({ s, R, label, hv, halfOp, ang, base, hi, deep }: HalfProps) {
   );
 }
 
+const SCRIPT = Platform.select({ ios: "Snell Roundhand", android: "cursive", default: "'Snell Roundhand', 'Segoe Script', 'Brush Script MT', cursive" });
+
+function LetterCard({ w, h, label, heading, message, signature }: { w: number; h: number; label: string; heading: string; message: string; signature: string }) {
+  const u = w / 240;
+  const gold = "rgba(160,124,48,0.75)";
+  return (
+    <View
+      style={{
+        width: w,
+        height: h,
+        borderRadius: 5 * u,
+        backgroundColor: "#f8f0dc",
+        overflow: "hidden",
+        alignItems: "center",
+        elevation: 6,
+        shadowColor: "#000",
+        shadowOpacity: 0.4,
+        shadowRadius: 10,
+        shadowOffset: { width: 0, height: 6 },
+      }}
+    >
+      <View style={{ position: "absolute", left: 7 * u, top: 7 * u, right: 7 * u, bottom: 7 * u, borderWidth: 0.9, borderColor: gold, borderRadius: 3 * u }} />
+      <View style={{ position: "absolute", left: 10 * u, top: 10 * u, right: 10 * u, bottom: 10 * u, borderWidth: 0.5, borderColor: "rgba(160,124,48,0.4)", borderRadius: 2 * u }} />
+      <View style={{ marginTop: 17 * u, width: 26 * u, height: 26 * u, borderRadius: 13 * u, borderWidth: 1, borderColor: gold, alignItems: "center", justifyContent: "center" }}>
+        <Text style={{ color: "#9a7426", fontSize: 10 * u, fontFamily: SERIF, fontStyle: "italic", fontWeight: "700" }}>{label}</Text>
+      </View>
+      <Text style={{ marginTop: 7 * u, color: "#2a2012", fontSize: 16 * u, fontFamily: SERIF, fontWeight: "700" }}>{heading}</Text>
+      <View style={{ flexDirection: "row", alignItems: "center", marginTop: 5 * u }}>
+        <View style={{ width: 34 * u, height: 1, backgroundColor: gold }} />
+        <View style={{ width: 5 * u, height: 5 * u, marginHorizontal: 5 * u, backgroundColor: "#a07c30", transform: [{ rotate: "45deg" }] }} />
+        <View style={{ width: 34 * u, height: 1, backgroundColor: gold }} />
+      </View>
+      <Text
+        numberOfLines={5}
+        style={{ marginTop: 8 * u, paddingHorizontal: 22 * u, color: "#3a2d14", fontSize: 14.5 * u, lineHeight: 19 * u, fontFamily: SCRIPT, fontStyle: "italic", textAlign: "center" }}
+      >
+        {message}
+      </Text>
+      <View style={{ position: "absolute", bottom: 14 * u, alignItems: "center" }}>
+        <Text style={{ color: "#1d3166", fontSize: 18 * u, fontFamily: SCRIPT, fontStyle: "italic" }}>{signature}</Text>
+        <View style={{ width: 70 * u, height: 1, backgroundColor: "rgba(29,49,102,0.45)", marginTop: 1 }} />
+      </View>
+    </View>
+  );
+}
+
 const HINTS = ["Press and hold to pour wax", "Keep holding to pour more", "", "Tap or drag the seal to open", "Opened", "Opened", "Drag the stamp onto the wax"];
 
 export function WaxSeal({
@@ -223,19 +279,30 @@ export function WaxSeal({
   onOpen,
   autoReset = true,
   size = 280,
+  message = "Join us for an evening of candlelight, music and good company.",
+  heading = "You're invited",
+  signature = "With love",
+  editable = true,
+  onMessageChange,
+  onLabelChange,
   style,
 }: WaxSealProps) {
+  const [msg, setMsg] = useState(message);
+  const [ini, setIni] = useState(label);
+  useEffect(() => setMsg(message), [message]);
+  useEffect(() => setIni(label), [label]);
   const W = size;
-  const H = Math.round(size * 0.98);
+  const H = Math.round(size * 0.7);
   const PAD = 16;
+  const OY = Math.round(H * 0.5 + 10); // room above the envelope for the wax stick and the open flap
   const CW = W + PAD * 2;
-  const CH = H + PAD * 2;
-  const R = Math.round(size * 0.17);
+  const CH = OY + H + PAD * 2 + 26;
+  const R = Math.round(size * 0.15);
   const cx = CW / 2;
   const cy = PAD + Math.round(H * 0.5);
   const tipTop = cy - Math.round(R * 2.05); // where the stick's tip hovers
-  const restX = PAD + W * 0.77; // where the stamp waits
-  const restY = PAD + H * 0.68;
+  const restX = PAD + W * 0.78; // where the stamp waits
+  const restY = PAD + H * 0.72;
   const rs = R * 0.86; // stamp radius
   const ARR = autoReset;
 
@@ -275,6 +342,7 @@ export function WaxSeal({
   const sdy = useSharedValue(0);
   const lastRep = useSharedValue(0);
   const molten = useSharedValue(0);
+  const lt = useSharedValue(0);
   const stX = useSharedValue(0);
   const stY = useSharedValue(0);
   const stIn = useSharedValue(0);
@@ -421,6 +489,8 @@ export function WaxSeal({
     soy.value += soyv.value * dt;
 
     open.value += ((ph >= 4 ? 1 : 0) - open.value) * Math.min(1, dt * 3.6);
+    if (ph >= 4) lt.value = Math.min(1, lt.value + dt / 2.1);
+    else lt.value = Math.max(0, lt.value - dt / 0.5);
     stick.value += ((ph === 1 && molten.value === 0 && (isDown || pud.value > 0.05) ? 1 : 0) - stick.value) * Math.min(1, dt * 7);
     bump.value *= Math.exp(-dt * 5);
 
@@ -553,14 +623,32 @@ export function WaxSeal({
   const flapPath = useDerivedValue(() => {
     const fs = 1 - 2 * open.value;
     const b = Skia.PathBuilder.Make();
-    b.moveTo(PAD, PAD);
-    b.lineTo(PAD + W, PAD);
+    b.moveTo(PAD + 8, PAD + 1);
+    b.lineTo(PAD + W - 8, PAD + 1);
     b.lineTo(PAD + W / 2, PAD + (cy - PAD) * fs);
     b.close();
     return b.build();
   });
-  const letterOp = useDerivedValue(() => smooth(0.3, 0.85, open.value));
-  const letterTf = useDerivedValue(() => [{ translateY: (1 - open.value) * 18 }]);
+  const lw = W * 0.84;
+  const lh = H * 0.84;
+  const lTop = PAD + H * 0.12;
+  const lShift = H * 0.12 + OY * 0.75;
+  const letterBehind = useAnimatedStyle(() => {
+    const p1 = smooth(0, 0.5, lt.value);
+    const p2 = smooth(0.45, 1, lt.value);
+    return {
+      opacity: smooth(0, 0.06, lt.value) * (1 - smooth(0.5, 0.58, lt.value)),
+      transform: [{ translateY: -lShift * (0.55 * p1 + 0.45 * p2) }, { scale: 1 + 0.16 * p2 }, { rotate: `${-0.035 * (1 - p2)}rad` }],
+    };
+  });
+  const letterFront = useAnimatedStyle(() => {
+    const p1 = smooth(0, 0.5, lt.value);
+    const p2 = smooth(0.45, 1, lt.value);
+    return {
+      opacity: smooth(0.5, 0.58, lt.value),
+      transform: [{ translateY: -lShift * (0.55 * p1 + 0.45 * p2) }, { scale: 1 + 0.16 * p2 }, { rotate: `${-0.035 * (1 - p2)}rad` }],
+    };
+  });
 
   // --- static geometry ---
   const geom = useMemo(() => {
@@ -617,7 +705,14 @@ export function WaxSeal({
       lattice.moveTo(PAD + k, PAD + H);
       lattice.lineTo(PAD + k - H, PAD);
     }
+    const ticks = Skia.PathBuilder.Make();
+    for (let k = 0; k < 64; k++) {
+      const a = (k / 64) * Math.PI * 2;
+      ticks.moveTo(Math.cos(a) * rs * 0.9, Math.sin(a) * rs * 0.9);
+      ticks.lineTo(Math.cos(a) * rs * 0.99, Math.sin(a) * rs * 0.99);
+    }
     return {
+      ticks: ticks.build(),
       ridges: ridges.build(),
       pearls,
       crease: crease.build(),
@@ -629,7 +724,7 @@ export function WaxSeal({
       grainDark,
       lattice: lattice.build(),
     };
-  }, [R, PAD, H, W, cy]);
+  }, [R, PAD, H, W, cy, rs]);
 
   // --- touch ---
   const root = useRef<ComponentRef<typeof View>>(null);
@@ -649,7 +744,7 @@ export function WaxSeal({
     measure();
     const p = pt(e);
     const lx = p.x - origin.current.x - cx;
-    const ly = p.y - origin.current.y - cy;
+    const ly = p.y - origin.current.y - OY - cy;
     const ph = phase.value;
     const d = g.current;
     d.moved = 0;
@@ -676,7 +771,7 @@ export function WaxSeal({
     } else if (ph === 3 && Math.hypot(lx, ly) < R * 1.3) {
       d.mode = 2;
       crackT.value = 0;
-    } else if (ph >= 4 && !ARR && bt.value > 1.2) {
+    } else if (ph >= 4 && bt.value > 2.5) {
       resetReq.value = 1;
       d.mode = 0;
     } else d.mode = 0;
@@ -686,7 +781,7 @@ export function WaxSeal({
     if (d.mode === 3) {
       const q = pt(e);
       stTX.value = q.x - origin.current.x + d.gx;
-      stTY.value = q.y - origin.current.y + d.gy;
+      stTY.value = q.y - origin.current.y - OY + d.gy;
       return;
     }
     if (d.mode !== 2) return;
@@ -742,7 +837,7 @@ export function WaxSeal({
   const inner = "#0c1631";
   const gold = "#d8b96a";
   const rd = R * 0.74;
-  const flat = StyleSheet.flatten([{ width: CW, height: CH }, style]) as ViewStyle;
+  const flat = StyleSheet.flatten([{ width: CW }, style]) as ViewStyle;
 
   const body = (
     <>
@@ -800,16 +895,19 @@ export function WaxSeal({
   );
 
   return (
-    <View
-      ref={root}
-      style={flat}
-      onLayout={measure}
-      onTouchStart={onStart}
-      onTouchMove={onMove}
-      onTouchEnd={onEnd}
-      onTouchCancel={onEnd}
-    >
-      <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
+    <View style={flat}>
+      <View
+        ref={root}
+        style={{ width: CW, height: CH }}
+        onLayout={measure}
+        onTouchStart={onStart}
+        onTouchMove={onMove}
+        onTouchEnd={onEnd}
+        onTouchCancel={onEnd}
+      >
+        {/* back layer: the envelope body and the open flap */}
+        <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Group transform={[{ translateY: OY }]}>
         {/* envelope */}
         <RoundedRect x={PAD} y={PAD + 10} width={W} height={H} r={14} color="rgba(0,0,0,0.6)">
           <Blur blur={14} />
@@ -821,13 +919,26 @@ export function WaxSeal({
           <LinearGradient start={vec(0, PAD)} end={vec(0, PAD + H)} colors={[paperA, paperB]} />
         </RoundedRect>
         <Path path={geom.tri} color={inner} />
-        {/* the letter inside */}
-        <Group opacity={letterOp} transform={letterTf}>
-          <RoundedRect x={PAD + W * 0.12} y={PAD + H * 0.07} width={W * 0.76} height={H * 0.5} r={6} color="#fffaf0" />
-          {[0, 1, 2, 3, 4].map((k) => (
-            <RoundedRect key={k} x={PAD + W * 0.2} y={PAD + H * 0.13 + k * H * 0.07} width={W * (k === 4 ? 0.3 : 0.6)} height={4} r={2} color="rgba(60,40,10,0.22)" />
-          ))}
+
+        <Group opacity={flapBack}>
+          <Path path={flapPath} color={inner} />
+          <Group clip={flapPath}>
+            <Path path={geom.lattice} style="stroke" strokeWidth={0.8} color={gold} opacity={0.22} />
+          </Group>
+          <Path path={flapPath} style="stroke" strokeWidth={1.4} strokeJoin="round" color="rgba(0,0,0,0.55)" />
         </Group>
+
+          </Group>
+        </Canvas>
+
+        {/* the letter, still tucked behind the pocket */}
+      <Animated.View pointerEvents="none" style={[{ position: "absolute", left: PAD + (W - lw) / 2, top: OY + lTop, width: lw, height: lh }, letterBehind]}>
+        <LetterCard w={lw} h={lh} label={ini} heading={heading} message={msg} signature={signature} />
+      </Animated.View>
+
+        {/* front layer: pocket, closed flap, seal, stamp, wax */}
+        <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Group transform={[{ translateY: OY }]}>
         {/* the pocket: two side flaps and the bottom flap, folded over the letter */}
         <Path path={geom.left}>
           <LinearGradient start={vec(PAD, 0)} end={vec(PAD + W / 2, 0)} colors={["#1c3059", "#2a4272"]} />
@@ -865,14 +976,6 @@ export function WaxSeal({
           <Path path={flapPath} style="stroke" strokeWidth={1.4} strokeJoin="round" color="rgba(0,0,0,0.5)" />
           <Path path={flapPath} style="stroke" strokeWidth={1} strokeJoin="round" color={gold} opacity={0.7} />
         </Group>
-        <Group opacity={flapBack}>
-          <Path path={flapPath} color={inner} />
-          <Group clip={flapPath}>
-            <Path path={geom.lattice} style="stroke" strokeWidth={0.8} color={gold} opacity={0.22} />
-          </Group>
-          <Path path={flapPath} style="stroke" strokeWidth={1.4} strokeJoin="round" color="rgba(0,0,0,0.55)" />
-        </Group>
-
         {/* seal shadow */}
         <Group transform={shadowTf} opacity={shadowOp}>
           <Path path={blobPath} color="#000000">
@@ -898,17 +1001,30 @@ export function WaxSeal({
               <Blur blur={7} />
             </Circle>
           </Group>
-          <Circle cx={rs * 0.82} cy={-rs * 0.86} r={rs * 0.24}>
-            <RadialGradient c={vec(rs * 0.74, -rs * 0.95)} r={rs * 0.4} colors={["#f6dd8d", "#b98a30", "#6d4a12"]} positions={[0, 0.6, 1]} />
-          </Circle>
+          {/* turned wooden handle, rising up and to the right */}
+          <Group transform={[{ rotate: Math.PI / 4 }]}>
+            <RoundedRect x={-rs * 0.2} y={-rs * 1.62} width={rs * 0.4} height={rs * 1.1} r={rs * 0.18}>
+              <LinearGradient start={vec(-rs * 0.2, 0)} end={vec(rs * 0.2, 0)} colors={["#2a140a", "#8a4f2a", "#c07a44", "#6a3a1c", "#241008"]} positions={[0, 0.3, 0.45, 0.75, 1]} />
+            </RoundedRect>
+            <Circle cx={0} cy={-rs * 1.66} r={rs * 0.3}>
+              <RadialGradient c={vec(-rs * 0.09, -rs * 1.76)} r={rs * 0.5} colors={["#d79a64", "#8a4f2a", "#2a140a"]} positions={[0, 0.5, 1]} />
+            </Circle>
+            <RoundedRect x={-rs * 0.26} y={-rs * 0.62} width={rs * 0.52} height={rs * 0.16} r={rs * 0.06}>
+              <LinearGradient start={vec(-rs * 0.26, 0)} end={vec(rs * 0.26, 0)} colors={["#7a5516", "#f3d98a", "#7a5516"]} />
+            </RoundedRect>
+          </Group>
           <Circle cx={0} cy={0} r={rs}>
-            <RadialGradient c={vec(-rs * 0.3, -rs * 0.35)} r={rs * 1.55} colors={["#f8e6a0", "#c99c3c", "#7a5516"]} positions={[0, 0.55, 1]} />
+            <RadialGradient c={vec(-rs * 0.3, -rs * 0.35)} r={rs * 1.55} colors={["#fbeeb0", "#d3a640", "#7a5516"]} positions={[0, 0.55, 1]} />
           </Circle>
-          <Circle cx={0} cy={0} r={rs} style="stroke" strokeWidth={1.6} color="rgba(70,42,6,0.75)" />
-          <Circle cx={0} cy={0} r={rs * 0.86} style="stroke" strokeWidth={2.4} color="rgba(255,238,180,0.55)" />
-          <Circle cx={0} cy={0} r={rs * 0.78} style="stroke" strokeWidth={1.3} color="rgba(70,42,6,0.7)" />
-          <Circle cx={0} cy={0} r={rs * 0.7}>
-            <RadialGradient c={vec(rs * 0.15, rs * 0.2)} r={rs * 0.9} colors={["#a77a26", "#8a6420", "#6a4912"]} positions={[0, 0.6, 1]} />
+          <Path path={geom.ticks} style="stroke" strokeWidth={1.1} color="rgba(70,42,6,0.75)" />
+          <Circle cx={0} cy={0} r={rs} style="stroke" strokeWidth={1.6} color="rgba(70,42,6,0.8)" />
+          <Circle cx={-0.8} cy={-0.8} r={rs * 0.88} style="stroke" strokeWidth={2.2} color="rgba(255,240,190,0.6)" />
+          <Circle cx={0} cy={0} r={rs * 0.8} style="stroke" strokeWidth={1.2} color="rgba(70,42,6,0.7)" />
+          <Circle cx={0} cy={0} r={rs * 0.72}>
+            <RadialGradient c={vec(rs * 0.2, rs * 0.25)} r={rs * 0.95} colors={["#b98a30", "#8a6420", "#5f4010"]} positions={[0, 0.6, 1]} />
+          </Circle>
+          <Circle cx={0} cy={0} r={rs * 0.72} style="stroke" strokeWidth={1.2}>
+            <LinearGradient start={vec(-rs, -rs)} end={vec(rs, rs)} colors={["rgba(0,0,0,0.55)", "rgba(255,235,170,0.5)"]} />
           </Circle>
         </Group>
 
@@ -928,29 +1044,74 @@ export function WaxSeal({
             <LinearGradient start={vec(cx - 6, 0)} end={vec(cx + 6, 0)} colors={[mid, wax, dark]} />
           </Path>
         </Group>
-      </Canvas>
+          </Group>
+        </Canvas>
 
+        <View pointerEvents="none" style={{ position: "absolute", left: 0, top: OY, width: CW, height: CH }}>
       {/* the monogram, embossed (text can't live in the canvas on every platform) */}
       <View pointerEvents="none" style={{ position: "absolute", left: cx, top: cy, width: 0, height: 0 }}>
         <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, top: 0, width: 0, height: 0 }, wholeStyle]}>
-          <Mono label={label} R={R} base={mid} hi={hi} deep={deep} />
+          <Mono label={ini} R={R} base={mid} hi={hi} deep={deep} />
         </Animated.View>
       </View>
       <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0 }}>
-        <HalfMono s={1} R={R} label={label} hv={hv} halfOp={halfOp} ang={crackAng} base={mid} hi={hi} deep={deep} />
-        <HalfMono s={-1} R={R} label={label} hv={hv} halfOp={halfOp} ang={crackAng} base={mid} hi={hi} deep={deep} />
+        <HalfMono s={1} R={R} label={ini} hv={hv} halfOp={halfOp} ang={crackAng} base={mid} hi={hi} deep={deep} />
+        <HalfMono s={-1} R={R} label={ini} hv={hv} halfOp={halfOp} ang={crackAng} base={mid} hi={hi} deep={deep} />
       </View>
 
-      <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, top: 0, width: 0, height: 0 }, stampStyle]}>
-        <View pointerEvents="none" style={{ position: "absolute", left: -rs, top: -rs, width: rs * 2, height: rs * 2, alignItems: "center", justifyContent: "center", transform: [{ scaleX: -1 }] }}>
-          <Text style={{ position: "absolute", color: "#f3d98a", fontSize: R * (label.length === 1 ? 0.7 : label.length === 2 ? 0.54 : 0.4), fontFamily: SERIF, fontWeight: "700", fontStyle: "italic", transform: [{ translateX: -1 }, { translateY: -1.1 }] }}>{label}</Text>
-          <Text style={{ color: "#4a3008", fontSize: R * (label.length === 1 ? 0.7 : label.length === 2 ? 0.54 : 0.4), fontFamily: SERIF, fontWeight: "700", fontStyle: "italic" }}>{label}</Text>
+          <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, top: 0, width: 0, height: 0 }, stampStyle]}>
+            <View pointerEvents="none" style={{ position: "absolute", left: -rs, top: -rs, width: rs * 2, height: rs * 2, alignItems: "center", justifyContent: "center", transform: [{ scaleX: -1 }] }}>
+              <Text style={{ position: "absolute", color: "#f3d98a", fontSize: R * (ini.length <= 1 ? 0.75 : ini.length === 2 ? 0.58 : 0.43), fontFamily: SERIF, fontWeight: "700", fontStyle: "italic", transform: [{ translateX: -1 }, { translateY: -1.1 }] }}>{ini}</Text>
+              <Text style={{ color: "#3f2806", fontSize: R * (ini.length <= 1 ? 0.75 : ini.length === 2 ? 0.58 : 0.43), fontFamily: SERIF, fontWeight: "700", fontStyle: "italic" }}>{ini}</Text>
+            </View>
+          </Animated.View>
         </View>
+
+        {/* the letter, once it has come out in front */}
+      <Animated.View pointerEvents="none" style={[{ position: "absolute", left: PAD + (W - lw) / 2, top: OY + lTop, width: lw, height: lh }, letterFront]}>
+        <LetterCard w={lw} h={lh} label={ini} heading={heading} message={msg} signature={signature} />
       </Animated.View>
 
-      <View pointerEvents="none" style={[styles.hintWrap, { top: PAD + H * 0.88, left: PAD, width: W }]}>
-        <Text style={styles.hint}>{hint}</Text>
+        <View pointerEvents="none" style={[styles.hintWrap, { top: OY + PAD + H + 8, left: PAD, width: W }]}>
+          <Text style={styles.hint}>{hint}</Text>
+        </View>
       </View>
+
+      {editable ? (
+        <View style={{ width: W, marginLeft: PAD, marginTop: 2 }}>
+          <TextInput
+            value={msg}
+            onChangeText={(t) => {
+              setMsg(t);
+              onMessageChange?.(t);
+            }}
+            editable={hintPhase === 0}
+            multiline
+            maxLength={110}
+            placeholder="Write your message…"
+            placeholderTextColor="rgba(216,185,106,0.45)"
+            style={[styles.input, { minHeight: 54, textAlignVertical: "top", opacity: hintPhase === 0 ? 1 : 0.45 }]}
+          />
+          <View style={{ flexDirection: "row", alignItems: "center", marginTop: 8 }}>
+            <Text style={styles.inputLabel}>Seal initials</Text>
+            <TextInput
+              value={ini}
+              onChangeText={(t) => {
+                const v = t.slice(0, 3).toUpperCase();
+                setIni(v);
+                onLabelChange?.(v);
+              }}
+              editable={hintPhase === 0}
+              maxLength={3}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              placeholder="RW"
+              placeholderTextColor="rgba(216,185,106,0.45)"
+              style={[styles.input, { width: 78, textAlign: "center", marginLeft: 10, opacity: hintPhase === 0 ? 1 : 0.45 }]}
+            />
+          </View>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -958,5 +1119,16 @@ export function WaxSeal({
 const styles = StyleSheet.create({
   center: { alignItems: "center", justifyContent: "center" },
   hintWrap: { position: "absolute", alignItems: "center" },
+  input: {
+    backgroundColor: "rgba(255,255,255,0.05)",
+    borderWidth: 1,
+    borderColor: "rgba(216,185,106,0.35)",
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    color: "#f3e6c4",
+    fontSize: 14,
+  },
+  inputLabel: { color: "#c9a85a", fontSize: 11.5, letterSpacing: 1.2, textTransform: "uppercase", fontWeight: "600" },
   hint: { color: "#c9a85a", fontSize: 11.5, letterSpacing: 1.2, textTransform: "uppercase", fontWeight: "600" },
 });

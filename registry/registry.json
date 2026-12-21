@@ -862,7 +862,7 @@
       ]
     },
     "wax-seal": {
-      "description": "Hold to melt wax, release to stamp an embossed seal, tap or drag to crack it open.",
+      "description": "Type a message, pour the wax, press a brass stamp into it, then break the seal to reveal your letter.",
       "files": [
         "demo/components/glint/wax-seal.tsx"
       ],
