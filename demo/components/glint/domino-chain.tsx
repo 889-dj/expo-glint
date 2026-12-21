@@ -13,8 +13,8 @@ import { useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } f
  * it lands upright.
  *
  * Controlled: pass `step` (0..steps = how many dominoes have fallen; the last fallen one leans on the next, still upright) and
- * `onStepChange`. Uncontrolled: leave `step` out and tap the row to advance
- * (after the last step a tap stands them all up again).
+ * `onStepChange`. Uncontrolled: leave `step` out and tap the row; the whole chain
+ * topples in order, and the next tap stands them all up again.
  *
  * Dependencies: react-native-reanimated, @shopify/react-native-skia
  */
@@ -441,7 +441,8 @@ export function DominoChain({
   const onEnd = () => {
     if (g.current.moved > 12) return;
     const c = curRef.current;
-    const next = c >= n ? 0 : c + 1;
+    // Uncontrolled: one tap runs the whole chain; the next tap stands it all up.
+    const next = c >= n ? 0 : controlled ? c + 1 : n;
     if (!controlled) {
       curRef.current = next;
       target.value = next;
