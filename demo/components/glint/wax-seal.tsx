@@ -342,7 +342,11 @@ function Letter({ left, top, w, h, u, label, heading, message, detail, signature
           borderRadius: 3,
           backgroundColor: "#f8f1de",
           overflow: "hidden",
-          boxShadow: "0px 12px 28px rgba(0,0,0,0.5), 0px 2px 5px rgba(0,0,0,0.35)",
+          elevation: 8,
+          shadowColor: "#000",
+          shadowOpacity: 0.45,
+          shadowRadius: 14,
+          shadowOffset: { width: 0, height: 8 },
         },
         anim,
       ]}
@@ -836,7 +840,12 @@ export function WaxSeal({
   const flapFoilOp = useDerivedValue(() => smooth(0.15, 0.4, flapS.value));
   const flapFrontShade = useDerivedValue(() => 0.55 * (1 - Math.abs(flapS.value)) * (1 - Math.abs(flapS.value)));
   const flapBackShade = useDerivedValue(() => 0.5 * Math.pow(1 - Math.abs(flapS.value), 1.5) + 0.06);
-  const flapBackTf = useDerivedValue(() => [{ translateY: EY }, { scaleY: flapS.value }, { translateY: -EY }]);
+  const ringPath = useMemo(() => {
+    const b = Skia.PathBuilder.Make();
+    b.addCircle(cx, cy, R * 1.12);
+    return b.build();
+  }, [cx, cy, R]);
+  const flapBackTf = useDerivedValue(() => [{ translateY: EY }, { scaleY: Math.abs(flapS.value) < 0.002 ? 0.002 : flapS.value }, { translateY: -EY }]);
   const innerShadeOp = useDerivedValue(() => smooth(0.95, 0.2, flapS.value));
 
   // letter
@@ -1257,9 +1266,9 @@ export function WaxSeal({
         </RoundedRect>
 
         {/* where the stamp has to go */}
-        <Circle cx={cx} cy={cy} r={R * 1.12} style="stroke" strokeWidth={1.4} color="#ecd27e" opacity={ringOp}>
+        <Path path={ringPath} style="stroke" strokeWidth={1.4} color="#ecd27e" opacity={ringOp}>
           <DashPathEffect intervals={[5, 6]} />
-        </Circle>
+        </Path>
 
         {/* seal shadow */}
         <Group transform={shadowTf} opacity={shadowOp}>
