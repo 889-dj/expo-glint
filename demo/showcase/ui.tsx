@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Canvas, Fill, RadialGradient, vec } from "@shopify/react-native-skia";
 import { colors } from "./theme";
@@ -119,12 +119,25 @@ export function VariantPicker({ items }: { items: { label: string; node: React.R
   const [i, setI] = useState(0);
   const insets = useSafeAreaInsets();
   const cur = items[Math.min(i, items.length - 1)];
+  // Inside the docs site the chips live in its Customize panel: report the versions up and listen for the choice.
+  const embedded = Platform.OS === "web" && typeof window !== "undefined" && window.parent !== window && /[?&]demo=/.test(window.location.search);
+  const labels = items.map((it) => it.label).join("|");
+  useEffect(() => {
+    if (!embedded) return;
+    const onMsg = (e: MessageEvent) => {
+      const d = e.data as { type?: string; index?: number } | null;
+      if (d && d.type === "glint-variant" && typeof d.index === "number") setI(d.index);
+    };
+    window.addEventListener("message", onMsg);
+    window.parent.postMessage({ type: "glint-variants", labels: labels.split("|") }, "*");
+    return () => window.removeEventListener("message", onMsg);
+  }, [embedded, labels]);
   return (
     <View style={{ flex: 1 }}>
       <View key={cur.label} style={{ flex: 1 }}>
         {cur.node}
       </View>
-      <View style={{ position: "absolute", top: insets.top + 66, left: 0, right: 0 }} pointerEvents="box-none">
+      {embedded ? null : <View style={{ position: "absolute", top: insets.top + 66, left: 0, right: 0 }} pointerEvents="box-none">
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
           {items.map((it, k) => (
             <Pressable
@@ -144,7 +157,7 @@ export function VariantPicker({ items }: { items: { label: string; node: React.R
             </Pressable>
           ))}
         </ScrollView>
-      </View>
+      </View>}
     </View>
   );
 }

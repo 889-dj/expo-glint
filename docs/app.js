@@ -210,6 +210,8 @@
 
 
   // ---- Customize panel: live prop controls that drive the embedded demo ----------------
+  var VARIANT_IDS = ["slide-confirm", "hold-button", "marquee", "shimmer-skeleton", "loading-dots", "confetti-burst", "toast-stack"];
+  var vstate = { labels: [], index: 0 };
   var custom = {}; // component id -> { prop: value }
   function pascal(id) { return id.split("-").map(function (p) { return p.charAt(0).toUpperCase() + p.slice(1); }).join(""); }
   function curVals(c) { return custom[c.id] || (custom[c.id] = {}); }
@@ -236,9 +238,21 @@
       (k.type === "range" ? '<span class="cval" data-val="' + k.name + '">' + v + "</span>" : "") + input + "</label>";
   }
   function customizeHtml(c) {
-    return '<aside class="custom"><div class="custom-head"><b>Customize</b><button class="copy" data-reset="1">Reset</button></div>' +
+    vstate = { labels: [], index: 0 };
+    return '<aside class="custom"><div id="vpick" class="vpick"></div>' + (c.controls ?
+      '<div id="ctrls"><div class="custom-head"><b>Customize</b><button class="copy" data-reset="1">Reset</button></div>' +
       c.controls.map(function (k) { return ctrlRow(c, k); }).join("") +
-      '<div class="snip"><div class="bar"><span>Your props</span><button class="copy" data-copy-snip="1">Copy</button></div><pre id="snip">' + esc(snippet(c)) + "</pre></div></aside>";
+      '<div class="snip"><div class="bar"><span>Your props</span><button class="copy" data-copy-snip="1">Copy</button></div><pre id="snip">' + esc(snippet(c)) + "</pre></div></div>" : "") + "</aside>";
+  }
+  function drawVariants() {
+    var box = document.getElementById("vpick"); if (!box) return;
+    var many = vstate.labels.length > 1;
+    box.innerHTML = many ? '<div class="custom-head"><b>Version</b></div><div class="vchips">' + vstate.labels.map(function (l, i) {
+      return '<button class="vchip' + (i === vstate.index ? " on" : "") + '" data-variant="' + i + '">' + esc(l) + "</button>";
+    }).join("") + "</div>" : "";
+    // Props only belong to the original version; the alternatives have nothing to customize.
+    var ct = document.getElementById("ctrls"); if (ct) ct.style.display = vstate.index === 0 ? "" : "none";
+    var al = document.querySelector(".custom"); if (al) al.style.display = (many || ct) ? "" : "none";
   }
   function pushProps() {
     var r = route(); if (r.name !== "component") return;
@@ -259,7 +273,11 @@
   }
   document.addEventListener("input", onCtrl);
   document.addEventListener("change", onCtrl);
-  window.addEventListener("message", function (e) { if (e.data && e.data.type === "glint-ready") pushProps(); });
+  window.addEventListener("message", function (e) {
+    if (!e.data) return;
+    if (e.data.type === "glint-ready") pushProps();
+    else if (e.data.type === "glint-variants") { vstate = { labels: e.data.labels, index: 0 }; drawVariants(); }
+  });
 
   function renderComponent(c) {
     var html = '<div class="page"><div class="crumb"><a href="#/components">Components</a> / ' + c.category + "</div>" +
@@ -276,7 +294,7 @@
         '<div class="empty"><button class="btn" data-tab="snack">Open in Snack →</button></div>';
     } else if (tab === "preview") {
       html += '<div class="note"><b>Live in your browser.</b> This is the real component, drawn with Skia\'s WebAssembly build. Click and drag on it. It runs smoother on a phone, and the <b>Try in Snack</b> tab opens it in Expo Go.</div>' +
-        '<div class="stage' + (c.controls ? " has-custom" : "") + '"><div class="phone"><iframe title="' + esc(c.name) + ' preview" src="' + APPBASE + '?demo=' + c.id + '" loading="lazy"></iframe></div>' + (c.controls ? customizeHtml(c) : "") + "</div>";
+        '<div class="stage' + (c.controls || VARIANT_IDS.indexOf(c.id) >= 0 ? " has-custom" : "") + '"><div class="phone"><iframe title="' + esc(c.name) + ' preview" src="' + APPBASE + '?demo=' + c.id + '" loading="lazy"></iframe></div>' + ((c.controls || VARIANT_IDS.indexOf(c.id) >= 0) ? customizeHtml(c) : "") + "</div>";
     } else if (tab === "snack") {
       html += '<div class="note"><b>Runs in an Expo Snack.</b> ' +
         (c.skia
@@ -327,6 +345,12 @@
     var r = route();
     if (t.dataset.tab) { tab = t.dataset.tab; renderComponent(byId[r.id]); return; }
     if (t.dataset.file) { activeFile = +t.dataset.file; renderComponent(byId[r.id]); return; }
+    if (t.dataset.variant !== undefined) {
+      vstate.index = +t.dataset.variant; drawVariants();
+      var fr = document.querySelector(".phone iframe");
+      if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: "glint-variant", index: vstate.index }, "*");
+      return;
+    }
     if (t.hasAttribute("data-reset")) { custom[r.id] = {}; renderComponent(byId[r.id]); pushProps(); return; }
     var text = null;
     if (t.hasAttribute("data-copy-snip")) text = snippet(byId[r.id]);
