@@ -82,6 +82,29 @@ function appFor(id, ex) {
 const NO_WEB = new Set(["flow-gallery", "gradient-text", "shiny-text", "chromatic-image", "pixel-transition", "liquid-glass", "glass-reveal", "camera-island", "crumple-delete", "ink-reveal"]);
 
 const CONTROLS = JSON.parse(fs.readFileSync(path.join(here, "..", "registry", "controls.json"), "utf8"));
+
+// Alternative versions of a component are separate components in their own files (not a prop).
+const VARIANT_GROUPS = {
+  "slide-confirm": [["Key & Lock", "slide-confirm-key"], ["Ripcord", "slide-confirm-ripcord"], ["Rail Lever", "slide-confirm-lever"]],
+  "hold-button": [["Fuse", "hold-button-fuse"], ["Pressure Gauge", "hold-button-gauge"], ["Glass Pane", "hold-button-pane"]],
+  marquee: [["Theatre Lights", "marquee-lights"], ["Ticker Tape", "marquee-tape"], ["LED Matrix", "marquee-matrix"]],
+  "shimmer-skeleton": [["Flashlight", "shimmer-flashlight"], ["Blueprint", "shimmer-blueprint"]],
+  "loading-dots": [["Marble Run", "loading-dots-marble"], ["Squash & Bounce", "loading-dots-bounce"], ["Sand", "loading-dots-sand"]],
+  "confetti-burst": [["Party Popper", "confetti-popper"], ["Champagne", "confetti-champagne"], ["Piñata", "confetti-pinata"]],
+  "toast-stack": [["Corkboard", "toast-corkboard"], ["Toaster", "toast-toaster"]],
+};
+function variantsFor(id) {
+  const g = VARIANT_GROUPS[id];
+  if (!g) return null;
+  return g.map(([label, file]) => {
+    const name = file.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join("");
+    const src = read(`demo/components/glint/${file}.tsx`);
+    const m = src.match(new RegExp(`export type ${name}Props = \\{([\\s\\S]*?)\\n\\};`));
+    const props = m ? [...m[1].matchAll(/^  (\w+)\??:/gm)].map((x) => x[1]) : [];
+    return { label, name, file, props };
+  });
+}
+
 const components = [];
 const missing = [];
 for (const [id, entry] of Object.entries(registry.components)) {
@@ -117,6 +140,7 @@ for (const [id, entry] of Object.entries(registry.components)) {
     files,
     example: appFor(id, ex),
     controls: CONTROLS[id] ?? null,
+    variants: variantsFor(id),
   });
 }
 

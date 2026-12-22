@@ -247,7 +247,7 @@
   function drawVariants() {
     var box = document.getElementById("vpick"); if (!box) return;
     var many = vstate.labels.length > 1;
-    box.innerHTML = many ? '<div class="custom-head"><b>Version</b></div><div class="vchips">' + vstate.labels.map(function (l, i) {
+    box.innerHTML = many ? '<div class="custom-head"><b>Version</b><a class="vlink" data-gotoprops="1" href="#">Import names</a></div><div class="vchips">' + vstate.labels.map(function (l, i) {
       return '<button class="vchip' + (i === vstate.index ? " on" : "") + '" data-variant="' + i + '">' + esc(l) + "</button>";
     }).join("") + "</div>" : "";
     // Props only belong to the original version; the alternatives have nothing to customize.
@@ -310,6 +310,14 @@
     } else if (tab === "usage") {
       html += '<div class="code"><div class="bar"><span>App.tsx</span><button class="copy" data-copy-example="1">Copy</button></div><pre><code class="language-typescript">' + esc(c.example) + "</code></pre></div>";
     } else {
+      if (c.variants) {
+        html += '<h3 class="vh">Versions</h3><p class="deps vsub">Each version is its own component in its own file, not a prop. <code>add ' + esc(c.id) + '</code> copies them all. Import the one you want:</p>' +
+          '<div class="vlist">' + c.variants.map(function (v) {
+            return '<div class="vcard"><div class="vtop"><b>' + esc(v.label) + '</b><code>' + esc(v.name) + '</code></div>' +
+              '<pre class="vimp">import { ' + esc(v.name) + ' } from "./glint/' + esc(v.file) + '";</pre>' +
+              '<div class="chips">' + v.props.map(function (p) { return "<span>" + esc(p) + "</span>"; }).join("") + "</div></div>";
+          }).join("") + '</div><h3 class="vh">Original</h3>';
+      }
       html += '<div class="chips">' + c.props.map(function (p) { return "<span>" + esc(p) + "</span>"; }).join("") + "</div>" +
         '<p class="deps">The full prop types are at the top of the source file. Dependencies: ' + c.dependencies.map(function (d) { return "<code>" + esc(d) + "</code>"; }).join(", ") + ".</p>";
     }
@@ -340,6 +348,8 @@
   document.addEventListener("click", function (e) {
     var cat = e.target.closest("[data-cat]");
     if (cat && cat.dataset.cat) { catFilter = cat.dataset.cat; if (route().name === "components") { e.preventDefault(); renderComponents(); } return; }
+    var gp = e.target.closest("[data-gotoprops]");
+    if (gp) { e.preventDefault(); tab = "props"; renderComponent(byId[route().id]); return; }
     var t = e.target.closest("button");
     if (!t) return;
     var r = route();
