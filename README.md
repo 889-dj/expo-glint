@@ -1,77 +1,124 @@
-# expo-glint
+<div align="center">
 
-Copy-paste animated components for Expo / React Native, powered by Skia and Reanimated — think React Bits / Aceternity UI, for mobile.
+# ✦ expo-glint
 
-## Layout
-- `demo/` — Expo demo app; components live in `demo/components/glint/`
-- `registry/registry.json` — component manifest
-- `packages/cli/` — `expo-glint list | add <name>`
+**Animated, tactile components for Expo and React Native. Copy them into your app and make them yours.**
 
-## Run the demo
+Built with [Skia](https://shopify.github.io/react-native-skia/) and [Reanimated](https://docs.swmansion.com/react-native-reanimated/). Think React Bits or Aceternity UI, but for mobile.
+
+[**Browse the components →**](https://889-dj.github.io/expo-glint/)
+
+<br />
+
+<a href="docs/media/crumple-delete.mp4">
+  <img src="docs/media/crumple-delete.png" alt="Crumple Delete: swipe a note and it screws itself into a paper ball, then gets lobbed into the bin" width="300" />
+</a>
+
+<sub>Crumple Delete. Swipe a note and it crumples under your finger. Let go and it's thrown in the bin. <a href="docs/media/crumple-delete.mp4">Watch the video</a>.</sub>
+
+</div>
+
+<br />
+
+## Why
+
+Most animation libraries give you a black box and a prop list. expo-glint gives you the source. Every component is one self-contained file that you copy into your project, so you can read it, change it and ship it, with nothing to lock you in.
+
+- **Feels physical.** Paper crumples, wax melts, dominoes topple and glass fogs. The components react to your finger instead of just looping.
+- **Runs on the UI thread.** Skia draws, Reanimated drives, and nothing waits on the JS thread.
+- **Copy and paste.** No runtime package to install, no theme provider, and no wrappers to fight.
+- **Typed.** Everything is TypeScript, with exported props types.
+- **New ones keep arriving.** The library grows steadily, and the [docs site](https://889-dj.github.io/expo-glint/) always has the full, current list.
+
+## Quick start
+
+Requires an Expo project (SDK 58 and React Native 0.88 are what everything is checked against).
+
+**1. Install the two runtime dependencies**
+
 ```bash
-cd demo
-npx expo prebuild && npx expo run:ios   # or run:android (dev build; Skia may not be in Expo Go)
+npx expo install @shopify/react-native-skia react-native-reanimated react-native-worklets
 ```
 
-## Try the CLI locally
+**2. Add a component**
+
+The CLI is a single file with no dependencies. It copies the component into `components/glint/` and prints the install line for anything extra it needs:
+
 ```bash
-GLINT_REGISTRY=$(pwd) node packages/cli/bin/glint.mjs list
+curl -fsSL https://raw.githubusercontent.com/889-dj/expo-glint/main/packages/cli/bin/glint.mjs | node - add crumple-delete
 ```
 
-## Components
-- `aurora-background` — Skia shader aurora
-- `flow-gallery` — drifting curved image wall; drag to scroll and smudge, hold to lift
-- `plasma-background` — Skia shader plasma
-- `shuffle-text` — scramble-then-resolve text (no native deps)
-- `shiny-text` — Skia text with a sweeping highlight
-- `spotlight-card` — card with a light that follows your finger
-- `starfield-background` — parallax twinkling stars (Skia shader)
-- `gradient-text` — flowing, seamlessly looping gradient text (Skia)
-- `split-text` — staggered letter/word reveal
-- `count-up` — UI-thread number counter
-- `marquee` — endless seamless scroller
-- `tilt-card` — 3D tilt toward your finger
-- `border-beam` — comet of light around a card's border (Skia)
-- `orbs-background` — soft drifting gradient blobs (Skia)
-- `dock` — macOS-style magnifying icon row
-- `click-spark` — tap bursts of sparks (Skia)
-- `glitch-text` — periodic red/cyan glitch
-- `goo-trail` — gooey metaball finger trail (Skia)
-- `particles-background` — drifting particles that flee your finger (Skia)
-- `dot-grid` — dots that swell and shove aside around your finger (Skia shader)
-- `swipe-deck` — swipeable card stack
-- `rotating-text` — inline word cycler
-- `type-text` — typewriter with cursor
-- `grain-overlay` — film grain overlay (Skia shader)
-- `wave-text` — letters on a sine wave
-- `number-ticker` — odometer digits that roll
-- `progress-ring` — gradient circular progress (Skia)
-- `confetti-burst` — fire-on-demand confetti (Skia)
-- `shimmer-skeleton` — loading shimmer blocks (Skia)
-- `ripple-water` — touch ripples on a calm surface (Skia shader)
-- `flip-card` — tap-to-flip 3D card
-- `magnetic-button` — button that leans toward your finger
-- `pulse-rings` — radar-style expanding rings
-- `sparkles` — twinkling stars around anything (Skia)
-- `meteors` — falling streaks with fading tails (Skia)
-- `mesh-gradient` — drifting four-color mesh (Skia shader)
-- `ripple-button` — ink ripple from the touch point
-- `loading-dots` — travelling-wave dots
-- `hold-button` — press and hold to confirm
-- `slide-confirm` — slide the knob to confirm
-- `morph-blob` — shape-shifting gradient blob (Skia)
-- `fireflies` — drifting, twinkling glow dots (Skia)
+To see everything available, use `list`:
 
-### Shared helper
-`use-drag-scrub.ts` makes drags scrub an animation with momentum. Aurora, Plasma, Orbs, Starfield and Marquee use it; the CLI copies it automatically.
+```bash
+curl -fsSL https://raw.githubusercontent.com/889-dj/expo-glint/main/packages/cli/bin/glint.mjs | node - list
+```
 
-## Docs site
+> The CLI isn't on npm yet, so `npx expo-glint add <name>` will work once it's published. The curl form above works today.
 
-`docs/` is a static site (no build step to serve it) with a page per component: install command, props, source, and a live in-browser preview (plus an Expo Snack for devices).
+**3. Use it**
 
-- After changing components or the showcase metadata: `node docs/build.mjs` (regenerates `docs/data.js`)
-- Examples shown on each page live in `docs/examples.mjs`; the Docs pages are in `docs/content.js`
-- `node docs/build.mjs` also writes `docs/llms.txt`, an index for coding agents
-- The live previews are the demo app exported for the web into `docs/app/`. Rebuild it after changing a component: `node docs/build-app.mjs`
-- Preview locally: `cd docs && python3 -m http.server 8000`, then open http://localhost:8000
-- Deploy: GitHub → Settings → Pages → Deploy from branch `main`, folder `/docs`
+```tsx
+import { CrumpleDelete } from "./components/glint/crumple-delete";
+
+export default function Notes() {
+  return (
+    <CrumpleDelete
+      items={[
+        { id: "1", title: "Call mum", subtitle: "Sunday", color: "#ec4899" },
+        { id: "2", title: "Water the plants", subtitle: "Every Friday", color: "#4ade80" },
+      ]}
+      onDelete={(id) => console.log("deleted", id)}
+    />
+  );
+}
+```
+
+Every component page on the docs site has the install command, props, full source and a live preview.
+
+## Try the demo app
+
+The demo app shows every component with its props and an install command.
+
+```bash
+git clone https://github.com/889-dj/expo-glint.git
+cd expo-glint/demo
+npm install
+npx expo start      # open in Expo Go
+```
+
+Skia and Reanimated ship with Expo Go for supported SDKs. If a native module is missing for your SDK, make a development build instead:
+
+```bash
+npx expo prebuild && npx expo run:ios   # or run:android
+```
+
+## Repository layout
+
+| Path | What's in it |
+| --- | --- |
+| `demo/` | Expo demo app. Components live in `demo/components/glint/` |
+| `registry/registry.json` | The manifest the CLI reads: files and dependencies per component |
+| `packages/cli/` | The `expo-glint` CLI (`list`, `add`) |
+| `docs/` | The static docs site, with live web previews |
+
+## Contributing
+
+Adding a component takes a few steps:
+
+1. Create `demo/components/glint/<id>.tsx` with one exported component and an exported `Props` type.
+2. Add a demo to `demo/showcase/demos.tsx` and an entry to `registry/registry.json`.
+3. Type-check with `cd demo && npx tsc --noEmit`.
+4. Rebuild the docs with `node docs/build.mjs && node docs/build-app.mjs`.
+
+Some house rules that keep components safe on devices:
+
+- Use `"worklet"` on any helper that runs inside a derived value or frame callback.
+- Never pass `NaN`, `undefined` or negative sizes to Skia shapes.
+- Keep drawing to the common Skia primitives (paths, gradients, circles, rounded rects) and test on a real device, not only on web.
+
+The docs site's Docs section has the full guide.
+
+## License
+
+MIT
