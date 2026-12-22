@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text } from "react-native";
 import { ToastCorkboard, type ToastCorkboardHandle } from "../../components/glint/toast-corkboard";
 import { ToastToaster, type ToastToasterHandle } from "../../components/glint/toast-toaster";
 import { Stage } from "../ui";
+import { useOverride } from "../overrides";
 
 /** Alternative versions of this component, shown as chips on its demo screen. */
 
@@ -30,7 +31,7 @@ function CorkboardDemo() {
   const n = useRef(3);
   return (
     <Stage a="#5a4630" b="#3a2a18">
-      <ToastCorkboard ref={ref} defaultToasts={DEFAULTS} duration={9000} />
+      <ToastCorkboard ref={ref} defaultToasts={DEFAULTS} duration={9000} {...useOverride("toast-corkboard")} />
       <AddButton onPress={() => ref.current?.show(SAMPLES[n.current++ % SAMPLES.length])} />
     </Stage>
   );
@@ -41,7 +42,7 @@ function ToasterDemo() {
   const n = useRef(3);
   return (
     <Stage a="#4b4f66" b="#2b3a4e">
-      <ToastToaster ref={ref} defaultToasts={DEFAULTS} duration={9000} />
+      <ToastToaster ref={ref} defaultToasts={DEFAULTS} duration={9000} {...useOverride("toast-toaster")} />
       <AddButton onPress={() => ref.current?.show(SAMPLES[n.current++ % SAMPLES.length])} />
     </Stage>
   );

@@ -1,0 +1,146 @@
+{
+  "loading-dots-marble": [
+    {
+      "name": "count",
+      "type": "range",
+      "default": 4,
+      "min": 2,
+      "max": 6,
+      "step": 1
+    },
+    {
+      "name": "size",
+      "type": "range",
+      "default": 22,
+      "min": 12,
+      "max": 36,
+      "step": 1
+    }
+  ],
+  "loading-dots-bounce": [
+    {
+      "name": "count",
+      "type": "range",
+      "default": 3,
+      "min": 1,
+      "max": 7,
+      "step": 1
+    },
+    {
+      "name": "size",
+      "type": "range",
+      "default": 18,
+      "min": 8,
+      "max": 32,
+      "step": 1
+    },
+    {
+      "name": "gap",
+      "type": "range",
+      "default": 14,
+      "min": 4,
+      "max": 30,
+      "step": 1
+    },
+    {
+      "name": "duration",
+      "type": "range",
+      "default": 1.1,
+      "min": 0.4,
+      "max": 3,
+      "step": 0.1
+    },
+    {
+      "name": "height",
+      "type": "range",
+      "default": 2.2,
+      "min": 0.5,
+      "max": 4,
+      "step": 0.1
+    }
+  ],
+  "loading-dots-sand": [
+    {
+      "name": "count",
+      "type": "range",
+      "default": 26,
+      "min": 6,
+      "max": 60,
+      "step": 1
+    },
+    {
+      "name": "size",
+      "type": "range",
+      "default": 60,
+      "min": 40,
+      "max": 120,
+      "step": 2
+    },
+    {
+      "name": "stoneColor",
+      "type": "color",
+      "default": "#5b5f6e"
+    }
+  ],
+  "shimmer-flashlight": [
+    {
+      "name": "baseColor",
+      "type": "color",
+      "default": "#151823"
+    },
+    {
+      "name": "lightColor",
+      "type": "color",
+      "default": "#cfe3ff"
+    },
+    {
+      "name": "motes",
+      "type": "range",
+      "default": 16,
+      "min": 0,
+      "max": 40,
+      "step": 1
+    },
+    {
+      "name": "duration",
+      "type": "range",
+      "default": 14,
+      "min": 4,
+      "max": 30,
+      "step": 1
+    }
+  ],
+  "shimmer-blueprint": [
+    {
+      "name": "baseColor",
+      "type": "color",
+      "default": "#0b2a5b"
+    },
+    {
+      "name": "lineColor",
+      "type": "color",
+      "default": "#5fe3ff"
+    },
+    {
+      "name": "duration",
+      "type": "range",
+      "default": 5200,
+      "min": 1500,
+      "max": 12000,
+      "step": 100
+    },
+    {
+      "name": "labels",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "name": "borderRadius",
+      "type": "range",
+      "default": 12,
+      "min": 0,
+      "max": 40,
+      "step": 1
+    }
+  ]
+}

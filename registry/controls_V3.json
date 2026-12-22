@@ -1,0 +1,22 @@
+{
+  "marquee-lights": [
+    { "name": "speed", "type": "range", "default": 50, "min": 0, "max": 200, "step": 5 },
+    { "name": "gap", "type": "range", "default": 32, "min": 8, "max": 120, "step": 2 },
+    { "name": "bulbColor", "type": "color", "default": "#ffb23e" },
+    { "name": "chaseSpeed", "type": "range", "default": 7, "min": 1, "max": 20, "step": 1 },
+    { "name": "reverse", "type": "boolean", "default": false }
+  ],
+  "marquee-tape": [
+    { "name": "speed", "type": "range", "default": 60, "min": 0, "max": 250, "step": 5 },
+    { "name": "gap", "type": "range", "default": 44, "min": 8, "max": 140, "step": 2 },
+    { "name": "paper", "type": "color", "default": "#f2e8cc" },
+    { "name": "reverse", "type": "boolean", "default": false }
+  ],
+  "marquee-matrix": [
+    { "name": "speed", "type": "range", "default": 60, "min": 0, "max": 250, "step": 5 },
+    { "name": "color", "type": "select", "default": "amber", "options": ["amber", "green", "red", "blue"] },
+    { "name": "pitch", "type": "range", "default": 11, "min": 6, "max": 18, "step": 1 },
+    { "name": "gap", "type": "range", "default": 10, "min": 2, "max": 40, "step": 1 },
+    { "name": "reverse", "type": "boolean", "default": false }
+  ]
+}

@@ -4,6 +4,7 @@ import { ConfettiPopper } from "../../components/glint/confetti-popper";
 import { ConfettiChampagne } from "../../components/glint/confetti-champagne";
 import { ConfettiPinata } from "../../components/glint/confetti-pinata";
 import { Stage } from "../ui";
+import { useOverride } from "../overrides";
 
 /** A pill button sitting at the bottom of a stage. */
 function PillButton({ label, onPress }: { label: string; onPress: () => void }) {
@@ -24,7 +25,7 @@ function PopperDemo() {
         {null}
       </Stage>
       <View style={styles.area} pointerEvents="none">
-        <ConfettiPopper trigger={n} />
+        <ConfettiPopper trigger={n} {...useOverride("confetti-popper")} />
       </View>
       <PillButton label="Pop it" onPress={() => setN((x) => x + 1)} />
     </View>
@@ -39,7 +40,7 @@ function ChampagneDemo() {
         {null}
       </Stage>
       <View style={styles.full} pointerEvents="none">
-        <ConfettiChampagne trigger={n} origin={{ x: 0.5, y: 0.6 }} floorInset={120} />
+        <ConfettiChampagne trigger={n} origin={{ x: 0.5, y: 0.6 }} floorInset={120} {...useOverride("confetti-champagne")} />
       </View>
       <PillButton label="Pop the cork" onPress={() => setN((x) => x + 1)} />
     </View>
@@ -54,7 +55,7 @@ function PinataDemo() {
         {null}
       </Stage>
       <View style={styles.full} pointerEvents="none">
-        <ConfettiPinata trigger={n} floorInset={130} />
+        <ConfettiPinata trigger={n} floorInset={130} {...useOverride("confetti-pinata")} />
       </View>
       <PillButton label="Hit it" onPress={() => setN((x) => x + 1)} />
     </View>

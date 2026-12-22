@@ -101,7 +101,7 @@ function variantsFor(id) {
     const src = read(`demo/components/glint/${file}.tsx`);
     const m = src.match(new RegExp(`export type ${name}Props = \\{([\\s\\S]*?)\\n\\};`));
     const props = m ? [...m[1].matchAll(/^  (\w+)\??:/gm)].map((x) => x[1]) : [];
-    return { label, name, file, props };
+    return { label, name, file, props, controls: CONTROLS[file] ?? null };
   });
 }
 

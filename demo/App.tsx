@@ -7,7 +7,7 @@ import { DemoScreen, NATIVE_ONLY, NativeOnlyNote } from "./showcase/DemoScreen";
 import { DEMOS } from "./showcase/demos";
 import { colors } from "./showcase/theme";
 import { VariantPicker } from "./showcase/ui";
-import { applyProps } from "./showcase/overrides";
+import { applyProps, OverrideContext } from "./showcase/overrides";
 import { TARGETS } from "./showcase/targets";
 import { VARIANTS as V_SLIDE } from "./showcase/variants/slide-confirm";
 import { VARIANTS as V_HOLD } from "./showcase/variants/hold-button";
@@ -42,15 +42,15 @@ export default function App() {
   const lab = labId();
   const standalone = standaloneId();
   const [openId, setOpenId] = useState<string | null>(null);
-  const [overrides, setOverrides] = useState<Record<string, unknown>>({});
+  const [overrides, setOverrides] = useState<{ target?: string; props: Record<string, unknown> }>({ props: {} });
   const demo = DEMOS.find((d) => d.id === openId) ?? null;
 
   // Docs site: the Customize panel posts prop values here, and we tell it when we are ready.
   useEffect(() => {
     if (Platform.OS !== "web" || typeof window === "undefined" || !standalone) return;
     const onMsg = (e: MessageEvent) => {
-      const d = e.data as { type?: string; props?: Record<string, unknown> } | null;
-      if (d && d.type === "glint-props" && d.props) setOverrides(d.props);
+      const d = e.data as { type?: string; target?: string; props?: Record<string, unknown> } | null;
+      if (d && d.type === "glint-props" && d.props) setOverrides({ target: d.target, props: d.props });
     };
     window.addEventListener("message", onMsg);
     window.parent?.postMessage({ type: "glint-ready", id: standalone }, "*");
@@ -82,7 +82,7 @@ export default function App() {
     const only = DEMOS.find((d) => d.id === standalone);
     return (
       <SafeAreaProvider>
-        <View style={styles.root}>{only ? (NATIVE_ONLY.includes(only.id) ? <NativeOnlyNote /> : applyProps(only.render(), TARGETS[only.id], overrides)) : null}</View>
+        <View style={styles.root}>{only ? (NATIVE_ONLY.includes(only.id) ? <NativeOnlyNote /> : <OverrideContext.Provider value={overrides}>{applyProps(only.render(), TARGETS[overrides.target ?? only.id], overrides.props)}</OverrideContext.Provider>) : null}</View>
       </SafeAreaProvider>
     );
   }

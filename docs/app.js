@@ -212,23 +212,32 @@
   // ---- Customize panel: live prop controls that drive the embedded demo ----------------
   var VARIANT_IDS = ["slide-confirm", "hold-button", "marquee", "shimmer-skeleton", "loading-dots", "confetti-burst", "toast-stack"];
   var vstate = { labels: [], index: 0 };
-  var custom = {}; // component id -> { prop: value }
+  var custom = {}; // target key (component id or variant file) -> { prop: value }
   function pascal(id) { return id.split("-").map(function (p) { return p.charAt(0).toUpperCase() + p.slice(1); }).join(""); }
-  function curVals(c) { return custom[c.id] || (custom[c.id] = {}); }
-  function changed(c) {
-    var out = {}, v = curVals(c);
-    c.controls.forEach(function (k) { if (k.name in v && v[k.name] !== k.default) out[k.name] = v[k.name]; });
+  // What the panel currently edits: the original component, or the selected alternative version.
+  function cur(c) {
+    if (vstate.index > 0 && c.variants && c.variants[vstate.index - 1]) {
+      var v = c.variants[vstate.index - 1];
+      return { key: v.file, name: v.name, controls: v.controls || [] };
+    }
+    return { key: c.id, name: pascal(c.id), controls: c.controls || [] };
+  }
+  function hasPanel(c) { return !!c.controls || VARIANT_IDS.indexOf(c.id) >= 0; }
+  function curVals(t) { return custom[t.key] || (custom[t.key] = {}); }
+  function changed(t) {
+    var out = {}, v = curVals(t);
+    t.controls.forEach(function (k) { if (k.name in v && v[k.name] !== k.default) out[k.name] = v[k.name]; });
     return out;
   }
-  function snippet(c) {
-    var ch = changed(c), parts = Object.keys(ch).map(function (k) {
+  function snippet(t) {
+    var ch = changed(t), parts = Object.keys(ch).map(function (k) {
       var v = ch[k];
       return k + "=" + (typeof v === "string" ? JSON.stringify(v) : "{" + v + "}");
     });
-    return "<" + pascal(c.id) + (parts.length ? "\n  " + parts.join("\n  ") + "\n" : " ") + "/>";
+    return "<" + t.name + (parts.length ? "\n  " + parts.join("\n  ") + "\n" : " ") + "/>";
   }
-  function ctrlRow(c, k) {
-    var v = k.name in curVals(c) ? curVals(c)[k.name] : k.default, id = "ct-" + k.name, input;
+  function ctrlRow(t, k) {
+    var v = k.name in curVals(t) ? curVals(t)[k.name] : k.default, id = "ct-" + k.name, input;
     if (k.type === "range") input = '<input type="range" id="' + id + '" data-ctrl="' + k.name + '" min="' + k.min + '" max="' + k.max + '" step="' + k.step + '" value="' + v + '">';
     else if (k.type === "color") input = '<input type="color" id="' + id + '" data-ctrl="' + k.name + '" value="' + esc(String(v)) + '">';
     else if (k.type === "boolean") input = '<input type="checkbox" id="' + id + '" data-ctrl="' + k.name + '"' + (v ? " checked" : "") + ">";
@@ -237,38 +246,42 @@
     return '<label class="crow' + (k.type === "text" ? " wide" : "") + '" for="' + id + '"><span class="cname">' + esc(k.name) + '</span>' +
       (k.type === "range" ? '<span class="cval" data-val="' + k.name + '">' + v + "</span>" : "") + input + "</label>";
   }
+  function ctrlsHtml(c) {
+    var t = cur(c);
+    return '<div class="custom-head"><b>' + (t.controls.length ? "Customize" : "Your props") + '</b>' + (t.controls.length ? '<button class="copy" data-reset="1">Reset</button>' : "") + "</div>" +
+      t.controls.map(function (k) { return ctrlRow(t, k); }).join("") +
+      '<div class="snip"><div class="bar"><span>' + (t.controls.length ? "Your props" : "Usage") + '</span><button class="copy" data-copy-snip="1">Copy</button></div><pre id="snip">' + esc(snippet(t)) + "</pre></div>";
+  }
   function customizeHtml(c) {
     vstate = { labels: [], index: 0 };
-    return '<aside class="custom"><div id="vpick" class="vpick"></div>' + (c.controls ?
-      '<div id="ctrls"><div class="custom-head"><b>Customize</b><button class="copy" data-reset="1">Reset</button></div>' +
-      c.controls.map(function (k) { return ctrlRow(c, k); }).join("") +
-      '<div class="snip"><div class="bar"><span>Your props</span><button class="copy" data-copy-snip="1">Copy</button></div><pre id="snip">' + esc(snippet(c)) + "</pre></div></div>" : "") + "</aside>";
+    return '<aside class="custom"><div id="vpick" class="vpick"></div><div id="ctrls">' + ctrlsHtml(c) + "</div></aside>";
   }
   function drawVariants() {
     var box = document.getElementById("vpick"); if (!box) return;
+    var r = route(), c = byId[r.id];
     var many = vstate.labels.length > 1;
     box.innerHTML = many ? '<div class="custom-head"><b>Version</b><a class="vlink" data-gotoprops="1" href="#">Import names</a></div><div class="vchips">' + vstate.labels.map(function (l, i) {
       return '<button class="vchip' + (i === vstate.index ? " on" : "") + '" data-variant="' + i + '">' + esc(l) + "</button>";
     }).join("") + "</div>" : "";
-    // Props only belong to the original version; the alternatives have nothing to customize.
-    var ct = document.getElementById("ctrls"); if (ct) ct.style.display = vstate.index === 0 ? "" : "none";
-    var al = document.querySelector(".custom"); if (al) al.style.display = (many || ct) ? "" : "none";
+    var ct = document.getElementById("ctrls"); if (ct && c) ct.innerHTML = ctrlsHtml(c);
   }
   function pushProps() {
     var r = route(); if (r.name !== "component") return;
-    var c = byId[r.id]; if (!c || !c.controls) return;
-    var f = document.querySelector(".phone iframe");
-    if (f && f.contentWindow) f.contentWindow.postMessage({ type: "glint-props", props: changed(c) }, "*");
+    var c = byId[r.id]; if (!c || !hasPanel(c)) return;
+    var t = cur(c), f = document.querySelector(".phone iframe");
+    if (f && f.contentWindow) f.contentWindow.postMessage({ type: "glint-props", target: t.key, props: changed(t) }, "*");
   }
   function onCtrl(e) {
-    var t = e.target, name = t && t.getAttribute && t.getAttribute("data-ctrl");
+    var t0 = e.target, name = t0 && t0.getAttribute && t0.getAttribute("data-ctrl");
     if (!name) return;
-    var r = route(), c = byId[r.id]; if (!c || !c.controls) return;
-    var k = c.controls.filter(function (x) { return x.name === name; })[0];
-    var v = t.type === "checkbox" ? t.checked : k.type === "range" ? parseFloat(t.value) : t.value;
-    curVals(c)[name] = v;
+    var r = route(), c = byId[r.id]; if (!c) return;
+    var t = cur(c);
+    var k = t.controls.filter(function (x) { return x.name === name; })[0];
+    if (!k) return;
+    var v = t0.type === "checkbox" ? t0.checked : k.type === "range" ? parseFloat(t0.value) : t0.value;
+    curVals(t)[name] = v;
     var out = document.querySelector('[data-val="' + name + '"]'); if (out) out.textContent = v;
-    var sn = document.getElementById("snip"); if (sn) sn.textContent = snippet(c);
+    var sn = document.getElementById("snip"); if (sn) sn.textContent = snippet(t);
     pushProps();
   }
   document.addEventListener("input", onCtrl);
@@ -294,7 +307,7 @@
         '<div class="empty"><button class="btn" data-tab="snack">Open in Snack →</button></div>';
     } else if (tab === "preview") {
       html += '<div class="note"><b>Live in your browser.</b> This is the real component, drawn with Skia\'s WebAssembly build. Click and drag on it. It runs smoother on a phone, and the <b>Try in Snack</b> tab opens it in Expo Go.</div>' +
-        '<div class="stage' + (c.controls || VARIANT_IDS.indexOf(c.id) >= 0 ? " has-custom" : "") + '"><div class="phone"><iframe title="' + esc(c.name) + ' preview" src="' + APPBASE + '?demo=' + c.id + '" loading="lazy"></iframe></div>' + ((c.controls || VARIANT_IDS.indexOf(c.id) >= 0) ? customizeHtml(c) : "") + "</div>";
+        '<div class="stage' + (hasPanel(c) ? " has-custom" : "") + '"><div class="phone"><iframe title="' + esc(c.name) + ' preview" src="' + APPBASE + '?demo=' + c.id + '" loading="lazy"></iframe></div>' + (hasPanel(c) ? customizeHtml(c) : "") + "</div>";
     } else if (tab === "snack") {
       html += '<div class="note"><b>Runs in an Expo Snack.</b> ' +
         (c.skia
@@ -359,11 +372,12 @@
       vstate.index = +t.dataset.variant; drawVariants();
       var fr = document.querySelector(".phone iframe");
       if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: "glint-variant", index: vstate.index }, "*");
+      pushProps();
       return;
     }
-    if (t.hasAttribute("data-reset")) { custom[r.id] = {}; renderComponent(byId[r.id]); pushProps(); return; }
+    if (t.hasAttribute("data-reset")) { custom[cur(byId[r.id]).key] = {}; var keep = vstate.index; renderComponent(byId[r.id]); vstate.index = keep; return; }
     var text = null;
-    if (t.hasAttribute("data-copy-snip")) text = snippet(byId[r.id]);
+    if (t.hasAttribute("data-copy-snip")) text = snippet(cur(byId[r.id]));
     else if (t.hasAttribute("data-copy")) text = t.dataset.copy;
     else if (t.hasAttribute("data-copy-file")) text = byId[r.id].files[+t.dataset.copyFile].contents;
     else if (t.hasAttribute("data-copy-example")) text = byId[r.id].example;

@@ -1328,5 +1328,598 @@
       "max": 440,
       "step": 10
     }
+  ],
+  "slide-confirm-key": [
+    {
+      "name": "label",
+      "type": "text",
+      "default": "Slide to unlock"
+    },
+    {
+      "name": "doneLabel",
+      "type": "text",
+      "default": "Unlocked"
+    },
+    {
+      "name": "resetAfter",
+      "type": "range",
+      "default": 2200,
+      "min": 0,
+      "max": 6000,
+      "step": 100
+    }
+  ],
+  "slide-confirm-ripcord": [
+    {
+      "name": "label",
+      "type": "text",
+      "default": "Pull to confirm"
+    },
+    {
+      "name": "doneLabel",
+      "type": "text",
+      "default": "Confirmed"
+    },
+    {
+      "name": "threshold",
+      "type": "range",
+      "default": 0.85,
+      "min": 0.3,
+      "max": 1,
+      "step": 0.05
+    }
+  ],
+  "slide-confirm-lever": [
+    {
+      "name": "label",
+      "type": "text",
+      "default": "Push to confirm"
+    },
+    {
+      "name": "doneLabel",
+      "type": "text",
+      "default": "Confirmed"
+    },
+    {
+      "name": "resetAfter",
+      "type": "range",
+      "default": 2400,
+      "min": 0,
+      "max": 6000,
+      "step": 100
+    }
+  ],
+  "hold-button-fuse": [
+    {
+      "name": "label",
+      "type": "text",
+      "default": "Hold to confirm"
+    },
+    {
+      "name": "holdMs",
+      "type": "range",
+      "default": 1800,
+      "min": 500,
+      "max": 5000,
+      "step": 100
+    },
+    {
+      "name": "width",
+      "type": "range",
+      "default": 250,
+      "min": 160,
+      "max": 340,
+      "step": 10
+    },
+    {
+      "name": "height",
+      "type": "range",
+      "default": 66,
+      "min": 50,
+      "max": 110,
+      "step": 2
+    },
+    {
+      "name": "cordColor",
+      "type": "color",
+      "default": "#cfa96a"
+    }
+  ],
+  "hold-button-gauge": [
+    {
+      "name": "label",
+      "type": "text",
+      "default": "Hold to build pressure"
+    },
+    {
+      "name": "holdMs",
+      "type": "range",
+      "default": 2200,
+      "min": 500,
+      "max": 5000,
+      "step": 100
+    },
+    {
+      "name": "size",
+      "type": "range",
+      "default": 220,
+      "min": 140,
+      "max": 300,
+      "step": 10
+    },
+    {
+      "name": "needleColor",
+      "type": "color",
+      "default": "#dc2626"
+    }
+  ],
+  "hold-button-pane": [
+    {
+      "name": "label",
+      "type": "text",
+      "default": "HOLD TO BREAK"
+    },
+    {
+      "name": "holdMs",
+      "type": "range",
+      "default": 2000,
+      "min": 500,
+      "max": 5000,
+      "step": 100
+    },
+    {
+      "name": "width",
+      "type": "range",
+      "default": 280,
+      "min": 180,
+      "max": 340,
+      "step": 10
+    },
+    {
+      "name": "height",
+      "type": "range",
+      "default": 200,
+      "min": 120,
+      "max": 260,
+      "step": 10
+    },
+    {
+      "name": "frameColor",
+      "type": "color",
+      "default": "#d4202a"
+    }
+  ],
+  "loading-dots-marble": [
+    {
+      "name": "count",
+      "type": "range",
+      "default": 4,
+      "min": 2,
+      "max": 6,
+      "step": 1
+    },
+    {
+      "name": "size",
+      "type": "range",
+      "default": 22,
+      "min": 12,
+      "max": 36,
+      "step": 1
+    }
+  ],
+  "loading-dots-bounce": [
+    {
+      "name": "count",
+      "type": "range",
+      "default": 3,
+      "min": 1,
+      "max": 7,
+      "step": 1
+    },
+    {
+      "name": "size",
+      "type": "range",
+      "default": 18,
+      "min": 8,
+      "max": 32,
+      "step": 1
+    },
+    {
+      "name": "gap",
+      "type": "range",
+      "default": 14,
+      "min": 4,
+      "max": 30,
+      "step": 1
+    },
+    {
+      "name": "duration",
+      "type": "range",
+      "default": 1.1,
+      "min": 0.4,
+      "max": 3,
+      "step": 0.1
+    },
+    {
+      "name": "height",
+      "type": "range",
+      "default": 2.2,
+      "min": 0.5,
+      "max": 4,
+      "step": 0.1
+    }
+  ],
+  "loading-dots-sand": [
+    {
+      "name": "count",
+      "type": "range",
+      "default": 26,
+      "min": 6,
+      "max": 60,
+      "step": 1
+    },
+    {
+      "name": "size",
+      "type": "range",
+      "default": 60,
+      "min": 40,
+      "max": 120,
+      "step": 2
+    },
+    {
+      "name": "stoneColor",
+      "type": "color",
+      "default": "#5b5f6e"
+    }
+  ],
+  "shimmer-flashlight": [
+    {
+      "name": "baseColor",
+      "type": "color",
+      "default": "#151823"
+    },
+    {
+      "name": "lightColor",
+      "type": "color",
+      "default": "#cfe3ff"
+    },
+    {
+      "name": "motes",
+      "type": "range",
+      "default": 16,
+      "min": 0,
+      "max": 40,
+      "step": 1
+    },
+    {
+      "name": "duration",
+      "type": "range",
+      "default": 14,
+      "min": 4,
+      "max": 30,
+      "step": 1
+    }
+  ],
+  "shimmer-blueprint": [
+    {
+      "name": "baseColor",
+      "type": "color",
+      "default": "#0b2a5b"
+    },
+    {
+      "name": "lineColor",
+      "type": "color",
+      "default": "#5fe3ff"
+    },
+    {
+      "name": "duration",
+      "type": "range",
+      "default": 5200,
+      "min": 1500,
+      "max": 12000,
+      "step": 100
+    },
+    {
+      "name": "labels",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "name": "borderRadius",
+      "type": "range",
+      "default": 12,
+      "min": 0,
+      "max": 40,
+      "step": 1
+    }
+  ],
+  "marquee-lights": [
+    {
+      "name": "speed",
+      "type": "range",
+      "default": 50,
+      "min": 0,
+      "max": 200,
+      "step": 5
+    },
+    {
+      "name": "gap",
+      "type": "range",
+      "default": 32,
+      "min": 8,
+      "max": 120,
+      "step": 2
+    },
+    {
+      "name": "bulbColor",
+      "type": "color",
+      "default": "#ffb23e"
+    },
+    {
+      "name": "chaseSpeed",
+      "type": "range",
+      "default": 7,
+      "min": 1,
+      "max": 20,
+      "step": 1
+    },
+    {
+      "name": "reverse",
+      "type": "boolean",
+      "default": false
+    }
+  ],
+  "marquee-tape": [
+    {
+      "name": "speed",
+      "type": "range",
+      "default": 60,
+      "min": 0,
+      "max": 250,
+      "step": 5
+    },
+    {
+      "name": "gap",
+      "type": "range",
+      "default": 44,
+      "min": 8,
+      "max": 140,
+      "step": 2
+    },
+    {
+      "name": "paper",
+      "type": "color",
+      "default": "#f2e8cc"
+    },
+    {
+      "name": "reverse",
+      "type": "boolean",
+      "default": false
+    }
+  ],
+  "marquee-matrix": [
+    {
+      "name": "speed",
+      "type": "range",
+      "default": 60,
+      "min": 0,
+      "max": 250,
+      "step": 5
+    },
+    {
+      "name": "color",
+      "type": "select",
+      "default": "amber",
+      "options": [
+        "amber",
+        "green",
+        "red",
+        "blue"
+      ]
+    },
+    {
+      "name": "pitch",
+      "type": "range",
+      "default": 11,
+      "min": 6,
+      "max": 18,
+      "step": 1
+    },
+    {
+      "name": "gap",
+      "type": "range",
+      "default": 10,
+      "min": 2,
+      "max": 40,
+      "step": 1
+    },
+    {
+      "name": "reverse",
+      "type": "boolean",
+      "default": false
+    }
+  ],
+  "confetti-popper": [
+    {
+      "name": "count",
+      "type": "range",
+      "default": 80,
+      "min": 10,
+      "max": 130,
+      "step": 5
+    },
+    {
+      "name": "spread",
+      "type": "range",
+      "default": 52,
+      "min": 10,
+      "max": 120,
+      "step": 2
+    },
+    {
+      "name": "size",
+      "type": "range",
+      "default": 1.25,
+      "min": 0.6,
+      "max": 2,
+      "step": 0.05
+    },
+    {
+      "name": "pieceSize",
+      "type": "range",
+      "default": 1,
+      "min": 0.5,
+      "max": 2,
+      "step": 0.1
+    },
+    {
+      "name": "gravity",
+      "type": "range",
+      "default": 330,
+      "min": 100,
+      "max": 900,
+      "step": 10
+    },
+    {
+      "name": "linger",
+      "type": "range",
+      "default": 3,
+      "min": 0.5,
+      "max": 8,
+      "step": 0.5
+    }
+  ],
+  "confetti-champagne": [
+    {
+      "name": "count",
+      "type": "range",
+      "default": 64,
+      "min": 10,
+      "max": 120,
+      "step": 2
+    },
+    {
+      "name": "size",
+      "type": "range",
+      "default": 1.15,
+      "min": 0.6,
+      "max": 1.8,
+      "step": 0.05
+    },
+    {
+      "name": "gravity",
+      "type": "range",
+      "default": 1500,
+      "min": 600,
+      "max": 2600,
+      "step": 50
+    }
+  ],
+  "confetti-pinata": [
+    {
+      "name": "hits",
+      "type": "range",
+      "default": 3,
+      "min": 1,
+      "max": 8,
+      "step": 1
+    },
+    {
+      "name": "size",
+      "type": "range",
+      "default": 110,
+      "min": 60,
+      "max": 160,
+      "step": 2
+    },
+    {
+      "name": "stringLength",
+      "type": "range",
+      "default": 0.2,
+      "min": 0.05,
+      "max": 0.4,
+      "step": 0.01
+    },
+    {
+      "name": "gravity",
+      "type": "range",
+      "default": 1700,
+      "min": 800,
+      "max": 2800,
+      "step": 50
+    },
+    {
+      "name": "showFloor",
+      "type": "boolean",
+      "default": true
+    }
+  ],
+  "toast-corkboard": [
+    {
+      "name": "duration",
+      "type": "range",
+      "default": 6000,
+      "min": 0,
+      "max": 15000,
+      "step": 500
+    },
+    {
+      "name": "width",
+      "type": "range",
+      "default": 340,
+      "min": 260,
+      "max": 400,
+      "step": 10
+    },
+    {
+      "name": "height",
+      "type": "range",
+      "default": 400,
+      "min": 300,
+      "max": 520,
+      "step": 10
+    }
+  ],
+  "toast-toaster": [
+    {
+      "name": "duration",
+      "type": "range",
+      "default": 6000,
+      "min": 0,
+      "max": 15000,
+      "step": 500
+    },
+    {
+      "name": "slots",
+      "type": "range",
+      "default": 3,
+      "min": 2,
+      "max": 3,
+      "step": 1
+    },
+    {
+      "name": "browning",
+      "type": "range",
+      "default": 3,
+      "min": 1,
+      "max": 5,
+      "step": 1
+    },
+    {
+      "name": "width",
+      "type": "range",
+      "default": 350,
+      "min": 260,
+      "max": 420,
+      "step": 10
+    },
+    {
+      "name": "height",
+      "type": "range",
+      "default": 360,
+      "min": 280,
+      "max": 460,
+      "step": 10
+    }
   ]
 }

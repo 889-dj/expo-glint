@@ -1,0 +1,162 @@
+{
+  "slide-confirm-key": [
+    {
+      "name": "label",
+      "type": "text",
+      "default": "Slide to unlock"
+    },
+    {
+      "name": "doneLabel",
+      "type": "text",
+      "default": "Unlocked"
+    },
+    {
+      "name": "resetAfter",
+      "type": "range",
+      "default": 2200,
+      "min": 0,
+      "max": 6000,
+      "step": 100
+    }
+  ],
+  "slide-confirm-ripcord": [
+    {
+      "name": "label",
+      "type": "text",
+      "default": "Pull to confirm"
+    },
+    {
+      "name": "doneLabel",
+      "type": "text",
+      "default": "Confirmed"
+    },
+    {
+      "name": "threshold",
+      "type": "range",
+      "default": 0.85,
+      "min": 0.3,
+      "max": 1,
+      "step": 0.05
+    }
+  ],
+  "slide-confirm-lever": [
+    {
+      "name": "label",
+      "type": "text",
+      "default": "Push to confirm"
+    },
+    {
+      "name": "doneLabel",
+      "type": "text",
+      "default": "Confirmed"
+    },
+    {
+      "name": "resetAfter",
+      "type": "range",
+      "default": 2400,
+      "min": 0,
+      "max": 6000,
+      "step": 100
+    }
+  ],
+  "hold-button-fuse": [
+    {
+      "name": "label",
+      "type": "text",
+      "default": "Hold to confirm"
+    },
+    {
+      "name": "holdMs",
+      "type": "range",
+      "default": 1800,
+      "min": 500,
+      "max": 5000,
+      "step": 100
+    },
+    {
+      "name": "width",
+      "type": "range",
+      "default": 250,
+      "min": 160,
+      "max": 340,
+      "step": 10
+    },
+    {
+      "name": "height",
+      "type": "range",
+      "default": 66,
+      "min": 50,
+      "max": 110,
+      "step": 2
+    },
+    {
+      "name": "cordColor",
+      "type": "color",
+      "default": "#cfa96a"
+    }
+  ],
+  "hold-button-gauge": [
+    {
+      "name": "label",
+      "type": "text",
+      "default": "Hold to build pressure"
+    },
+    {
+      "name": "holdMs",
+      "type": "range",
+      "default": 2200,
+      "min": 500,
+      "max": 5000,
+      "step": 100
+    },
+    {
+      "name": "size",
+      "type": "range",
+      "default": 220,
+      "min": 140,
+      "max": 300,
+      "step": 10
+    },
+    {
+      "name": "needleColor",
+      "type": "color",
+      "default": "#dc2626"
+    }
+  ],
+  "hold-button-pane": [
+    {
+      "name": "label",
+      "type": "text",
+      "default": "HOLD TO BREAK"
+    },
+    {
+      "name": "holdMs",
+      "type": "range",
+      "default": 2000,
+      "min": 500,
+      "max": 5000,
+      "step": 100
+    },
+    {
+      "name": "width",
+      "type": "range",
+      "default": 280,
+      "min": 180,
+      "max": 340,
+      "step": 10
+    },
+    {
+      "name": "height",
+      "type": "range",
+      "default": 200,
+      "min": 120,
+      "max": 260,
+      "step": 10
+    },
+    {
+      "name": "frameColor",
+      "type": "color",
+      "default": "#d4202a"
+    }
+  ]
+}

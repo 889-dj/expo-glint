@@ -1,4 +1,4 @@
-import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
+import { Children, cloneElement, createContext, isValidElement, useContext, type ReactElement, type ReactNode } from "react";
 
 /**
  * Walks a React element tree and merges `props` into every element whose type is `target`.
@@ -23,4 +23,14 @@ export function applyProps(node: ReactNode, target: unknown, props: Record<strin
     return cloneElement(el, undefined, ...(mapped ?? []));
   };
   return walk(node);
+}
+
+/**
+ * For demos that render the component inside a local helper (so the tree walk can't reach it):
+ * the helper calls `useOverride("<variant id>")` and spreads the result onto the component.
+ */
+export const OverrideContext = createContext<{ target?: string; props: Record<string, unknown> }>({ props: {} });
+export function useOverride(key: string): Record<string, unknown> {
+  const o = useContext(OverrideContext);
+  return o.target === key ? o.props : {};
 }
