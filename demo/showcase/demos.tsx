@@ -1592,7 +1592,7 @@ export const DEMOS: Demo[] = [
   {
     id: "condensation-window",
     name: "Condensation Window",
-    category: "Test",
+    category: "Cards",
     accent: "#7dd3fc",
     blurb: "A fogged glass pane over a rainy city. Wipe it clear with a finger; droplets bead, swell and run down leaving trails, fresh drips gather at your strokes, and the fog slowly creeps back.",
     props: ["children","fogColor","regrow","droplets","width","height"],
@@ -1603,7 +1603,7 @@ export const DEMOS: Demo[] = [
   {
     id: "domino-chain",
     name: "Domino Chain",
-    category: "Test",
+    category: "Loaders",
     accent: "#f97316",
     blurb: "A stepper made of real dominoes. Advance a step and the chain topples about its bottom edges with clicks and sparks, pips lighting up; go back and they stand up one by one, rocking as they land.",
     props: ["steps","step","onStepChange","labels","color","size"],
@@ -1614,7 +1614,7 @@ export const DEMOS: Demo[] = [
   {
     id: "match-strike",
     name: "Match Strike",
-    category: "Test",
+    category: "Touch",
     accent: "#f97316",
     blurb: "Drag a matchstick across the rough striker: a fast, long stroke flares and lights it, a weak one only throws sparks. The flame flickers with smoke and embers while the stick chars, shortens and curls, then burns out and a fresh match comes up.",
     props: ["onIgnite","onBurnOut","burnSeconds","autoReset","children","size"],
@@ -1625,7 +1625,7 @@ export const DEMOS: Demo[] = [
   {
     id: "newtons-cradle",
     name: "Newton's Cradle",
-    category: "Test",
+    category: "Loaders",
     accent: "#94a3b8",
     blurb: "Chrome steel balls in a brushed-metal frame with real momentum-transfer collisions. Drag an end ball away and let go, or leave it alone: it restarts itself, so it works as a loader.",
     props: ["count","size","color","active","autoplay"],
@@ -1636,7 +1636,7 @@ export const DEMOS: Demo[] = [
   {
     id: "polaroid-develop",
     name: "Polaroid Develop",
-    category: "Test",
+    category: "Media",
     accent: "#e8b04a",
     blurb: "Tap the instant camera: flash, a whirring motor, and a Polaroid slides out milky and green-white, then slowly develops to full colour. Pull it out, flick it away, shake or double-tap to develop faster.",
     props: ["caption","children","source","developSeconds","onDeveloped","size"],
@@ -1647,7 +1647,7 @@ export const DEMOS: Demo[] = [
   {
     id: "test-tube-rack",
     name: "Test Tube Rack",
-    category: "Test",
+    category: "Loaders",
     accent: "#34d399",
     blurb: "A wooden rack of glass test tubes for multi-step progress. Liquid rises tube by tube, bubbles drift up, and the surface levels and sloshes as you tilt the phone or drag sideways. Full tubes glow and light their label.",
     props: ["progress","colors","tubes","tilt","labels","woodColor","size"],
@@ -1658,7 +1658,7 @@ export const DEMOS: Demo[] = [
   {
     id: "thermometer-fill",
     name: "Thermometer Fill",
-    category: "Test",
+    category: "Loaders",
     accent: "#ef4444",
     blurb: "A glass thermometer as a progress meter: the red column rises with a springy meniscus and a small overshoot, the bulb glows hotter, heat shimmer drifts off the top, and the glass frosts over at the cold end. Drag to set it.",
     props: ["value","color","onChange","interactive","size"],
@@ -1669,7 +1669,7 @@ export const DEMOS: Demo[] = [
   {
     id: "venetian-blinds",
     name: "Venetian Blinds",
-    category: "Test",
+    category: "Cards",
     accent: "#f59e0b",
     blurb: "Horizontal slats tilt in pseudo-3D to reveal the view behind: lit when flat, dark when edge-on, each lagging the one above with a little swing on release. Drag to pull the cord; light streaks through the gaps.",
     props: ["open","children","slats","color","width","height","demo"],

@@ -16,7 +16,6 @@ export const categories = {
   Buttons: { color: "#d4d4d8" },
   Loaders: { color: "#d4d4d8" },
   Touch: { color: "#d4d4d8" },
-  Test: { color: "#fbbf24" },
 } as const;
 
 export type Category = keyof typeof categories;
