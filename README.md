@@ -10,11 +10,9 @@ Built with [Skia](https://shopify.github.io/react-native-skia/) and [Reanimated]
 
 <br />
 
-<a href="docs/media/crumple-delete.mp4">
-  <img src="docs/media/crumple-delete.png" alt="Crumple Delete: swipe a note and it screws itself into a paper ball, then gets lobbed into the bin" width="300" />
-</a>
+<video src="https://github.com/889-dj/expo-glint/raw/main/docs/media/crumple-delete.mp4" width="300" controls muted autoplay loop playsinline></video>
 
-<sub>Crumple Delete. Swipe a note and it crumples under your finger. Let go and it's thrown in the bin. <a href="docs/media/crumple-delete.mp4">Watch the video</a>.</sub>
+<sub>Crumple Delete. Swipe a note and it crumples under your finger. Let go and it's thrown in the bin.</sub>
 
 </div>
 
