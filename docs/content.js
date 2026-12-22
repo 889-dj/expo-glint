@@ -58,7 +58,7 @@ Expo's default Babel preset already handles the Reanimated and worklets plugin. 
 Use the CLI (see [CLI](#/docs/cli)):
 
 \`\`\`bash
-curl -fsSL https://raw.githubusercontent.com/889-dj/expo-glint/main/packages/cli/bin/glint.mjs | node - add aurora-background
+npx expo-glint add aurora-background
 \`\`\`
 
 Or copy the file by hand: open the component page, go to the **Source** tab, and save it as \`components/glint/<name>.tsx\`. A few components share a helper (\`use-drag-scrub.ts\`); the Source tab lists every file you need.
@@ -95,24 +95,22 @@ The CLI has two commands.
 
 \`\`\`bash
 # list every component
-node glint.mjs list
+npx expo-glint list
 
 # copy one into ./components/glint/
-node glint.mjs add flip-card
+npx expo-glint add flip-card
 \`\`\`
 
 \`add\` writes the component files into \`components/glint/\` in the folder you run it from, then prints the \`npx expo install\` line for its dependencies.
 
-## Running it today
+## No install needed
 
-The CLI is a single file with no dependencies, so you can run it straight from GitHub without installing anything:
+\`npx\` downloads and runs the CLI for you. It is a single file with no dependencies, and it always reads the latest components from the GitHub repo, so new components appear without updating anything:
 
 \`\`\`bash
-curl -fsSL https://raw.githubusercontent.com/889-dj/expo-glint/main/packages/cli/bin/glint.mjs | node - list
-curl -fsSL https://raw.githubusercontent.com/889-dj/expo-glint/main/packages/cli/bin/glint.mjs | node - add flip-card
+npx expo-glint list
+npx expo-glint add flip-card
 \`\`\`
-
-It is not published to npm yet, so \`npx expo-glint add <name>\` will only work once it is. The component pages show the command that works today.
 
 ## Using a different registry
 

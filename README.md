@@ -40,19 +40,19 @@ npx expo install @shopify/react-native-skia react-native-reanimated react-native
 
 **2. Add a component**
 
-The CLI is a single file with no dependencies. It copies the component into `components/glint/` and prints the install line for anything extra it needs:
+The CLI copies the component into `components/glint/` and prints the install line for anything extra it needs:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/889-dj/expo-glint/main/packages/cli/bin/glint.mjs | node - add crumple-delete
+npx expo-glint add crumple-delete
 ```
 
 To see everything available, use `list`:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/889-dj/expo-glint/main/packages/cli/bin/glint.mjs | node - list
+npx expo-glint list
 ```
 
-> The CLI isn't on npm yet, so `npx expo-glint add <name>` will work once it's published. The curl form above works today.
+The CLI always reads the latest components from this repo, so new components show up without you updating anything.
 
 **3. Use it**
 

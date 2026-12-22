@@ -4,7 +4,7 @@
 
 Add a component with the CLI (run from your Expo project root):
 
-    curl -fsSL https://raw.githubusercontent.com/889-dj/expo-glint/main/packages/cli/bin/glint.mjs | node - add <component-id>
+    npx expo-glint add <component-id>
 
 Then install the dependencies the CLI prints, with `npx expo install`.
 

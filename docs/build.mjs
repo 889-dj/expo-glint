@@ -143,7 +143,7 @@ const llms = [
   "",
   "Add a component with the CLI (run from your Expo project root):",
   "",
-  `    curl -fsSL ${RAW}/packages/cli/bin/glint.mjs | node - add <component-id>`,
+  `    npx expo-glint add <component-id>`,
   "",
   "Then install the dependencies the CLI prints, with `npx expo install`.",
   "",

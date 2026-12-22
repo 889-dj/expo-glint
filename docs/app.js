@@ -8,7 +8,7 @@
   DOCS.forEach(function (d) { docById[d.id] = d; });
 
   var RAW = "https://raw.githubusercontent.com/889-dj/expo-glint/main";
-  var CLI = "curl -fsSL " + RAW + "/packages/cli/bin/glint.mjs | node -";
+  var CLI = "npx expo-glint";
 
   var shell = document.getElementById("shell");
   var nav = document.getElementById("nav");
