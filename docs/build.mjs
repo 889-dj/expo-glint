@@ -81,6 +81,7 @@ function appFor(id, ex) {
 // and the two Skia text components rely on system fonts, which don't exist in a browser.
 const NO_WEB = new Set(["flow-gallery", "gradient-text", "shiny-text", "chromatic-image", "pixel-transition", "liquid-glass", "glass-reveal", "camera-island", "crumple-delete", "ink-reveal"]);
 
+const CONTROLS = JSON.parse(fs.readFileSync(path.join(here, "..", "registry", "controls.json"), "utf8"));
 const components = [];
 const missing = [];
 for (const [id, entry] of Object.entries(registry.components)) {
@@ -115,6 +116,7 @@ for (const [id, entry] of Object.entries(registry.components)) {
     dependencies: [...deps],
     files,
     example: appFor(id, ex),
+    controls: CONTROLS[id] ?? null,
   });
 }
 

@@ -7,6 +7,8 @@
   var docById = {};
   DOCS.forEach(function (d) { docById[d.id] = d; });
 
+  // For local development: ?app=http://localhost:8081/ points the previews at the live Expo dev server.
+  var APPBASE = new URLSearchParams(location.search).get("app") || "app/";
   var RAW = "https://raw.githubusercontent.com/889-dj/expo-glint/main";
   var CLI = "npx expo-glint";
 
@@ -206,6 +208,59 @@
       c.files.map(function (f) { return "## " + f.path + "\n\n```tsx\n" + f.contents + "\n```\n"; }).join("\n");
   }
 
+
+  // ---- Customize panel: live prop controls that drive the embedded demo ----------------
+  var custom = {}; // component id -> { prop: value }
+  function pascal(id) { return id.split("-").map(function (p) { return p.charAt(0).toUpperCase() + p.slice(1); }).join(""); }
+  function curVals(c) { return custom[c.id] || (custom[c.id] = {}); }
+  function changed(c) {
+    var out = {}, v = curVals(c);
+    c.controls.forEach(function (k) { if (k.name in v && v[k.name] !== k.default) out[k.name] = v[k.name]; });
+    return out;
+  }
+  function snippet(c) {
+    var ch = changed(c), parts = Object.keys(ch).map(function (k) {
+      var v = ch[k];
+      return k + "=" + (typeof v === "string" ? JSON.stringify(v) : "{" + v + "}");
+    });
+    return "<" + pascal(c.id) + (parts.length ? "\n  " + parts.join("\n  ") + "\n" : " ") + "/>";
+  }
+  function ctrlRow(c, k) {
+    var v = k.name in curVals(c) ? curVals(c)[k.name] : k.default, id = "ct-" + k.name, input;
+    if (k.type === "range") input = '<input type="range" id="' + id + '" data-ctrl="' + k.name + '" min="' + k.min + '" max="' + k.max + '" step="' + k.step + '" value="' + v + '">';
+    else if (k.type === "color") input = '<input type="color" id="' + id + '" data-ctrl="' + k.name + '" value="' + esc(String(v)) + '">';
+    else if (k.type === "boolean") input = '<input type="checkbox" id="' + id + '" data-ctrl="' + k.name + '"' + (v ? " checked" : "") + ">";
+    else if (k.type === "select") input = '<select id="' + id + '" data-ctrl="' + k.name + '">' + k.options.map(function (o) { return '<option' + (o === v ? " selected" : "") + ">" + esc(o) + "</option>"; }).join("") + "</select>";
+    else input = '<input type="text" id="' + id + '" data-ctrl="' + k.name + '" value="' + esc(String(v)) + '">';
+    return '<label class="crow' + (k.type === "text" ? " wide" : "") + '" for="' + id + '"><span class="cname">' + esc(k.name) + '</span>' +
+      (k.type === "range" ? '<span class="cval" data-val="' + k.name + '">' + v + "</span>" : "") + input + "</label>";
+  }
+  function customizeHtml(c) {
+    return '<aside class="custom"><div class="custom-head"><b>Customize</b><button class="copy" data-reset="1">Reset</button></div>' +
+      c.controls.map(function (k) { return ctrlRow(c, k); }).join("") +
+      '<div class="snip"><div class="bar"><span>Your props</span><button class="copy" data-copy-snip="1">Copy</button></div><pre id="snip">' + esc(snippet(c)) + "</pre></div></aside>";
+  }
+  function pushProps() {
+    var r = route(); if (r.name !== "component") return;
+    var c = byId[r.id]; if (!c || !c.controls) return;
+    var f = document.querySelector(".phone iframe");
+    if (f && f.contentWindow) f.contentWindow.postMessage({ type: "glint-props", props: changed(c) }, "*");
+  }
+  function onCtrl(e) {
+    var t = e.target, name = t && t.getAttribute && t.getAttribute("data-ctrl");
+    if (!name) return;
+    var r = route(), c = byId[r.id]; if (!c || !c.controls) return;
+    var k = c.controls.filter(function (x) { return x.name === name; })[0];
+    var v = t.type === "checkbox" ? t.checked : k.type === "range" ? parseFloat(t.value) : t.value;
+    curVals(c)[name] = v;
+    var out = document.querySelector('[data-val="' + name + '"]'); if (out) out.textContent = v;
+    var sn = document.getElementById("snip"); if (sn) sn.textContent = snippet(c);
+    pushProps();
+  }
+  document.addEventListener("input", onCtrl);
+  document.addEventListener("change", onCtrl);
+  window.addEventListener("message", function (e) { if (e.data && e.data.type === "glint-ready") pushProps(); });
+
   function renderComponent(c) {
     var html = '<div class="page"><div class="crumb"><a href="#/components">Components</a> / ' + c.category + "</div>" +
       '<div class="doc-head"><h1>' + esc(c.name) + '</h1><button class="copy" data-copy-ai="1">Copy for AI</button></div><p class="blurb">' + esc(c.blurb) + "</p>" + cmdHtml(addCmd(c.id)) +
@@ -221,7 +276,7 @@
         '<div class="empty"><button class="btn" data-tab="snack">Open in Snack →</button></div>';
     } else if (tab === "preview") {
       html += '<div class="note"><b>Live in your browser.</b> This is the real component, drawn with Skia\'s WebAssembly build. Click and drag on it. It runs smoother on a phone, and the <b>Try in Snack</b> tab opens it in Expo Go.</div>' +
-        '<div class="phone"><iframe title="' + esc(c.name) + ' preview" src="app/?demo=' + c.id + '" loading="lazy"></iframe></div>';
+        '<div class="stage' + (c.controls ? " has-custom" : "") + '"><div class="phone"><iframe title="' + esc(c.name) + ' preview" src="' + APPBASE + '?demo=' + c.id + '" loading="lazy"></iframe></div>' + (c.controls ? customizeHtml(c) : "") + "</div>";
     } else if (tab === "snack") {
       html += '<div class="note"><b>Runs in an Expo Snack.</b> ' +
         (c.skia
@@ -272,8 +327,10 @@
     var r = route();
     if (t.dataset.tab) { tab = t.dataset.tab; renderComponent(byId[r.id]); return; }
     if (t.dataset.file) { activeFile = +t.dataset.file; renderComponent(byId[r.id]); return; }
+    if (t.hasAttribute("data-reset")) { custom[r.id] = {}; renderComponent(byId[r.id]); pushProps(); return; }
     var text = null;
-    if (t.hasAttribute("data-copy")) text = t.dataset.copy;
+    if (t.hasAttribute("data-copy-snip")) text = snippet(byId[r.id]);
+    else if (t.hasAttribute("data-copy")) text = t.dataset.copy;
     else if (t.hasAttribute("data-copy-file")) text = byId[r.id].files[+t.dataset.copyFile].contents;
     else if (t.hasAttribute("data-copy-example")) text = byId[r.id].example;
     else if (t.hasAttribute("data-copy-ai")) text = componentMarkdown(byId[r.id]);

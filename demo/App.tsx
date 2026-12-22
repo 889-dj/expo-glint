@@ -7,6 +7,8 @@ import { DemoScreen, NATIVE_ONLY, NativeOnlyNote } from "./showcase/DemoScreen";
 import { DEMOS } from "./showcase/demos";
 import { colors } from "./showcase/theme";
 import { VariantPicker } from "./showcase/ui";
+import { applyProps } from "./showcase/overrides";
+import { TARGETS } from "./showcase/targets";
 import { VARIANTS as V_SLIDE } from "./showcase/variants/slide-confirm";
 import { VARIANTS as V_HOLD } from "./showcase/variants/hold-button";
 import { VARIANTS as V_MARQUEE } from "./showcase/variants/marquee";
@@ -40,7 +42,20 @@ export default function App() {
   const lab = labId();
   const standalone = standaloneId();
   const [openId, setOpenId] = useState<string | null>(null);
+  const [overrides, setOverrides] = useState<Record<string, unknown>>({});
   const demo = DEMOS.find((d) => d.id === openId) ?? null;
+
+  // Docs site: the Customize panel posts prop values here, and we tell it when we are ready.
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof window === "undefined" || !standalone) return;
+    const onMsg = (e: MessageEvent) => {
+      const d = e.data as { type?: string; props?: Record<string, unknown> } | null;
+      if (d && d.type === "glint-props" && d.props) setOverrides(d.props);
+    };
+    window.addEventListener("message", onMsg);
+    window.parent?.postMessage({ type: "glint-ready", id: standalone }, "*");
+    return () => window.removeEventListener("message", onMsg);
+  }, [standalone]);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -67,7 +82,7 @@ export default function App() {
     const only = DEMOS.find((d) => d.id === standalone);
     return (
       <SafeAreaProvider>
-        <View style={styles.root}>{only ? (NATIVE_ONLY.includes(only.id) ? <NativeOnlyNote /> : only.render()) : null}</View>
+        <View style={styles.root}>{only ? (NATIVE_ONLY.includes(only.id) ? <NativeOnlyNote /> : applyProps(only.render(), TARGETS[only.id], overrides)) : null}</View>
       </SafeAreaProvider>
     );
   }

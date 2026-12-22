@@ -1,0 +1,278 @@
+{
+  "thermometer-fill": [
+    {
+      "name": "color",
+      "type": "color",
+      "default": "#ef4444"
+    },
+    {
+      "name": "size",
+      "type": "range",
+      "default": 340,
+      "min": 160,
+      "max": 420,
+      "step": 10
+    }
+  ],
+  "newtons-cradle": [
+    {
+      "name": "count",
+      "type": "range",
+      "default": 5,
+      "min": 3,
+      "max": 7,
+      "step": 1
+    },
+    {
+      "name": "size",
+      "type": "range",
+      "default": 36,
+      "min": 24,
+      "max": 48,
+      "step": 2
+    },
+    {
+      "name": "color",
+      "type": "color",
+      "default": "#d9dee6"
+    },
+    {
+      "name": "active",
+      "type": "boolean",
+      "default": true
+    }
+  ],
+  "domino-chain": [
+    {
+      "name": "steps",
+      "type": "range",
+      "default": 5,
+      "min": 3,
+      "max": 8,
+      "step": 1
+    },
+    {
+      "name": "size",
+      "type": "range",
+      "default": 92,
+      "min": 60,
+      "max": 130,
+      "step": 2
+    },
+    {
+      "name": "color",
+      "type": "color",
+      "default": "#f97316"
+    }
+  ],
+  "hourglass": [
+    {
+      "name": "duration",
+      "type": "range",
+      "default": 12000,
+      "min": 3000,
+      "max": 30000,
+      "step": 500
+    },
+    {
+      "name": "color",
+      "type": "color",
+      "default": "#f2c46d"
+    },
+    {
+      "name": "frameColor",
+      "type": "color",
+      "default": "#5a3820"
+    },
+    {
+      "name": "size",
+      "type": "range",
+      "default": 260,
+      "min": 160,
+      "max": 340,
+      "step": 10
+    },
+    {
+      "name": "running",
+      "type": "boolean",
+      "default": true
+    }
+  ],
+  "jelly-button": [
+    {
+      "name": "label",
+      "type": "text",
+      "default": "Squish me"
+    },
+    {
+      "name": "color",
+      "type": "color",
+      "default": "#ff4d8d"
+    },
+    {
+      "name": "labelColor",
+      "type": "color",
+      "default": "#ffffff"
+    },
+    {
+      "name": "size",
+      "type": "range",
+      "default": 64,
+      "min": 40,
+      "max": 110,
+      "step": 2
+    }
+  ],
+  "morph-blob": [
+    {
+      "name": "size",
+      "type": "range",
+      "default": 240,
+      "min": 120,
+      "max": 320,
+      "step": 10
+    },
+    {
+      "name": "wobble",
+      "type": "range",
+      "default": 0.12,
+      "min": 0,
+      "max": 0.4,
+      "step": 0.01
+    },
+    {
+      "name": "speed",
+      "type": "range",
+      "default": 0.7,
+      "min": 0.1,
+      "max": 3,
+      "step": 0.1
+    }
+  ],
+  "snow-globe": [
+    {
+      "name": "flakes",
+      "type": "range",
+      "default": 140,
+      "min": 20,
+      "max": 400,
+      "step": 10
+    },
+    {
+      "name": "size",
+      "type": "range",
+      "default": 240,
+      "min": 160,
+      "max": 320,
+      "step": 10
+    },
+    {
+      "name": "sceneColor",
+      "type": "color",
+      "default": "#0b1a2c"
+    },
+    {
+      "name": "snowColor",
+      "type": "color",
+      "default": "#f4f9ff"
+    },
+    {
+      "name": "glassColor",
+      "type": "color",
+      "default": "#cfe8ff"
+    }
+  ],
+  "bubble-wrap": [
+    {
+      "name": "rows",
+      "type": "range",
+      "default": 7,
+      "min": 2,
+      "max": 10,
+      "step": 1
+    },
+    {
+      "name": "cols",
+      "type": "range",
+      "default": 6,
+      "min": 2,
+      "max": 8,
+      "step": 1
+    },
+    {
+      "name": "size",
+      "type": "range",
+      "default": 42,
+      "min": 24,
+      "max": 60,
+      "step": 2
+    },
+    {
+      "name": "gap",
+      "type": "range",
+      "default": 6,
+      "min": 0,
+      "max": 16,
+      "step": 1
+    },
+    {
+      "name": "color",
+      "type": "color",
+      "default": "#8fd3ff"
+    }
+  ],
+  "test-tube-rack": [
+    {
+      "name": "tubes",
+      "type": "range",
+      "default": 4,
+      "min": 1,
+      "max": 5,
+      "step": 1
+    },
+    {
+      "name": "woodColor",
+      "type": "color",
+      "default": "#b07a45"
+    },
+    {
+      "name": "size",
+      "type": "range",
+      "default": 300,
+      "min": 200,
+      "max": 360,
+      "step": 10
+    }
+  ],
+  "venetian-blinds": [
+    {
+      "name": "slats",
+      "type": "range",
+      "default": 12,
+      "min": 4,
+      "max": 24,
+      "step": 1
+    },
+    {
+      "name": "color",
+      "type": "color",
+      "default": "#efe8da"
+    },
+    {
+      "name": "width",
+      "type": "range",
+      "default": 300,
+      "min": 200,
+      "max": 340,
+      "step": 10
+    },
+    {
+      "name": "height",
+      "type": "range",
+      "default": 380,
+      "min": 240,
+      "max": 440,
+      "step": 10
+    }
+  ]
+}
