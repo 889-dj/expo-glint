@@ -108,7 +108,7 @@
       DATA.order.forEach(function (cat) {
         var list = comps.filter(function (c) { return c.category === cat && matches(c); });
         if (!list.length) return;
-        html += "<h4>" + cat + "</h4>";
+        html += "<h4>" + cat + "<em>" + list.length + "</em></h4>";
         list.forEach(function (c) {
           html += '<a href="#/components/' + c.id + '" class="' + (c.id === r.id ? "on" : "") + '">' + esc(c.name) + "</a>";
         });
@@ -122,30 +122,107 @@
   }
 
   /* ---------- pages ---------- */
+  var WALL = ["aurora-background", "flip-card", "slide-confirm", "ripple-water", "shuffle-text", "thermometer-fill"];
+  var dotsRaf = 0;
+
+  function footerHtml() {
+    return '<footer class="foot"><span>expo-glint · MIT licensed · by 889-dj</span><nav><a href="#/components">Components</a><a href="#/docs/introduction">Docs</a>' +
+      '<a href="https://github.com/889-dj/expo-glint" target="_blank" rel="noreferrer">GitHub</a><a href="https://www.npmjs.com/package/expo-glint" target="_blank" rel="noreferrer">npm</a></nav></footer>';
+  }
+
   function renderHome() {
     var cats = DATA.order.map(function (cat) {
       var n = comps.filter(function (c) { return c.category === cat; }).length;
       return '<a class="cat" href="#/components" data-cat="' + cat + '"><b>' + cat + '</b><span>' + n + " components</span></a>";
     }).join("");
-    var feat = ["aurora-background", "ripple-water", "flip-card", "slide-confirm", "mesh-gradient", "shuffle-text"]
-      .filter(function (id) { return byId[id]; })
-      .map(function (id) {
-        var c = byId[id];
-        return '<a class="card" href="#/components/' + id + '"><b>' + esc(c.name) + "</b><span>" + esc(c.blurb) + "</span><i>" + c.category + "</i></a>";
-      }).join("");
+    var tiles = WALL.filter(function (id) { return byId[id]; }).map(function (id) {
+      var c = byId[id];
+      return '<div class="tile"><div class="tile-view" data-demo="' + id + '"></div><a class="tile-cap" href="#/components/' + id + '"><b>' + esc(c.name) + "</b><span>" + c.category + " →</span></a></div>";
+    }).join("");
+    var customCount = comps.filter(function (c) { return c.controls; }).length;
     main.innerHTML =
-      '<section class="landing"><div class="glow"></div>' +
-      '<div class="pill-new">Skia · Reanimated · Expo</div>' +
-      "<h1>Animated components<br>for Expo.</h1>" +
-      "<p class=\"lead\">Copy " + comps.length + " animated components into your React Native app. Shaders, text effects, buttons, loaders and touch interactions. You own the code.</p>" +
-      '<div class="cta"><a class="btn primary" href="#/components">Browse components →</a><a class="btn" href="#/docs/introduction">Read the docs</a></div>' +
-      '<div class="center-cmd">' + cmdHtml(addCmd("aurora-background")) + "</div></section>" +
-      '<section class="block"><h2>Categories</h2><div class="cats">' + cats + "</div></section>" +
-      '<section class="block"><h2>A few to start with</h2><div class="grid">' + feat + "</div></section>" +
-      '<section class="block three"><div><h3>You own the code</h3><p>Components land as source files in your project, so you can change anything.</p></div>' +
-      "<div><h3>Props first</h3><p>The details you would tweak are props: colors, speed, quality, counts.</p></div>" +
-      "<div><h3>UI thread</h3><p>Reanimated worklets and Skia run the animation, so a busy JS thread will not stutter it.</p></div></section>";
+      '<section class="hero"><canvas id="dots"></canvas><div class="hero-in">' +
+      '<a class="badge" href="#/components"><i>NEW</i> Live Customize panel on ' + customCount + " components →</a>" +
+      '<h1><span class="dim">Animated components</span><br>for <span>Expo</span></h1>' +
+      '<p class="lead">Copy, paste, tweak. ' + comps.length + " Skia and Reanimated components with real physics, built to be read, owned and changed.</p>" +
+      '<div class="installbox"><code><span class="p">$</span>' + esc(addCmd("aurora-background")) + '</code><button class="copy" data-copy="' + esc(addCmd("aurora-background")) + '">Copy</button></div>' +
+      '<div class="cta"><a class="btn primary" href="#/docs/installation">Get started →</a><a class="btn" href="#/components">Browse components</a></div>' +
+      '<div class="stats"><div><b>' + comps.length + "</b>components</div><div><b>" + customCount + "</b>with live controls</div><div><b>MIT</b>licensed, copy freely</div></div>" +
+      "</div></section>" +
+      '<section class="sec"><div class="sec-head"><h2>Press something. It is real.</h2><p>These are the actual components, running in your browser. Open any of them to change its props live.</p></div><div class="wall">' + tiles + "</div></section>" +
+      '<section class="sec"><div class="sec-head"><h2>Made to be owned</h2><p>No package to wrap or fight. A component is a file in your project.</p></div><div class="figs">' +
+      '<div class="fig"><div class="lab">Fig 1 · Copy in</div><h3>One command, one file</h3><p>The CLI copies the source into your project. Read it, change it, delete what you do not need.</p>' +
+      '<div class="mini"><div><span class="g">$</span> npx expo-glint add flip-card</div><div class="d">✓ components/glint/flip-card.tsx</div><div class="d">✓ react-native-reanimated</div><div class="d">Done. It is yours now.</div></div></div>' +
+      '<div class="fig"><div class="lab">Fig 2 · UI thread</div><h3>Smooth when JS is busy</h3><p>Animation runs in Reanimated worklets and Skia, off the JavaScript thread, so a heavy render does not stutter it.</p>' +
+      '<div class="mini"><div class="lanes"><div class="lane idle"><span>JS thread</span><div class="bar"><i></i></div></div><div class="lane"><span>UI thread</span><div class="bar"><i></i></div></div><div class="lane"><span>Skia</span><div class="bar"><i style="animation-delay:-.8s"></i></div></div></div></div></div>' +
+      '<div class="fig"><div class="lab">Fig 3 · Props first</div><h3>Tweak it before you copy it</h3><p>Every number, colour and switch is a prop. The Customize panel writes the snippet for you.</p>' +
+      '<div class="mini"><div class="row"><span>count</span><span class="track"><i style="width:60%"></i></span><span>6</span></div><div class="row"><span>size</span><span class="track"><i style="width:35%"></i></span><span>20</span></div><div class="row"><span>color</span><span class="sw" style="background:#f43f5e"></span><span>#f43f5e</span></div><div class="d">&lt;LoadingDots count={6} size={20} /&gt;</div></div></div>' +
+      "</div></section>" +
+      '<section class="sec"><div class="sec-head"><h2>Browse by kind</h2></div><div class="cats">' + cats + "</div></section>" +
+      footerHtml();
     window.scrollTo(0, 0);
+    startDots();
+    mountWall();
+  }
+
+  // Lazy-load the live tiles: each is a real iframe of the demo app, created only when scrolled near.
+  function mountWall() {
+    var els = document.querySelectorAll(".tile-view[data-demo]");
+    if (!("IntersectionObserver" in window)) return;
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        io.unobserve(en.target);
+        var f = document.createElement("iframe");
+        f.title = en.target.dataset.demo + " live preview";
+        f.src = APPBASE + "?demo=" + en.target.dataset.demo;
+        // Reveal once the demo app says it has mounted (or after a long wait, whichever comes first).
+        function show() { f.classList.add("ready"); window.removeEventListener("message", onReady); }
+        function onReady(ev) { if (ev.source === f.contentWindow && ev.data && ev.data.type === "glint-ready") setTimeout(show, 500); }
+        window.addEventListener("message", onReady);
+        setTimeout(show, 25000);
+        function fit() { f.style.setProperty("--s", en.target.clientWidth / 390); }
+        fit(); window.addEventListener("resize", fit);
+        en.target.appendChild(f);
+      });
+    }, { rootMargin: "300px" });
+    els.forEach(function (e) { io.observe(e); });
+  }
+
+  // Pixel-dot art behind the hero: three clusters that thin out with distance, twinkling slowly.
+  function startDots() {
+    cancelAnimationFrame(dotsRaf);
+    var cv = document.getElementById("dots"); if (!cv) return;
+    var ctx = cv.getContext("2d"), dpr = Math.min(window.devicePixelRatio || 1, 2), dots = [], reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function seed() {
+      var w = cv.clientWidth, h = cv.clientHeight; cv.width = w * dpr; cv.height = h * dpr;
+      var centers = [[w * 0.5, -10, Math.min(w, 1000) * 0.42], [-30, h * 0.55, Math.min(w, 1000) * 0.3], [w + 30, h * 0.55, Math.min(w, 1000) * 0.3]];
+      var step = 9, r = 7919; function rnd() { r = (r * 16807) % 2147483647; return r / 2147483647; }
+      dots = [];
+      for (var y = 0; y < h; y += step) for (var x = 0; x < w; x += step) {
+        var best = 0;
+        centers.forEach(function (c) { var d = Math.hypot(x - c[0], y - c[1]) / c[2]; best = Math.max(best, 1 - d); });
+        if (best <= 0) continue;
+        if (rnd() < Math.pow(best, 1.1) * 1.3) dots.push({ x: x + 2, y: y + 2, s: rnd() < best * 0.35 ? 3 : 2, a: 0.3 + best * 0.7, p: rnd() * 6.28, v: 0.4 + rnd() * 1.2 });
+      }
+    }
+    function draw(t) {
+      var rgb = getComputedStyle(document.documentElement).getPropertyValue("--dot").trim() || "244,244,245";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, cv.clientWidth, cv.clientHeight);
+      dots.forEach(function (d) {
+        var tw = reduce ? 1 : 0.55 + 0.45 * Math.sin(t / 1000 * d.v + d.p);
+        ctx.fillStyle = "rgba(" + rgb + "," + (d.a * tw).toFixed(3) + ")"; ctx.fillRect(d.x, d.y, d.s, d.s);
+      });
+    }
+    seed();
+    var last = 0;
+    function loop(t) {
+      if (!document.getElementById("dots")) return;
+      if (t - last > 70) { draw(t); last = t; }
+      dotsRaf = requestAnimationFrame(loop);
+    }
+    if (reduce) draw(0); else loop(0);
+    window.addEventListener("resize", function () { if (document.getElementById("dots")) { seed(); if (reduce) draw(0); } });
   }
 
   function renderDoc(id) {
@@ -153,7 +230,7 @@
     var idx = DOCS.indexOf(d);
     var prev = DOCS[idx - 1], next = DOCS[idx + 1];
     main.innerHTML = '<article class="doc"><div class="doc-head"><h1>' + esc(d.title) + '</h1><button class="copy" data-copy-doc="' + id + '">Copy as Markdown</button></div>' + md(d.md) +
-      '<div class="pager">' + (prev ? '<a href="#/docs/' + prev.id + '">← ' + esc(prev.title) + "</a>" : "<span></span>") + (next ? '<a href="#/docs/' + next.id + '">' + esc(next.title) + " →</a>" : "<span></span>") + "</div></article>";
+      '<div class="pager">' + (prev ? '<a href="#/docs/' + prev.id + '">← ' + esc(prev.title) + "</a>" : "<span></span>") + (next ? '<a href="#/docs/' + next.id + '">' + esc(next.title) + " →</a>" : "<span></span>") + "</div></article>" + footerHtml();
     highlight();
     window.scrollTo(0, 0);
   }
@@ -163,11 +240,19 @@
       return '<button data-cat="' + c + '" class="' + (c === catFilter ? "on" : "") + '">' + c + "</button>";
     }).join("");
     var list = comps.filter(function (c) { return (catFilter === "All" || c.category === catFilter) && matches(c); });
-    var cards = list.map(function (c) {
+    function card(c) {
       return '<a class="card" href="#/components/' + c.id + '"><b>' + esc(c.name) + "</b><span>" + esc(c.blurb) + "</span><i>" + c.category + " · " + (c.skia ? "Skia" : "Reanimated") + "</i></a>";
-    }).join("");
-    main.innerHTML = '<div class="page"><h1>Components</h1><p class="blurb">' + comps.length + " animated components. Pick one to see it running, copy the source, and check its props.</p>" +
-      '<div class="chipbar">' + chips + '</div><div class="grid">' + (cards || '<div class="empty">No matches</div>') + "</div></div>";
+    }
+    var body;
+    if (!list.length) body = '<div class="empty">No matches</div>';
+    else if (catFilter === "All" && !query) {
+      body = DATA.order.map(function (cat) {
+        var g = list.filter(function (c) { return c.category === cat; });
+        return g.length ? '<div class="group-title">' + cat + " <em>" + g.length + '</em></div><div class="grid">' + g.map(card).join("") + "</div>" : "";
+      }).join("");
+    } else body = '<div class="grid">' + list.map(card).join("") + "</div>";
+    main.innerHTML = '<div class="page"><h1>Components</h1><p class="blurb">' + comps.length + " animated components. Pick one to see it running, copy the source, and tweak its props.</p>" +
+      '<div class="chipbar">' + chips + "</div>" + body + "</div>" + footerHtml();
     window.scrollTo(0, 0);
   }
 
@@ -334,7 +419,7 @@
       html += '<div class="chips">' + c.props.map(function (p) { return "<span>" + esc(p) + "</span>"; }).join("") + "</div>" +
         '<p class="deps">The full prop types are at the top of the source file. Dependencies: ' + c.dependencies.map(function (d) { return "<code>" + esc(d) + "</code>"; }).join(", ") + ".</p>";
     }
-    html += "</div>";
+    html += "</div>" + footerHtml();
     main.innerHTML = html;
     if (tab === "snack") mountSnack(c);
     if (tab === "code" || tab === "usage") highlight();
@@ -349,6 +434,25 @@
     else if (r.name === "components") renderComponents();
     else renderComponent(byId[r.id]);
   }
+
+  // theme toggle, star count, ⌘K
+  var themeBtn = document.getElementById("theme");
+  themeBtn.addEventListener("click", function () {
+    var next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("glint-theme", next); } catch (e) {}
+  });
+  document.getElementById("kbd").textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K";
+  document.addEventListener("keydown", function (e) {
+    var typing = /input|textarea|select/i.test((e.target.tagName || ""));
+    if (((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") || (e.key === "/" && !typing)) { e.preventDefault(); search.focus(); search.select(); }
+    else if (e.key === "Escape" && document.activeElement === search) { search.value = ""; query = ""; search.blur(); render(); }
+  });
+  try {
+    fetch("https://api.github.com/repos/889-dj/expo-glint").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (j && typeof j.stargazers_count === "number") document.getElementById("stars").textContent = j.stargazers_count;
+    }).catch(function () {});
+  } catch (e) {}
 
   window.addEventListener("hashchange", function () { tab = "preview"; activeFile = 0; render(); });
   search.addEventListener("input", function () {

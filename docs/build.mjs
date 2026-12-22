@@ -187,3 +187,11 @@ const llms = [
 ].join("\n");
 fs.writeFileSync(path.join(here, "llms.txt"), llms);
 console.log("Wrote docs/llms.txt");
+
+// Cache-bust the page's own assets so a deploy shows up straight away.
+{
+  const f = path.join(here, "index.html");
+  const stamp = Date.now().toString(36);
+  const html = fs.readFileSync(f, "utf8").replace(/(href|src)="(style\.css|app\.js|data\.js|content\.js)(\?v=\w+)?"/g, `$1="$2?v=${stamp}"`);
+  fs.writeFileSync(f, html);
+}
