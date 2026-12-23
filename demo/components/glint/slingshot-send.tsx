@@ -10,6 +10,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { useHaptics } from "./use-haptics";
 
 /**
  * SlingshotSend — a card sits in a wooden slingshot. Drag it back (down) and
@@ -18,7 +19,7 @@ import Animated, {
  * shrinking into the distance, the bands snap with a short damped twang, and a
  * fresh card drops into the sling. Pull too gently and it just springs back.
  *
- * Dependencies: react-native-reanimated, @shopify/react-native-skia
+ * Dependencies: react-native-reanimated, @shopify/react-native-skia, expo-haptics
  */
 
 export type SlingshotSendProps = {
@@ -35,6 +36,8 @@ export type SlingshotSendProps = {
   width?: number;
   /** Fires the moment the card is released into the air. */
   onSend?: () => void;
+  /** Haptic feedback when the card is launched. */
+  haptics?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -104,8 +107,10 @@ export function SlingshotSend({
   power = 1,
   width = 320,
   onSend,
+  haptics = true,
   style,
 }: SlingshotSendProps) {
+  const buzz = useHaptics(haptics);
   const W = width;
   const CX = W / 2;
   const acc = parse(accent);
@@ -188,6 +193,7 @@ export function SlingshotSend({
       return;
     }
     d.locked = true;
+    buzz("medium");
     vx.value = -px * K * power;
     vy.value = -py * K * power;
     spin.value = -px * K * power * 0.28 + (px >= 0 ? -1 : 1) * 140;

@@ -10,6 +10,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { useHaptics } from "./use-haptics";
 
 /**
  * TearTicket — a ticket with a perforated stub. Drag down along the
@@ -17,7 +18,7 @@ import Animated, {
  * rips free and tumbles away. Let go early and the tear closes again. After a
  * tear the ticket resets itself (or tap it to restore right away).
  *
- * Dependencies: react-native-reanimated, @shopify/react-native-skia
+ * Dependencies: react-native-reanimated, @shopify/react-native-skia, expo-haptics
  */
 
 export type TearTicketProps = {
@@ -38,6 +39,8 @@ export type TearTicketProps = {
   resetDelay?: number;
   onTear?: () => void;
   onReset?: () => void;
+  /** Perforations ticking as they tear, and the final rip. */
+  haptics?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -46,6 +49,7 @@ const NOTCH = 9;
 const RADIUS = 14;
 const K = 0.5523;
 const MAX_TILT = (17 * Math.PI) / 180;
+const TICKS = 8; // perforations felt over a full tear
 
 // Deterministic jagged offsets so the two halves tear along the same line.
 function makeJag(n: number) {
@@ -106,8 +110,11 @@ export function TearTicket({
   resetDelay = 1800,
   onTear,
   onReset,
+  haptics = true,
   style,
 }: TearTicketProps) {
+  const buzz = useHaptics(haptics);
+  const snap = useHaptics(haptics); // own throttle, so a tick never swallows the rip
   const W = width;
   const H = height;
   const perfX = W - stubWidth;
@@ -116,7 +123,8 @@ export function TearTicket({
   const t = useSharedValue(0); // tear progress 0..1
   const fly = useSharedValue(0); // stub flight 0..1
   const appear = useSharedValue(1);
-  const g = useRef({ sy: 0, sx: 0, moved: 0, torn: false });
+  // notch: furthest perforation felt this drag; armed: past the point of no return
+  const g = useRef({ sy: 0, sx: 0, moved: 0, torn: false, notch: 0, armed: false });
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(
@@ -150,6 +158,7 @@ export function TearTicket({
     const d = g.current;
     if (d.torn) return;
     d.torn = true;
+    snap("heavy");
     t.value = withTiming(1, { duration: 110, easing: Easing.out(Easing.quad) });
     fly.value = withDelay(60, withTiming(1, { duration: 820, easing: Easing.in(Easing.quad) }));
     onTear?.();
@@ -162,6 +171,8 @@ export function TearTicket({
     d.sy = e.nativeEvent.pageY;
     d.moved = 0;
     if (!d.torn) cancelAnimation(t);
+    d.notch = Math.floor(t.value * TICKS);
+    d.armed = t.value >= threshold;
   };
   const onMove = (e: GestureResponderEvent) => {
     const d = g.current;
@@ -172,7 +183,13 @@ export function TearTicket({
     const pull = dy + Math.max(dx, 0) * 0.6;
     const next = Math.min(Math.max(pull / (H * 0.9), 0), 1);
     t.value = next;
-    if (next >= 1) rip();
+    if (next >= 1) return rip();
+    const notch = Math.floor(next * TICKS);
+    const armed = next >= threshold;
+    if (armed && !d.armed) snap("light");
+    else if (notch > d.notch) buzz("tick");
+    d.notch = Math.max(d.notch, notch);
+    d.armed = d.armed || armed;
   };
   const onEnd = () => {
     const d = g.current;

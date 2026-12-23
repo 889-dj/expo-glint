@@ -21,6 +21,7 @@ import {
   rrect,
   vec,
 } from "@shopify/react-native-skia";
+import { useHaptics } from "./use-haptics";
 
 /**
  * RockerSwitch — a wall rocker switch. Soft-touch slab in a recessed bezel on a
@@ -34,7 +35,7 @@ import {
  * `onColor` the glow of the "I" mark (and the LED unless `ledColor` is set).
  * Pass charcoal values for a dark plate.
  *
- * Dependencies: react-native-reanimated, @shopify/react-native-skia
+ * Dependencies: react-native-reanimated, @shopify/react-native-skia, expo-haptics
  */
 
 export type RockerSwitchProps = {
@@ -59,6 +60,8 @@ export type RockerSwitchProps = {
   showScrews?: boolean;
   /** Show the small status LED. */
   showLed?: boolean;
+  /** Click felt when you flip the switch. */
+  haptics?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -108,8 +111,10 @@ export function RockerSwitch({
   showLabels = true,
   showScrews = true,
   showLed = true,
+  haptics = true,
   style,
 }: RockerSwitchProps) {
+  const buzz = useHaptics(haptics);
   const [inner, setInner] = useState(defaultValue);
   const on = value ?? inner;
   const onRef = useRef(on);
@@ -137,9 +142,10 @@ export function RockerSwitch({
 
   const toggle = useCallback(() => {
     const next = !onRef.current;
+    buzz("medium");
     if (value === undefined) setInner(next);
     onChange?.(next);
-  }, [value, onChange]);
+  }, [value, onChange, buzz]);
 
   // ---- geometry -------------------------------------------------------------
   const s = size;

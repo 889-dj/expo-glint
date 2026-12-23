@@ -12,12 +12,13 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
+import { useHaptics } from "./use-haptics";
 
 /**
  * SwipeDeck — a stack of cards. Drag the top card left or right to throw it
  * away; the cards behind rise to take its place. No gesture-handler needed.
  *
- * Dependencies: react-native-reanimated
+ * Dependencies: react-native-reanimated, expo-haptics
  */
 
 export type SwipeDeckProps = {
@@ -31,6 +32,8 @@ export type SwipeDeckProps = {
   loop?: boolean;
   onSwipe?: (index: number, direction: "left" | "right") => void;
   style?: StyleProp<ViewStyle>;
+  /** Set to false to turn haptic feedback off. */
+  haptics?: boolean;
 };
 
 const SPRING = { damping: 18, stiffness: 200, mass: 0.7 };
@@ -80,8 +83,11 @@ export function SwipeDeck({
   loop = true,
   onSwipe,
   style,
+  haptics = true,
 }: SwipeDeckProps) {
+  const buzz = useHaptics(haptics);
   const [index, setIndex] = useState(0);
+  const armed = useRef(false); // top card is past the commit distance
   const [width, setWidth] = useState(0);
   const tx = useSharedValue(0);
   const ty = useSharedValue(0);
@@ -108,6 +114,7 @@ export function SwipeDeck({
 
   const onGrant = (e: GestureResponderEvent) => {
     const { pageX, pageY, timestamp } = e.nativeEvent;
+    armed.current = false;
     Object.assign(t.current, { startX: pageX, startY: pageY, lastX: pageX, lastT: timestamp, vx: 0 });
   };
 
@@ -121,6 +128,12 @@ export function SwipeDeck({
     tx.value = pageX - t.current.startX;
     ty.value = (pageY - t.current.startY) * 0.35;
     drag.value = Math.min(Math.abs(tx.value) / threshold, 1);
+    if (!armed.current && Math.abs(tx.value) > threshold) {
+      armed.current = true;
+      buzz("tick");
+    } else if (armed.current && Math.abs(tx.value) < threshold - 12) {
+      armed.current = false;
+    }
   };
 
   const onRelease = () => {
@@ -130,6 +143,7 @@ export function SwipeDeck({
     if (Math.abs(x) > threshold || (flick && Math.abs(x) > 20)) {
       const dir = (flick ? Math.sign(t.current.vx) : Math.sign(x)) || 1;
       t.current.busy = true;
+      buzz("light"); // card thrown
       tx.value = withTiming(dir * (width * 1.4 + 100), { duration: 260 });
       drag.value = withTiming(1, { duration: 260 });
       const swiped = index;

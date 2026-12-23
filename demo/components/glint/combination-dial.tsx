@@ -10,6 +10,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { BlurMask, Canvas, Circle, Group, LinearGradient, Path, RadialGradient, RoundedRect, SweepGradient, vec } from "@shopify/react-native-skia";
+import { useHaptics } from "./use-haptics";
 
 /**
  * CombinationDial — a safe's combination dial in a steel door. Drag around the
@@ -19,7 +20,7 @@ import { BlurMask, Canvas, Circle, Group, LinearGradient, Path, RadialGradient, 
  * number. Right code: the bolt retracts, the LED goes green and the door swings
  * open. Wrong number or wrong direction: the door shakes and the dial resets.
  *
- * Dependencies: react-native-reanimated, @shopify/react-native-skia
+ * Dependencies: react-native-reanimated, @shopify/react-native-skia, expo-haptics
  */
 
 export type CombinationDialProps = {
@@ -39,6 +40,8 @@ export type CombinationDialProps = {
   showHint?: boolean;
   /** Close and lock again after this many ms. 0 keeps the door open. */
   relockMs?: number;
+  /** Detent ticks, plus a knock, success or warning as you enter the code. */
+  haptics?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -108,8 +111,10 @@ export function CombinationDial({
   onStep,
   showHint = true,
   relockMs = 3200,
+  haptics = true,
   style,
 }: CombinationDialProps) {
+  const buzz = useHaptics(haptics);
   const S = size;
   const W = S;
   const H = Math.round(S * 1.3);
@@ -184,6 +189,7 @@ export function CombinationDial({
     const n = Math.round(theta / unit);
     if (n !== p.lastN) {
       kickPin(n > p.lastN ? 1 : -1, 1);
+      if (p.mode !== "tween") buzz("tick"); // silent while it resets itself
       p.lastN = n;
     }
   };
@@ -224,6 +230,7 @@ export function CombinationDial({
   };
 
   const unlock = () => {
+    buzz("success");
     phaseRef.current = "open";
     setPhase("open");
     led.value = withTiming(1, { duration: 220 });
@@ -234,6 +241,7 @@ export function CombinationDial({
   };
 
   const fail = () => {
+    buzz("warning");
     phaseRef.current = "fail";
     setPhase("fail");
     stepRef.current = 0;
@@ -277,6 +285,7 @@ export function CombinationDial({
       stepRef.current = i + 1;
       setStep(i + 1);
       kickPin(p.dir, 1.8);
+      buzz("medium");
       onStep?.(i + 1, total);
       if (i + 1 >= total) later(unlock, 260);
     } else {

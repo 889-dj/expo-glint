@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from "react-native";
 import { Blur, Canvas, Circle, Group, LinearGradient, Path, RoundedRect, Skia } from "@shopify/react-native-skia";
-import { useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } from "react-native-reanimated";
+import { runOnJS, useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } from "react-native-reanimated";
+import { useHaptics } from "./use-haptics";
 
 /**
  * DominoChain — a step indicator made of real dominoes standing in a row on a
@@ -16,7 +17,7 @@ import { useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } f
  * `onStepChange`. Uncontrolled: leave `step` out and tap the row; the whole chain
  * topples in order, and the next tap stands them all up again.
  *
- * Dependencies: react-native-reanimated, @shopify/react-native-skia
+ * Dependencies: react-native-reanimated, @shopify/react-native-skia, expo-haptics
  */
 
 export type DominoChainProps = {
@@ -32,6 +33,8 @@ export type DominoChainProps = {
   color?: string;
   /** Height of one domino in px. */
   size?: number;
+  /** Haptic feedback as the dominoes hit each other and land. */
+  haptics?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -291,8 +294,10 @@ export function DominoChain({
   labels,
   color = "#f97316",
   size = 92,
+  haptics = true,
   style,
 }: DominoChainProps) {
+  const buzz = useHaptics(haptics);
   const n = Math.max(1, Math.min(14, Math.round(steps)));
   const dm = useMemo<Dims>(() => {
     const s = Math.max(0.3, size / 92);
@@ -336,6 +341,8 @@ export function DominoChain({
   }, [step]);
 
   const { hit, rest, restLast } = dm;
+
+  const landed = useSharedValue(false); // the last domino has already thudded
 
   useFrameCallback((info) => {
     const dtRaw = (info.timeSincePreviousFrame ?? 16) / 1000;
@@ -417,6 +424,17 @@ export function DominoChain({
           }
         }
       }
+    }
+    // A spark that grew this frame is a fresh hit; the last one thuds onto the table.
+    let hitNow = false;
+    for (let i = 0; i < n; i++) if (f[i] > st.f[i]) hitNow = true;
+    const end = n - 1;
+    if (a[end] < restLast * 0.5) landed.value = false;
+    if (!landed.value && st.a[end] < restLast && a[end] >= restLast) {
+      landed.value = true;
+      runOnJS(buzz)("success");
+    } else if (hitNow) {
+      runOnJS(buzz)("tick");
     }
     let busy = false;
     for (let i = 0; i < n; i++) {

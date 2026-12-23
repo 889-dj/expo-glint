@@ -16,6 +16,7 @@ import {
   vec,
 } from "@shopify/react-native-skia";
 import { runOnJS, useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } from "react-native-reanimated";
+import { useHaptics } from "./use-haptics";
 
 /**
  * MatchStrike — a box of matches with a rough striker strip. Grab the match
@@ -30,7 +31,7 @@ import { runOnJS, useDerivedValue, useFrameCallback, useSharedValue, type Shared
  * Give it `children` and they sit in the dark, revealed by the light of the
  * flame (a card, a message, a drawing).
  *
- * Dependencies: react-native-reanimated, @shopify/react-native-skia
+ * Dependencies: react-native-reanimated, @shopify/react-native-skia, expo-haptics
  */
 
 export type MatchStrikeProps = {
@@ -42,6 +43,8 @@ export type MatchStrikeProps = {
   burnSeconds?: number;
   /** Bring up a new match by itself after one burns out. Otherwise tap the box. */
   autoReset?: boolean;
+  /** Haptic feedback when the match catches. */
+  haptics?: boolean;
   /** Content revealed in the firelight, behind the match. */
   children?: ReactNode;
   /** Width of the component in px (it is 1.3x as tall). */
@@ -127,10 +130,12 @@ export function MatchStrike({
   onBurnOut,
   burnSeconds = 9,
   autoReset = true,
+  haptics = true,
   children,
   size = 280,
   style,
 }: MatchStrikeProps) {
+  const buzz = useHaptics(haptics);
   const W = Math.max(160, size);
   const H = W * 1.3;
   const u = W / 280;
@@ -390,6 +395,7 @@ export function MatchStrike({
             }
             for (let i = 0; i < 5; i++) spawnSmoke(hcx, hcy, 2.5 * u, 1.4 + Math.random() * 0.8, -(24 + Math.random() * 26) * u);
             runOnJS(fireIgnite)();
+            runOnJS(buzz)("heavy");
           }
         }
         s.inStrip = 1;

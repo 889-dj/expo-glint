@@ -9,12 +9,13 @@ import {
   type ViewStyle,
 } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { useHaptics } from "./use-haptics";
 
 /**
  * SlideConfirm — drag the knob all the way across to confirm. Stop short and
  * it eases back. The label fades as you slide.
  *
- * Dependencies: react-native-reanimated
+ * Dependencies: react-native-reanimated, expo-haptics
  */
 
 export type SlideConfirmProps = {
@@ -23,6 +24,8 @@ export type SlideConfirmProps = {
   onConfirm?: () => void;
   knobSize?: number;
   style?: StyleProp<ViewStyle>;
+  /** Set to false to turn haptic feedback off. */
+  haptics?: boolean;
 };
 
 export function SlideConfirm({
@@ -31,9 +34,12 @@ export function SlideConfirm({
   onConfirm,
   knobSize = 54,
   style,
+  haptics = true,
 }: SlideConfirmProps) {
   const [width, setWidth] = useState(() => Dimensions.get("window").width - 48);
+  const buzz = useHaptics(haptics);
   const [done, setDone] = useState(false);
+  const armed = useRef(false); // past the point where letting go confirms
   const x = useSharedValue(0);
   const startX = useRef(0);
   const max = Math.max(width - knobSize - 8, 1);
@@ -49,16 +55,24 @@ export function SlideConfirm({
   const onStart = (e: GestureResponderEvent) => {
     if (done) return;
     startX.current = e.nativeEvent.pageX - x.value;
+    armed.current = false;
   };
   const onMove = (e: GestureResponderEvent) => {
     if (done) return;
     x.value = Math.min(Math.max(e.nativeEvent.pageX - startX.current, 0), max);
+    if (!armed.current && x.value >= max * 0.9) {
+      armed.current = true;
+      buzz("tick");
+    } else if (armed.current && x.value < max * 0.85) {
+      armed.current = false;
+    }
   };
   const onEnd = () => {
     if (done) return;
     if (x.value >= max * 0.9) {
       x.value = withTiming(max, { duration: 120 });
       setDone(true);
+      buzz("success");
       onConfirm?.();
       reset.current = setTimeout(() => {
         setDone(false);

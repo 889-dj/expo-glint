@@ -30,6 +30,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { useHaptics } from "./use-haptics";
 
 /**
  * ZipperToggle — a horizontal zipper. Drag the metal slider and the two tooth
@@ -40,7 +41,7 @@ import Animated, {
  * it the rest of the way; a tap on the pull zips it fully open or shut. The pull
  * tab hangs from a hinge and swings like a pendulum, then settles.
  *
- * Dependencies: react-native-reanimated, @shopify/react-native-skia
+ * Dependencies: react-native-reanimated, @shopify/react-native-skia, expo-haptics
  */
 
 export type ZipperToggleProps = {
@@ -59,6 +60,8 @@ export type ZipperToggleProps = {
   pullColor?: string;
   /** Background of the revealed section. */
   contentColor?: string;
+  /** Ticks over the teeth and a knock at either end. */
+  haptics?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -202,8 +205,11 @@ export function ZipperToggle({
   teethColor = "#d4d4d8",
   pullColor = "#f59e0b",
   contentColor = "#1e1b4b",
+  haptics = true,
   style,
 }: ZipperToggleProps) {
+  const buzz = useHaptics(haptics);
+  const endStop = useHaptics(haptics); // own throttle, so a tooth tick never swallows the stop
   const [width, setWidth] = useState(() => Dimensions.get("window").width - 48);
   const [inner, setInner] = useState(defaultOpen);
   const isOpen = open ?? inner;
@@ -224,6 +230,9 @@ export function ZipperToggle({
   const hx = useSharedValue(PAD + (isOpen ? travel : 0)); // smoothed hinge x
   const hv = useSharedValue(0); // hinge velocity (px/s)
   const vel = useSharedValue(0);
+  const byUser = useSharedValue(false); // only the user's own zipping is felt
+  const tooth = useSharedValue(0);
+  const atEnd = useSharedValue(isOpen ? 1 : 0); // -1 while between the ends
 
   const startOffset = useRef(0);
   const moved = useRef(0);
@@ -274,8 +283,9 @@ export function ZipperToggle({
     }
     const end = isOpen ? 1 : 0;
     if (targetRef.current === end) return;
+    byUser.value = false;
     animateTo(end);
-  }, [isOpen, progress, animateTo]);
+  }, [isOpen, progress, animateTo, byUser]);
 
   // Finger smoothing (slight resistance) + pendulum for the pull tab.
   useFrameCallback((f) => {
@@ -289,6 +299,15 @@ export function ZipperToggle({
       progress.value += (dp - progress.value) * k;
       over.value += (dOver - over.value) * k;
     }
+    const end = progress.value >= 0.995 ? 1 : progress.value <= 0.005 ? 0 : -1;
+    const notch = Math.floor((progress.value * travel) / PITCH);
+    const arrived = end !== atEnd.value && end !== -1;
+    if (byUser.value) {
+      if (arrived) runOnJS(endStop)("medium");
+      else if (end === -1 && notch !== tooth.value) runOnJS(buzz)("tick");
+    }
+    atEnd.value = end;
+    tooth.value = notch;
     const x = PAD + progress.value * travel + over.value;
     const ks = 1 - Math.exp(-dt * 45);
     const nx = hx.value + (x - hx.value) * ks;
@@ -330,6 +349,8 @@ export function ZipperToggle({
     startX.current = px;
     last.current = { x: px, t: Date.now(), v: 0 };
     fingerT.value = progress.value;
+    tooth.value = Math.floor((progress.value * travel) / PITCH);
+    byUser.value = true;
     dragging.value = 1;
   };
   const onMove = (e: GestureResponderEvent) => {
@@ -478,7 +499,10 @@ export function ZipperToggle({
         accessibilityRole="switch"
         accessibilityLabel="Zipper"
         accessibilityState={{ checked: isOpen }}
-        onAccessibilityTap={() => animateTo(isOpen ? 0 : 1)}
+        onAccessibilityTap={() => {
+          byUser.value = true;
+          animateTo(isOpen ? 0 : 1);
+        }}
       />
     </View>
   );

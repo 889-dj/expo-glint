@@ -26,6 +26,7 @@ import {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { useHaptics } from "./use-haptics";
 
 /**
  * RubberStamp — a wooden-handled rubber stamp and a page to stamp. Pick the
@@ -40,7 +41,7 @@ import {
  *
  * Imprints accumulate on the page, `stamps` of them at most (the oldest goes).
  *
- * Dependencies: react-native-reanimated, @shopify/react-native-skia
+ * Dependencies: react-native-reanimated, @shopify/react-native-skia, expo-haptics
  */
 
 export type RubberStampProps = {
@@ -56,6 +57,8 @@ export type RubberStampProps = {
   width?: number;
   /** Height of the whole scene in px. */
   height?: number;
+  /** Thump felt when the stamp lands on the page or ink pad. */
+  haptics?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -239,8 +242,10 @@ export function RubberStamp({
   stamps = 8,
   width = 320,
   height = 440,
+  haptics = true,
   style,
 }: RubberStampProps) {
+  const buzz = useHaptics(haptics);
   const W = width;
   const H = height;
 
@@ -354,6 +359,7 @@ export function RubberStamp({
     L.value = withTiming(0, { duration: dropT, easing: Easing.in(Easing.quad) }, (fin) => {
       "worklet";
       if (!fin) return;
+      runOnJS(buzz)(onPaper ? "heavy" : "medium");
       thump.value = withSequence(withTiming(1, { duration: 45 }), withSpring(0, { damping: 7, stiffness: 240 }));
       if (onPaper) {
         runOnJS(commit)(x, y, r, ink.value);

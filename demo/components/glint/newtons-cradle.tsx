@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef } from "react";
 import { StyleSheet, View, type GestureResponderEvent, type LayoutChangeEvent, type StyleProp, type ViewStyle } from "react-native";
 import { Blur, Canvas, Circle, Group, LinearGradient, Oval, Path, RadialGradient, RoundedRect, Skia, vec, type SkPath } from "@shopify/react-native-skia";
-import { useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } from "react-native-reanimated";
+import { runOnJS, useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } from "react-native-reanimated";
+import { useHaptics } from "./use-haptics";
 
 /**
  * NewtonsCradle — chrome steel balls hanging in a brushed-metal frame, with
@@ -15,7 +16,7 @@ import { useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } f
  * the pendulum angle, and when you let go it swings in. A tap on an end ball
  * lifts and releases it for you. Set `active={false}` to let it come to rest.
  *
- * Dependencies: react-native-reanimated, @shopify/react-native-skia
+ * Dependencies: react-native-reanimated, @shopify/react-native-skia, expo-haptics
  */
 
 export type NewtonsCradleProps = {
@@ -29,6 +30,8 @@ export type NewtonsCradleProps = {
   active?: boolean;
   /** Restart by itself whenever it has nearly stopped. */
   autoplay?: boolean;
+  /** Haptic feedback on the clacks after you swing a ball. */
+  haptics?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -92,6 +95,9 @@ function pt(e: GestureResponderEvent) {
 function freshCtl(): Ctl {
   return { li: -1, lt: 0, lf: 0, lto: 0, di: -1, seq: 0, side: 1, quiet: 0, dv: 0, mv: 0, t0: 0, sx: 0, sy: 0, time: 0 };
 }
+
+const CLACKS = 8; // how many hits can be felt after a swing
+const WEAK = 0.15; // flash strength below which a hit is too soft to feel
 
 // ---- physics (worklet) -----------------------------------------------------
 // BEGIN PHYSICS
@@ -398,8 +404,10 @@ export function NewtonsCradle({
   color = "#d9dee6",
   active = true,
   autoplay = true,
+  haptics = true,
   style,
 }: NewtonsCradleProps) {
+  const buzz = useHaptics(haptics);
   const n = Math.max(1, Math.min(12, Math.round(count)));
   const sz = Math.max(16, size);
   const s = sz / 44;
@@ -446,12 +454,26 @@ export function NewtonsCradle({
     autoplay,
     hitR: r * 1.9 + 8,
   };
+  const clacks = useSharedValue(0); // felt hits left
+  const clackAt = useSharedValue(0);
   useFrameCallback((info) => {
     const dtRaw = (info.timeSincePreviousFrame ?? 16) / 1000;
     const dt = Math.min(0.034, Math.max(0.001, dtRaw));
     const st = sim.value;
     if (st.th.length !== n) return;
-    sim.value = stepCradle(st, dt, touch.value, P);
+    const next = stepCradle(st, dt, touch.value, P);
+    sim.value = next;
+    // Only swings the user started are felt: a finger arms it, the autoplay hand disarms it.
+    if (next.c.di >= 0 || st.c.di >= 0) clacks.value = CLACKS;
+    else if (st.c.li < 0 && next.c.li >= 0) clacks.value = 0;
+    if (clacks.value <= 0) return;
+    let hard = 0;
+    for (let i = 0; i < n; i++) if (next.fl[i] > st.fl[i]) hard = Math.max(hard, next.fl[i]);
+    if (hard > WEAK && Math.abs(next.c.time - clackAt.value) > 0.15) {
+      clackAt.value = next.c.time;
+      clacks.value -= 1;
+      runOnJS(buzz)(hard > 0.5 ? "light" : "tick");
+    }
   });
 
   // Touch: positions are relative to the canvas.

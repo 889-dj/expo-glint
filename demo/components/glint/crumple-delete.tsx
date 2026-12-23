@@ -24,6 +24,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
+import { useHaptics } from "./use-haptics";
 
 /**
  * CrumpleDelete — swipe a note sideways and it screws itself up into a ball of
@@ -36,7 +37,7 @@ import Animated, {
  * form in patches, light that follows each fold, the printed text folding along
  * with the paper, and a lumpy outline. Native only (needs image runtime shaders).
  *
- * Dependencies: @shopify/react-native-skia, react-native-reanimated
+ * Dependencies: @shopify/react-native-skia, react-native-reanimated, expo-haptics
  */
 
 export type CrumpleItem = { id: string; title: string; subtitle?: string; color?: string };
@@ -62,6 +63,8 @@ export type CrumpleDeleteProps = {
   /** Show a Restore button when the list is empty. */
   restorable?: boolean;
   restoreLabel?: string;
+  /** Haptic feedback when a note is thrown and when it lands in the bin. */
+  haptics?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -219,6 +222,7 @@ export function CrumpleDelete({
   binColor = "#3f3f46",
   restorable = true,
   restoreLabel = "Restore notes",
+  haptics = true,
   style,
 }: CrumpleDeleteProps) {
   const initial = useRef<readonly CrumpleItem[]>(items ?? DEFAULT_ITEMS).current;
@@ -262,6 +266,7 @@ export function CrumpleDelete({
           gulp={gulp}
           show={show}
           onGone={gone}
+          haptics={haptics}
         />
       ))}
       {list.length === 0 && restorable ? (
@@ -292,9 +297,11 @@ type RowProps = {
   gulp: SharedValue<number>;
   show: SharedValue<number>;
   onGone: (id: string) => void;
+  haptics: boolean;
 };
 
-function Row({ item, index, W, rowH, step, thresh, ballSize, mouthY, paper, ink, muted, near, gulp, show, onGone }: RowProps) {
+function Row({ item, index, W, rowH, step, thresh, ballSize, mouthY, paper, ink, muted, near, gulp, show, onGone, haptics }: RowProps) {
+  const buzz = useHaptics(haptics);
   const dx = useSharedValue(0); // finger offset
   const fly = useSharedValue(0); // 0..1 flight to the bin
   const x0 = useSharedValue(0); // where the flight started
@@ -345,6 +352,7 @@ function Row({ item, index, W, rowH, step, thresh, ballSize, mouthY, paper, ink,
     () => fly.value >= 0.9,
     (v, prev) => {
       if (v && !prev) {
+        runOnJS(buzz)("success");
         near.value = 0;
         show.value = withDelay(700, withTiming(0, { duration: 10 }));
         gulp.value = withSequence(withTiming(1, { duration: 70 }), withSpring(0, { damping: 4, stiffness: 300, mass: 0.5 }));
@@ -355,6 +363,7 @@ function Row({ item, index, W, rowH, step, thresh, ballSize, mouthY, paper, ink,
   const fire = () => {
     const d = drag.current;
     d.busy = true;
+    buzz("light");
     x0.value = d.dx;
     ty.value = mouthY - (indexRef.current * step + rowH / 2);
     fly.value = withTiming(1, { duration: 720, easing: Easing.bezier(0.35, 0, 0.6, 1) }, (done) => {

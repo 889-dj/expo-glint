@@ -12,6 +12,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
+import { useHaptics } from "./use-haptics";
 
 /**
  * SlideConfirmLever — a lever in a slotted steel plate with four detents.
@@ -21,7 +22,7 @@ import Animated, {
  * final notch and it latches with a clunk: the plate jolts, the lamps turn
  * green and the label changes. It lets go again after `resetAfter` ms.
  *
- * Dependencies: react-native-reanimated, @shopify/react-native-skia
+ * Dependencies: react-native-reanimated, @shopify/react-native-skia, expo-haptics
  */
 
 export type SlideConfirmLeverProps = {
@@ -31,6 +32,8 @@ export type SlideConfirmLeverProps = {
   /** Milliseconds the lever stays latched before it releases. 0 keeps it latched. */
   resetAfter?: number;
   style?: StyleProp<ViewStyle>;
+  /** Set to false to turn haptic feedback off. */
+  haptics?: boolean;
 };
 
 type TouchBits = { pageX?: number; clientX?: number };
@@ -60,6 +63,14 @@ function withDetents(f: number, max: number) {
     }
   }
   return out;
+}
+
+/** Notches passed at finger travel `f`, with some slack so a resting finger doesn't chatter. */
+function notchAt(f: number, max: number, prev: number) {
+  let n = prev;
+  while (n < DETENTS.length && f >= DETENTS[n] * max - CAPTURE) n++;
+  while (n > 0 && f < DETENTS[n - 1] * max - CAPTURE - 4) n--;
+  return n;
 }
 
 function LedLamp({ cx, i, x, max, green }: { cx: number; i: number; x: SharedValue<number>; max: SharedValue<number>; green: SharedValue<number> }) {
@@ -93,9 +104,12 @@ export function SlideConfirmLever({
   onConfirm,
   resetAfter = 2400,
   style,
+  haptics = true,
 }: SlideConfirmLeverProps) {
   const [width, setWidth] = useState(320);
+  const buzz = useHaptics(haptics);
   const [done, setDone] = useState(false);
+  const notch = useRef(0); // notches the finger has passed
   const doneRef = useRef(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const cb = useRef(onConfirm);
@@ -123,12 +137,18 @@ export function SlideConfirmLever({
     cancelAnimation(x);
     fRef.current = Math.max(x.value, 0);
     startX.current = pageX(e) - fRef.current;
+    notch.current = notchAt(fRef.current, max, 0);
   };
   const onMove = (e: GestureResponderEvent) => {
     if (doneRef.current) return;
     const f = Math.min(Math.max(pageX(e) - startX.current, 0), max);
     fRef.current = f;
     x.value = withDetents(f, max);
+    const n = notchAt(f, max, notch.current);
+    if (n !== notch.current) {
+      notch.current = n;
+      buzz("tick");
+    }
   };
   const onEnd = () => {
     if (doneRef.current) return;
@@ -137,6 +157,7 @@ export function SlideConfirmLever({
       x.value = withSpring(max, { damping: 12, stiffness: 520, mass: 0.5 });
       jolt.value = withSequence(withTiming(1, { duration: 45 }), withSpring(0, { damping: 4.5, stiffness: 380, mass: 0.6 }));
       green.value = withDelay(60, withTiming(1, { duration: 220 }));
+      buzz("heavy"); // latch clunks home
       setDone(true);
       cb.current?.();
       if (resetAfter > 0) {

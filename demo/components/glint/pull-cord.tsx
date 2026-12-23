@@ -12,6 +12,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
+import { useHaptics } from "./use-haptics";
 
 /**
  * PullCord — a pull-chain with a knob that hangs from the top of the screen.
@@ -22,7 +23,7 @@ import Animated, {
  * `progress` shared value (0 = light … 1 = dark) and use `interpolateColor`
  * to fade your own screen between the two themes.
  *
- * Dependencies: react-native-reanimated
+ * Dependencies: react-native-reanimated, expo-haptics
  */
 
 export type CordMode = "light" | "dark";
@@ -41,6 +42,8 @@ export type PullCordProps = {
   /** The most the string can stretch, in px. */
   maxStretch?: number;
   style?: StyleProp<ViewStyle>;
+  /** Set to false to turn haptic feedback off. */
+  haptics?: boolean;
 };
 
 const KNOB = 30;
@@ -57,7 +60,9 @@ export function PullCord({
   threshold = 48,
   maxStretch = 120,
   style,
+  haptics = true,
 }: PullCordProps) {
+  const buzz = useHaptics(haptics);
   const [internal, setInternal] = useState<CordMode>(defaultMode);
   const cur = mode ?? internal;
   const curRef = useRef(cur);
@@ -100,6 +105,7 @@ export function PullCord({
     fx.value = Math.max(-46, Math.min(46, sx));
     if (!d.fired && raw >= threshold) {
       d.fired = true;
+      buzz("medium"); // the switch clicks
       toggle();
     }
   };

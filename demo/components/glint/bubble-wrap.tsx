@@ -13,6 +13,7 @@ import {
   type Transforms3d,
 } from "@shopify/react-native-skia";
 import { useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } from "react-native-reanimated";
+import { useHaptics } from "./use-haptics";
 
 /**
  * BubbleWrap — a sheet of glossy plastic bubble wrap. Press a bubble and it
@@ -21,7 +22,7 @@ import { useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } f
  * across the sheet to pop them continuously, like running a thumb over it.
  * Tap "New sheet" (or change `resetKey`) to puff up a fresh sheet.
  *
- * Dependencies: react-native-reanimated, @shopify/react-native-skia
+ * Dependencies: react-native-reanimated, @shopify/react-native-skia, expo-haptics
  */
 
 export type BubbleWrapProps = {
@@ -37,6 +38,8 @@ export type BubbleWrapProps = {
   onPop?: (count: number) => void;
   /** Change this to swap in a fresh sheet. */
   resetKey?: string | number;
+  /** Haptic feedback on every pop. */
+  haptics?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -304,8 +307,10 @@ export function BubbleWrap({
   gap = 6,
   onPop,
   resetKey,
+  haptics = true,
   style,
 }: BubbleWrapProps) {
+  const buzz = useHaptics(haptics);
   const pad = 16;
   const r = size / 2;
   const cell = size + gap;
@@ -398,6 +403,7 @@ export function BubbleWrap({
   const popAt = (i: number) => {
     if (i < 0 || poppedRef.current[i]) return;
     poppedRef.current[i] = true;
+    buzz("light");
     const a = pops.value.slice();
     a[i] = t.value;
     pops.value = a;

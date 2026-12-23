@@ -204,10 +204,12 @@
     "swipe-deck": {
       "description": "Stack of cards; drag the top one away. No gesture-handler needed.",
       "files": [
-        "demo/components/glint/swipe-deck.tsx"
+        "demo/components/glint/swipe-deck.tsx",
+        "demo/components/glint/use-haptics.ts"
       ],
       "dependencies": [
-        "react-native-reanimated"
+        "react-native-reanimated",
+        "expo-haptics"
       ]
     },
     "rotating-text": {
@@ -385,10 +387,12 @@
         "demo/components/glint/hold-button.tsx",
         "demo/components/glint/hold-button-fuse.tsx",
         "demo/components/glint/hold-button-gauge.tsx",
-        "demo/components/glint/hold-button-pane.tsx"
+        "demo/components/glint/hold-button-pane.tsx",
+        "demo/components/glint/use-haptics.ts"
       ],
       "dependencies": [
-        "react-native-reanimated"
+        "react-native-reanimated",
+        "expo-haptics"
       ]
     },
     "slide-confirm": {
@@ -397,10 +401,12 @@
         "demo/components/glint/slide-confirm.tsx",
         "demo/components/glint/slide-confirm-key.tsx",
         "demo/components/glint/slide-confirm-lever.tsx",
-        "demo/components/glint/slide-confirm-ripcord.tsx"
+        "demo/components/glint/slide-confirm-ripcord.tsx",
+        "demo/components/glint/use-haptics.ts"
       ],
       "dependencies": [
-        "react-native-reanimated"
+        "react-native-reanimated",
+        "expo-haptics"
       ]
     },
     "morph-blob": {
@@ -574,20 +580,24 @@
     "crumple-delete": {
       "description": "Swipe a note and a Skia shader crumples it, folds and all, into a paper ball that is lobbed into a bin that only appears while you crumple.",
       "files": [
-        "demo/components/glint/crumple-delete.tsx"
+        "demo/components/glint/crumple-delete.tsx",
+        "demo/components/glint/use-haptics.ts"
       ],
       "dependencies": [
         "@shopify/react-native-skia",
-        "react-native-reanimated"
+        "react-native-reanimated",
+        "expo-haptics"
       ]
     },
     "pull-cord": {
       "description": "A pull-chain with a sun/moon knob: stretch it to switch between light and dark.",
       "files": [
-        "demo/components/glint/pull-cord.tsx"
+        "demo/components/glint/pull-cord.tsx",
+        "demo/components/glint/use-haptics.ts"
       ],
       "dependencies": [
-        "react-native-reanimated"
+        "react-native-reanimated",
+        "expo-haptics"
       ]
     },
     "camera-island": {
@@ -665,10 +675,12 @@
     "rocker-switch": {
       "description": "Chunky physical rocker switch with tilt, snap and shadow shift.",
       "files": [
-        "demo/components/glint/rocker-switch.tsx"
+        "demo/components/glint/rocker-switch.tsx",
+        "demo/components/glint/use-haptics.ts"
       ],
       "dependencies": [
-        "react-native-reanimated"
+        "react-native-reanimated",
+        "expo-haptics"
       ]
     },
     "slot-counter": {
@@ -693,11 +705,13 @@
     "tear-ticket": {
       "description": "A ticket you tear along its perforation; the stub rips off with a ragged edge and falls away.",
       "files": [
-        "demo/components/glint/tear-ticket.tsx"
+        "demo/components/glint/tear-ticket.tsx",
+        "demo/components/glint/use-haptics.ts"
       ],
       "dependencies": [
         "react-native-reanimated",
-        "@shopify/react-native-skia"
+        "@shopify/react-native-skia",
+        "expo-haptics"
       ]
     },
     "toast-stack": {
@@ -724,41 +738,49 @@
     "zipper-toggle": {
       "description": "Drag a zipper pull to open or close a section, with interlocking teeth.",
       "files": [
-        "demo/components/glint/zipper-toggle.tsx"
+        "demo/components/glint/zipper-toggle.tsx",
+        "demo/components/glint/use-haptics.ts"
       ],
       "dependencies": [
         "react-native-reanimated",
-        "@shopify/react-native-skia"
+        "@shopify/react-native-skia",
+        "expo-haptics"
       ]
     },
     "balloon": {
       "description": "Hold-to-inflate Skia balloon with tension, floating string, and a shredding pop.",
       "files": [
-        "demo/components/glint/balloon.tsx"
+        "demo/components/glint/balloon.tsx",
+        "demo/components/glint/use-haptics.ts"
       ],
       "dependencies": [
         "react-native-reanimated",
-        "@shopify/react-native-skia"
+        "@shopify/react-native-skia",
+        "expo-haptics"
       ]
     },
     "bubble-wrap": {
       "description": "Glossy Skia bubble wrap: squash, pop with shockwave, crinkled leftovers, drag to pop continuously.",
       "files": [
-        "demo/components/glint/bubble-wrap.tsx"
+        "demo/components/glint/bubble-wrap.tsx",
+        "demo/components/glint/use-haptics.ts"
       ],
       "dependencies": [
         "react-native-reanimated",
-        "@shopify/react-native-skia"
+        "@shopify/react-native-skia",
+        "expo-haptics"
       ]
     },
     "combination-dial": {
       "description": "A safe-style combination dial you spin by dragging, with inertia, detent clicks, a retracting bolt and a door that swings open on the right code.",
       "files": [
-        "demo/components/glint/combination-dial.tsx"
+        "demo/components/glint/combination-dial.tsx",
+        "demo/components/glint/use-haptics.ts"
       ],
       "dependencies": [
         "react-native-reanimated",
-        "@shopify/react-native-skia"
+        "@shopify/react-native-skia",
+        "expo-haptics"
       ]
     },
     "hourglass": {
@@ -784,21 +806,25 @@
     "page-curl": {
       "description": "A book page turn: drag the page and it curls like real paper with a shaded roll, back side and shadows.",
       "files": [
-        "demo/components/glint/page-curl.tsx"
+        "demo/components/glint/page-curl.tsx",
+        "demo/components/glint/use-haptics.ts"
       ],
       "dependencies": [
         "react-native-reanimated",
-        "@shopify/react-native-skia"
+        "@shopify/react-native-skia",
+        "expo-haptics"
       ]
     },
     "slingshot-send": {
       "description": "Pull-back slingshot that flings a card along a previewed arc, with stretching Skia rubber bands.",
       "files": [
-        "demo/components/glint/slingshot-send.tsx"
+        "demo/components/glint/slingshot-send.tsx",
+        "demo/components/glint/use-haptics.ts"
       ],
       "dependencies": [
         "react-native-reanimated",
-        "@shopify/react-native-skia"
+        "@shopify/react-native-skia",
+        "expo-haptics"
       ]
     },
     "snow-globe": {
@@ -863,11 +889,13 @@
     "rubber-stamp": {
       "description": "Draggable rubber stamp that leaves patchy, drying ink imprints and re-inks on a pad.",
       "files": [
-        "demo/components/glint/rubber-stamp.tsx"
+        "demo/components/glint/rubber-stamp.tsx",
+        "demo/components/glint/use-haptics.ts"
       ],
       "dependencies": [
         "@shopify/react-native-skia",
-        "react-native-reanimated"
+        "react-native-reanimated",
+        "expo-haptics"
       ]
     },
     "scratch-off": {
@@ -883,11 +911,13 @@
     "wax-seal": {
       "description": "Type a message, pour the wax, press a brass stamp into it, then break the seal to reveal your letter.",
       "files": [
-        "demo/components/glint/wax-seal.tsx"
+        "demo/components/glint/wax-seal.tsx",
+        "demo/components/glint/use-haptics.ts"
       ],
       "dependencies": [
         "@shopify/react-native-skia",
-        "react-native-reanimated"
+        "react-native-reanimated",
+        "expo-haptics"
       ]
     },
     "condensation-window": {
@@ -903,31 +933,37 @@
     "domino-chain": {
       "description": "Skia 2.5D domino row step indicator with pivot-based toppling, contact constraints and reverse stand-up.",
       "files": [
-        "demo/components/glint/domino-chain.tsx"
+        "demo/components/glint/domino-chain.tsx",
+        "demo/components/glint/use-haptics.ts"
       ],
       "dependencies": [
         "react-native-reanimated",
-        "@shopify/react-native-skia"
+        "@shopify/react-native-skia",
+        "expo-haptics"
       ]
     },
     "match-strike": {
       "description": "Strike a match on a matchbox striker; flame, smoke, embers and a slowly burning, curling stick.",
       "files": [
-        "demo/components/glint/match-strike.tsx"
+        "demo/components/glint/match-strike.tsx",
+        "demo/components/glint/use-haptics.ts"
       ],
       "dependencies": [
         "react-native-reanimated",
-        "@shopify/react-native-skia"
+        "@shopify/react-native-skia",
+        "expo-haptics"
       ]
     },
     "newtons-cradle": {
       "description": "Pendulum-physics Newton's cradle in Skia with chrome balls, drag to lift, and auto-restart.",
       "files": [
-        "demo/components/glint/newtons-cradle.tsx"
+        "demo/components/glint/newtons-cradle.tsx",
+        "demo/components/glint/use-haptics.ts"
       ],
       "dependencies": [
         "react-native-reanimated",
-        "@shopify/react-native-skia"
+        "@shopify/react-native-skia",
+        "expo-haptics"
       ]
     },
     "polaroid-develop": {

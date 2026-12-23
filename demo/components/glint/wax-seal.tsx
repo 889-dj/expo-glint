@@ -17,6 +17,7 @@ import {
   vec,
 } from "@shopify/react-native-skia";
 import Animated, { runOnJS, useAnimatedStyle, useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } from "react-native-reanimated";
+import { useHaptics } from "./use-haptics";
 
 /**
  * WaxSeal — an envelope you seal with real wax. Press and hold: a stick of
@@ -28,7 +29,7 @@ import Animated, { runOnJS, useAnimatedStyle, useDerivedValue, useFrameCallback,
  * Tap it, or drag across it, to break it: a crack runs through the wax, the
  * two halves come apart, tumble away, and the flap opens.
  *
- * Dependencies: react-native-reanimated, @shopify/react-native-skia
+ * Dependencies: react-native-reanimated, @shopify/react-native-skia, expo-haptics
  */
 
 export type WaxSealProps = {
@@ -52,6 +53,8 @@ export type WaxSealProps = {
   signature?: string;
   /** Show the little prompt under the envelope where people type the message and seal initials. */
   editable?: boolean;
+  /** Feel the drips, the stamp and the seal cracking. */
+  haptics?: boolean;
   onMessageChange?: (text: string) => void;
   onLabelChange?: (text: string) => void;
   style?: StyleProp<ViewStyle>;
@@ -283,10 +286,12 @@ export function WaxSeal({
   heading = "You're invited",
   signature = "With love",
   editable = true,
+  haptics = true,
   onMessageChange,
   onLabelChange,
   style,
 }: WaxSealProps) {
+  const buzz = useHaptics(haptics);
   const [msg, setMsg] = useState(message);
   const [ini, setIni] = useState(label);
   useEffect(() => setMsg(message), [message]);
@@ -320,6 +325,7 @@ export function WaxSeal({
   const resetReq = useSharedValue(0);
   const holdT = useSharedValue(0);
   const pud = useSharedValue(0);
+  const enough = useSharedValue(false); // puddle is big enough to stamp
   const stT = useSharedValue(0);
   const sealS = useSharedValue(1);
   const sealV = useSharedValue(0);
@@ -388,6 +394,7 @@ export function WaxSeal({
       if (isDown) {
         holdT.value += dt;
         pud.value = 0.9 * (1 - Math.exp(-holdT.value * 0.85));
+        if (!enough.value && pud.value >= MIN_STAMP) runOnJS(buzz)("light");
       } else if (rel && pud.value >= MIN_STAMP && molten.value === 0) {
         // step 1 is done: the wax stays molten and the stamp comes in
         molten.value = 1;
@@ -425,6 +432,7 @@ export function WaxSeal({
       stT.value = Math.min(1, stT.value + dt / 0.6);
       if (fired.value === 0 && stT.value > 0.3) {
         fired.value = 1;
+        runOnJS(buzz)("heavy");
         runOnJS(fireSealed)();
       }
       if (stT.value >= 1) ph = 3;
@@ -435,6 +443,7 @@ export function WaxSeal({
         ph = 4;
         bt.value = 0;
         crack.value = 1;
+        runOnJS(buzz)("medium");
         runOnJS(fireOpen)();
       } else {
         crack.value += (crackT.value - crack.value) * Math.min(1, dt * (crackT.value > crack.value ? 28 : 7));
@@ -453,6 +462,7 @@ export function WaxSeal({
         molten.value = 0;
       }
     }
+    enough.value = pud.value >= MIN_STAMP;
     // --- the stamp ---
     if (ph === 1 && molten.value === 1) {
       stIn.value = Math.min(1, stIn.value + dt / 0.55);
@@ -502,6 +512,7 @@ export function WaxSeal({
       if (dc.value >= 1) {
         dc.value = 0;
         bump.value = 1;
+        runOnJS(buzz)("tick");
       }
       const d = dc.value;
       if (d < 0.55) {

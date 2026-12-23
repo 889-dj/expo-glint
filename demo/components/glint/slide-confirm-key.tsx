@@ -11,6 +11,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { useHaptics } from "./use-haptics";
 
 /**
  * SlideConfirmKey — a brass key sits on a dark rail. Drag it toward the
@@ -19,7 +20,7 @@ import Animated, {
  * bow flattens, the keyhole plug rotates), the shackle springs open with a
  * snap, a shine runs across the body and the lamp goes green.
  *
- * Dependencies: react-native-reanimated, @shopify/react-native-skia
+ * Dependencies: react-native-reanimated, @shopify/react-native-skia, expo-haptics
  */
 
 export type SlideConfirmKeyProps = {
@@ -29,6 +30,8 @@ export type SlideConfirmKeyProps = {
   /** Milliseconds the open lock stays open before it re-arms. 0 keeps it open. */
   resetAfter?: number;
   style?: StyleProp<ViewStyle>;
+  /** Set to false to turn haptic feedback off. */
+  haptics?: boolean;
 };
 
 type TouchBits = { pageX?: number; clientX?: number };
@@ -63,9 +66,12 @@ export function SlideConfirmKey({
   onConfirm,
   resetAfter = 2200,
   style,
+  haptics = true,
 }: SlideConfirmKeyProps) {
   const [width, setWidth] = useState(320);
+  const buzz = useHaptics(haptics);
   const [done, setDone] = useState(false);
+  const armed = useRef(false); // past the point where letting go unlocks
   const doneRef = useRef(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const cb = useRef(onConfirm);
@@ -95,10 +101,17 @@ export function SlideConfirmKey({
     if (doneRef.current) return;
     cancelAnimation(k);
     startX.current = pageX(e) - k.value;
+    armed.current = false;
   };
   const onMove = (e: GestureResponderEvent) => {
     if (doneRef.current) return;
     k.value = Math.min(Math.max(pageX(e) - startX.current, 0), max);
+    if (!armed.current && k.value >= max * 0.9) {
+      armed.current = true;
+      buzz("tick");
+    } else if (armed.current && k.value < max * 0.85) {
+      armed.current = false;
+    }
   };
   const onEnd = () => {
     if (doneRef.current) return;
@@ -109,8 +122,10 @@ export function SlideConfirmKey({
       open.value = withDelay(560, withSpring(1, { damping: 6, stiffness: 300, mass: 0.55 }));
       shine.value = withDelay(600, withTiming(1, { duration: 750, easing: Easing.inOut(Easing.quad) }));
       lamp.value = withDelay(560, withTiming(1, { duration: 160 }));
+      timers.current.push(setTimeout(() => buzz("medium"), 140)); // key seats in the lock
       timers.current.push(
         setTimeout(() => {
+          buzz("success"); // shackle springs open
           setDone(true);
           cb.current?.();
         }, 580),

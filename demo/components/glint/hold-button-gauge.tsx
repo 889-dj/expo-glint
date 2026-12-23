@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { Canvas, Circle, Group, LinearGradient, Path, RadialGradient, RoundedRect, Skia, vec } from "@shopify/react-native-skia";
 import Animated, { runOnJS, useAnimatedStyle, useDerivedValue, useFrameCallback, useSharedValue } from "react-native-reanimated";
+import { useHaptics } from "./use-haptics";
 
 /**
  * HoldButtonGauge — press and hold to confirm. A brass-and-chrome pressure
@@ -9,7 +10,7 @@ import Animated, { runOnJS, useAnimatedStyle, useDerivedValue, useFrameCallback,
  * zone while the whole thing rattles and vents steam. At the top the glass
  * blows out and the needle snaps; let go early and it drops back with weight.
  *
- * Dependencies: react-native-reanimated, @shopify/react-native-skia
+ * Dependencies: react-native-reanimated, @shopify/react-native-skia, expo-haptics
  */
 
 export type HoldButtonGaugeProps = {
@@ -24,6 +25,8 @@ export type HoldButtonGaugeProps = {
   needleColor?: string;
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
+  /** Set to false to turn haptic feedback off. */
+  haptics?: boolean;
 };
 
 const PAD = 34;
@@ -41,10 +44,13 @@ export function HoldButtonGauge({
   needleColor = "#dc2626",
   style,
   textStyle,
+  haptics = true,
 }: HoldButtonGaugeProps) {
   const R = size / 2;
   const T = PAD + R; // dial centre in canvas coords
+  const buzz = useHaptics(haptics);
   const [done, setDone] = useState(false);
+  const thud = useSharedValue(0); // 1 while a released needle still has a knock to give
   const prog = useSharedValue(0);
   const needle = useSharedValue(0);
   const vel = useSharedValue(0);
@@ -111,6 +117,8 @@ export function HoldButtonGauge({
     // loose and underdamped when it falls, so it swings back and bounces on the pin)
     if (doneSV.value === 0) {
       const climbing = live;
+      if (climbing) thud.value = 1;
+      const before = needle.value;
       const k = climbing ? 150 : 34;
       const c = climbing ? 24 : 4.2;
       let n = needle.value;
@@ -121,12 +129,19 @@ export function HoldButtonGauge({
         v += (k * (p - n) - c * v) * h;
         n += v * h;
         if (n < 0) {
+          // the dropped needle hits the pin
+          if (thud.value === 1 && !climbing && v < -0.8) {
+            thud.value = 0;
+            runOnJS(buzz)("light");
+          }
           n = 0;
           v = -v * 0.38;
         }
       }
       needle.value = n;
       vel.value = v;
+      // into the red zone
+      if (climbing && before < 0.75 && n >= 0.75) runOnJS(buzz)("tick");
     }
     const hi = Math.max(0, (needle.value - 0.72) / 0.28);
     jit.value = doneSV.value === 1 ? (Math.random() - 0.5) * 0.004 : (Math.random() - 0.5) * 0.034 * hi * (live ? 1 : 0.3);
@@ -146,6 +161,8 @@ export function HoldButtonGauge({
     let burst = false;
     if (fin) {
       burst = true;
+      thud.value = 0; // the automatic reset stays quiet
+      runOnJS(buzz)("heavy");
       doneSV.value = 1;
       flash.value = 1;
       ring.value = 0;

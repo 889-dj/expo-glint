@@ -21,6 +21,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { useHaptics } from "./use-haptics";
 
 /**
  * Balloon — hold to inflate a glossy balloon on a curved string. It grows with
@@ -30,7 +31,7 @@ import Animated, {
  * limit and it POPS: rubber shreds, a shock ring and confetti, then a fresh
  * balloon appears after a moment.
  *
- * Dependencies: react-native-reanimated, @shopify/react-native-skia
+ * Dependencies: react-native-reanimated, @shopify/react-native-skia, expo-haptics
  */
 
 export type BalloonProps = {
@@ -50,6 +51,8 @@ export type BalloonProps = {
   confetti?: boolean;
   /** Small caption shown until you first inflate. Pass null to hide. */
   hint?: ReactNode;
+  /** Haptic feedback when the balloon pops. */
+  haptics?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -143,8 +146,10 @@ export function Balloon({
   resetDelay = 1600,
   confetti = true,
   hint = "Hold to inflate",
+  haptics = true,
   style,
 }: BalloonProps) {
+  const buzz = useHaptics(haptics);
   const lo = Math.max(16, Math.min(minSize, maxSize - 20));
   const hi = Math.max(maxSize, lo + 20);
   const Ls = Math.round(hi * 0.66);
@@ -418,6 +423,7 @@ export function Balloon({
     cancelAnimation(holdAmt);
     holdAmt.value = 0;
     popT.value = clock.value;
+    buzz("heavy");
     // the string whips and goes limp
     swing.value = withSequence(withTiming(0.5 * (q.th >= 0 ? -1 : 1), { duration: 70 }), withSpring(0, { damping: 6, stiffness: 70, mass: 0.7 }));
     floatAmt.value = withTiming(0, { duration: 500 });

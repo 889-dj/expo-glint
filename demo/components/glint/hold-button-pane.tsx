@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, View, type GestureResponderEvent, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { Canvas, Circle, Group, LinearGradient, Path, RadialGradient, RoundedRect, Skia, vec } from "@shopify/react-native-skia";
 import Animated, { Easing, runOnJS, useAnimatedStyle, useDerivedValue, useFrameCallback, useSharedValue, withTiming } from "react-native-reanimated";
+import { useHaptics } from "./use-haptics";
 
 /**
  * HoldButtonPane — an emergency glass pane, fire-alarm style. Press and hold
@@ -10,7 +11,7 @@ import Animated, { Easing, runOnJS, useAnimatedStyle, useDerivedValue, useFrameC
  * the pane shatters into shards that fall away, revealing the button behind.
  * Let go early and the cracks fade out.
  *
- * Dependencies: react-native-reanimated, @shopify/react-native-skia
+ * Dependencies: react-native-reanimated, @shopify/react-native-skia, expo-haptics
  */
 
 export type HoldButtonPaneProps = {
@@ -25,6 +26,8 @@ export type HoldButtonPaneProps = {
   frameColor?: string;
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
+  /** Set to false to turn haptic feedback off. */
+  haptics?: boolean;
 };
 
 const COLS = 7;
@@ -55,6 +58,7 @@ export function HoldButtonPane({
   frameColor = "#d4202a",
   style,
   textStyle,
+  haptics = true,
 }: HoldButtonPaneProps) {
   const W = width;
   const H = height;
@@ -62,6 +66,7 @@ export function HoldButtonPane({
   const wy = 50;
   const ww = W - 32;
   const wh = H - 66;
+  const buzz = useHaptics(haptics);
   const [done, setDone] = useState(false);
 
   const prog = useSharedValue(0);
@@ -265,6 +270,11 @@ export function HoldButtonPane({
         }
       }
     }
+    // haptics: the glass gives twice before it goes
+    if (live && !fin) {
+      if (prog.value < 0.35 && p >= 0.35) runOnJS(buzz)("tick");
+      if (prog.value < 0.7 && p >= 0.7) runOnJS(buzz)("light");
+    }
     prog.value = p;
 
     // the pane trembles just before it goes
@@ -277,6 +287,7 @@ export function HoldButtonPane({
 
     if (fin) {
       doneSV.value = 1;
+      runOnJS(buzz)("heavy"); // shatter
       flash.value = 1;
       shardsOn.value = 1;
       shT.value = 0;

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, View, type GestureResponderEvent, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import { Canvas, Circle, Group, LinearGradient, Path, RadialGradient, RoundedRect, Skia, vec } from "@shopify/react-native-skia";
 import Animated, { runOnJS, useAnimatedStyle, useDerivedValue, useFrameCallback, useSharedValue } from "react-native-reanimated";
+import { useHaptics } from "./use-haptics";
 
 /**
  * HoldButtonFuse — press and hold to confirm. The button's border is a fuse:
@@ -9,7 +10,7 @@ import Animated, { runOnJS, useAnimatedStyle, useDerivedValue, useFrameCallback,
  * charred cord behind it. Let go and it is snuffed out in a wisp of smoke and
  * the cord un-burns; make it all the way round and the button pops.
  *
- * Dependencies: react-native-reanimated, @shopify/react-native-skia
+ * Dependencies: react-native-reanimated, @shopify/react-native-skia, expo-haptics
  */
 
 export type HoldButtonFuseProps = {
@@ -24,6 +25,8 @@ export type HoldButtonFuseProps = {
   cordColor?: string;
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
+  /** Set to false to turn haptic feedback off. */
+  haptics?: boolean;
 };
 
 const PAD = 26;
@@ -41,6 +44,7 @@ export function HoldButtonFuse({
   cordColor = "#cfa96a",
   style,
   textStyle,
+  haptics = true,
 }: HoldButtonFuseProps) {
   const W = width;
   const H = height;
@@ -64,6 +68,7 @@ export function HoldButtonFuse({
   const cH = cG + qa;
   const P = cH + L1;
 
+  const buzz = useHaptics(haptics);
   const [done, setDone] = useState(false);
   const prog = useSharedValue(0);
   const hold = useSharedValue(0);
@@ -162,6 +167,9 @@ export function HoldButtonFuse({
       }
     }
     if (prevHold.value === 1 && hold.value === 0 && doneSV.value === 0 && p > 0.01) snuff.value = 0.8;
+    // haptics: halfway round, and the flame being snuffed out
+    if (hold.value === 1 && prog.value < 0.5 && p >= 0.5) runOnJS(buzz)("tick");
+    if (prevHold.value === 1 && hold.value === 0 && doneSV.value === 0 && p > 0.15) runOnJS(buzz)("light");
     prevHold.value = hold.value;
     prog.value = p;
     if (flash.value > 0) flash.value = Math.max(0, flash.value - dt * 2.6);
@@ -178,6 +186,7 @@ export function HoldButtonFuse({
     let burst = false;
     if (fin) {
       burst = true;
+      runOnJS(buzz)("heavy");
       doneSV.value = 1;
       flash.value = 1;
       ring.value = 0;

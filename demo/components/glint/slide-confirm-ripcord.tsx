@@ -12,6 +12,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { useHaptics } from "./use-haptics";
 
 /**
  * SlideConfirmRipcord — a housing with a coiled spool and a braided cord that
@@ -21,7 +22,7 @@ import Animated, {
  * with overshoot, the grip swings, the housing pops, flashes and its lamp
  * goes green. Let go early and the cord winds back in smoothly.
  *
- * Dependencies: react-native-reanimated, @shopify/react-native-skia
+ * Dependencies: react-native-reanimated, @shopify/react-native-skia, expo-haptics
  */
 
 export type SlideConfirmRipcordProps = {
@@ -31,6 +32,8 @@ export type SlideConfirmRipcordProps = {
   /** Fraction (0..1) of the pull at which the cord snaps free. */
   threshold?: number;
   style?: StyleProp<ViewStyle>;
+  /** Set to false to turn haptic feedback off. */
+  haptics?: boolean;
 };
 
 type TouchBits = { pageX?: number; clientX?: number };
@@ -94,9 +97,12 @@ export function SlideConfirmRipcord({
   onConfirm,
   threshold = 0.85,
   style,
+  haptics = true,
 }: SlideConfirmRipcordProps) {
   const [width, setWidth] = useState(320);
+  const buzz = useHaptics(haptics);
   const [done, setDone] = useState(false);
+  const taut = useRef(false); // cord has gone into high tension this pull
   const doneRef = useRef(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const cb = useRef(onConfirm);
@@ -122,6 +128,7 @@ export function SlideConfirmRipcord({
 
   const snap = () => {
     doneRef.current = true;
+    buzz("heavy"); // cord snaps free
     setDone(true);
     cb.current?.();
     x.value = withSpring(0, { damping: 5.5, stiffness: 240, mass: 0.7 });
@@ -145,12 +152,17 @@ export function SlideConfirmRipcord({
     cancelAnimation(x);
     const u0 = Math.max(x.value, 0) / maxPx;
     startX.current = pageX(e) - u0 * maxPx;
+    taut.current = false;
   };
   const onMove = (e: GestureResponderEvent) => {
     if (doneRef.current) return;
     const u = Math.min(Math.max((pageX(e) - startX.current) / maxPx, 0), 1);
     x.value = (maxPx * (u - 0.2 * u * u)) / 0.8; // rubber-cord resistance
     if (u >= threshold) snap();
+    else if (!taut.current && u >= threshold * 0.7) {
+      taut.current = true;
+      buzz("tick");
+    }
   };
   const onEnd = () => {
     if (doneRef.current) return;

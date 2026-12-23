@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { useHaptics } from "./use-haptics";
 
 /**
  * HoldButton — press and hold to confirm. A fill sweeps across while you
  * hold; let go early and it drains back. Good for destructive actions.
  *
- * Dependencies: react-native-reanimated
+ * Dependencies: react-native-reanimated, expo-haptics
  */
 
 export type HoldButtonProps = {
@@ -18,6 +19,8 @@ export type HoldButtonProps = {
   fillColor?: string;
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
+  /** Set to false to turn haptic feedback off. */
+  haptics?: boolean;
 };
 
 export function HoldButton({
@@ -28,8 +31,11 @@ export function HoldButton({
   fillColor = "rgba(255,255,255,0.22)",
   style,
   textStyle,
+  haptics = true,
 }: HoldButtonProps) {
+  const buzz = useHaptics(haptics);
   const p = useSharedValue(0);
+  const half = useRef<ReturnType<typeof setTimeout> | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reset = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [done, setDone] = useState(false);
@@ -37,6 +43,7 @@ export function HoldButton({
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);
+      if (half.current) clearTimeout(half.current);
       if (reset.current) clearTimeout(reset.current);
     },
     [],
@@ -45,7 +52,9 @@ export function HoldButton({
   const start = () => {
     if (done) return;
     p.value = withTiming(1, { duration: holdMs, easing: Easing.linear });
+    half.current = setTimeout(() => buzz("tick"), holdMs / 2);
     timer.current = setTimeout(() => {
+      buzz("success");
       setDone(true);
       onConfirm?.();
       reset.current = setTimeout(() => {
@@ -58,6 +67,7 @@ export function HoldButton({
   const stop = () => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
+    if (half.current) clearTimeout(half.current);
     if (!done) {
       cancelAnimation(p);
       p.value = withTiming(0, { duration: 280, easing: Easing.out(Easing.cubic) });

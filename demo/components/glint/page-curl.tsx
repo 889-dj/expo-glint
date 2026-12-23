@@ -19,6 +19,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
+import { useHaptics } from "./use-haptics";
 
 /**
  * PageCurl — a book page turn. Drag (or swipe) the page leftwards and it curls
@@ -29,7 +30,7 @@ import Animated, {
  *
  * Pure geometry + Skia gradients, no image shaders, runs on web too.
  *
- * Dependencies: react-native-reanimated, @shopify/react-native-skia
+ * Dependencies: react-native-reanimated, @shopify/react-native-skia, expo-haptics
  */
 
 export type PageCurlPage = { title?: string; body?: string; color?: string };
@@ -50,6 +51,8 @@ export type PageCurlProps = {
   /** Background of custom (ReactNode) pages. */
   paperColor?: string;
   onPage?: (index: number) => void;
+  /** Haptic feedback when a page has turned over. */
+  haptics?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -445,8 +448,10 @@ export function PageCurl({
   backColor = "#eee8d8",
   paperColor = "#f7f1e3",
   onPage,
+  haptics = true,
   style,
 }: PageCurlProps) {
+  const buzz = useHaptics(haptics);
   const pages = pagesProp && pagesProp.length > 0 ? pagesProp : DEFAULT_PAGES;
   const n = pages.length;
   const W = width;
@@ -539,6 +544,7 @@ export function PageCurl({
     Ps[i].value = withTiming(0, { duration: dur * 0.75, easing: Easing.out(Easing.cubic) });
     later(() => {
       d.busy = false;
+      buzz("light");
       indexRef.current = i + 1;
       setIndex(i + 1);
       onPage?.(i + 1);
@@ -560,6 +566,7 @@ export function PageCurl({
     if (i + 1 < n) Ls[i + 1].value = withTiming(0, { duration: 260 });
     later(() => {
       d.busy = false;
+      buzz("light");
     }, dur + 30);
   };
 
