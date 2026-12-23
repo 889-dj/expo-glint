@@ -386,8 +386,10 @@
 
     if (tab === "preview" && c.noWeb) {
       html += '<div class="note"><b>Native only.</b> ' + (c.id === "flow-gallery"
-        ? "This one uses a Skia feature the browser build doesn't have (runtime shaders over images)."
-        : "This one draws text with Skia and a system font, and browsers don't provide system fonts to Skia.") +
+        ? "This one uses a Skia feature the browser build doesn't have (runtime shaders as image filters)."
+        : c.id === "camera-island"
+          ? "This one needs the phone's camera and motion sensor."
+          : "This one draws text with Skia and a system font, and browsers don't provide system fonts to Skia.") +
         ' Open <b>Try in Snack</b> to run it on an iOS or Android simulator, or scan the QR code with Expo Go.</div>' +
         '<div class="empty"><button class="btn" data-tab="snack">Open in Snack →</button></div>';
     } else if (tab === "preview") {

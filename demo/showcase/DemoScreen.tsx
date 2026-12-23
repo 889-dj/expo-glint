@@ -6,7 +6,7 @@ import type { Demo } from "./demos";
 import { alpha, categories, colors } from "./theme";
 
 /** Demos the browser build can't run (see docs). They show a note instead of crashing. */
-export const NATIVE_ONLY = ["flow-gallery", "gradient-text", "shiny-text", "chromatic-image", "pixel-transition", "liquid-glass", "glass-reveal", "camera-island", "crumple-delete", "ink-reveal"];
+export const NATIVE_ONLY = ["flow-gallery", "gradient-text", "shiny-text", "camera-island", "crumple-delete", "ink-reveal"];
 
 export function NativeOnlyNote() {
   return (
