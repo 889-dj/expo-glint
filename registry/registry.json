@@ -933,13 +933,11 @@
     "domino-chain": {
       "description": "Skia 2.5D domino row step indicator with pivot-based toppling, contact constraints and reverse stand-up.",
       "files": [
-        "demo/components/glint/domino-chain.tsx",
-        "demo/components/glint/use-haptics.ts"
+        "demo/components/glint/domino-chain.tsx"
       ],
       "dependencies": [
         "react-native-reanimated",
-        "@shopify/react-native-skia",
-        "expo-haptics"
+        "@shopify/react-native-skia"
       ]
     },
     "match-strike": {
