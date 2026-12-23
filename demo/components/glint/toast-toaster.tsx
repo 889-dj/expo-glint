@@ -566,7 +566,7 @@ export function ToastToaster({
             </RoundedRect>
             {/* shadow where the toast goes into the slot */}
             {Array.from({ length: slots }).map((_, i) => (
-              <RoundedRect key={i} x={slotCx(i) - slotW / 2 + 5} y={sy} width={slotW - 10} height={5}>
+              <RoundedRect r={0} key={i} x={slotCx(i) - slotW / 2 + 5} y={sy} width={slotW - 10} height={5}>
                 <LinearGradient start={vec(0, sy)} end={vec(0, sy + 5)} colors={["rgba(0,0,0,0.55)", "rgba(0,0,0,0)"]} />
               </RoundedRect>
             ))}
@@ -601,10 +601,10 @@ export function ToastToaster({
                 .build()}
               color="rgba(255,255,255,0.22)"
             />
-            <RoundedRect x={bodyX} y={frontTop + BH * 0.5} width={bodyW} height={9}>
+            <RoundedRect r={0} x={bodyX} y={frontTop + BH * 0.5} width={bodyW} height={9}>
               <LinearGradient start={vec(0, frontTop + BH * 0.5)} end={vec(0, frontTop + BH * 0.5 + 9)} colors={["rgba(30,40,50,0)", "rgba(30,40,50,0.22)", "rgba(30,40,50,0)"]} />
             </RoundedRect>
-            <RoundedRect x={bodyX} y={frontTop} width={bodyW} height={BH}>
+            <RoundedRect r={0} x={bodyX} y={frontTop} width={bodyW} height={BH}>
               <LinearGradient start={vec(0, frontTop)} end={vec(0, bodyBottom)} colors={["rgba(255,255,255,0.0)", "rgba(0,0,0,0.0)", "rgba(10,14,20,0.4)"]} positions={[0, 0.55, 1]} />
             </RoundedRect>
             {/* edges */}

@@ -213,13 +213,13 @@ const Board = memo(function Board({ w, h }: { w: number; h: number }) {
 
         {/* inner shadow cast by the frame */}
         <Group>
-          <RoundedRect x={FRAME} y={FRAME} width={w - FRAME * 2} height={16}>
+          <RoundedRect r={0} x={FRAME} y={FRAME} width={w - FRAME * 2} height={16}>
             <LinearGradient start={vec(0, FRAME)} end={vec(0, FRAME + 16)} colors={["rgba(30,12,0,0.45)", "rgba(30,12,0,0)"]} />
           </RoundedRect>
-          <RoundedRect x={FRAME} y={FRAME} width={14} height={h - FRAME * 2}>
+          <RoundedRect r={0} x={FRAME} y={FRAME} width={14} height={h - FRAME * 2}>
             <LinearGradient start={vec(FRAME, 0)} end={vec(FRAME + 14, 0)} colors={["rgba(30,12,0,0.35)", "rgba(30,12,0,0)"]} />
           </RoundedRect>
-          <RoundedRect x={FRAME} y={h - FRAME - 8} width={w - FRAME * 2} height={8}>
+          <RoundedRect r={0} x={FRAME} y={h - FRAME - 8} width={w - FRAME * 2} height={8}>
             <LinearGradient start={vec(0, h - FRAME - 8)} end={vec(0, h - FRAME)} colors={["rgba(30,12,0,0)", "rgba(255,230,180,0.18)"]} />
           </RoundedRect>
         </Group>
