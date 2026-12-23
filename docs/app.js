@@ -147,7 +147,7 @@
       '<p class="lead">Copy, paste, tweak. ' + comps.length + " Skia and Reanimated components with real physics, built to be read, owned and changed.</p>" +
       '<div class="installbox"><code><span class="p">$</span>' + esc(addCmd("aurora-background")) + '</code><button class="copy" data-copy="' + esc(addCmd("aurora-background")) + '">Copy</button></div>' +
       '<div class="cta"><a class="btn primary" href="#/docs/installation">Get started →</a><a class="btn" href="#/components">Browse components</a></div>' +
-      '<div class="stats"><div><b>' + comps.length + "</b>components</div><div><b>" + customCount + "</b>with live controls</div><div><b>MIT</b>licensed, copy freely</div></div>" +
+      '<div class="stats"><div><b>' + comps.length + "</b>components</div><div><b>" + customCount + "</b>with live controls</div><div><b>MIT</b>licensed</div></div>" +
       "</div></section>" +
       '<section class="sec"><div class="sec-head"><h2>Press something. It is real.</h2><p>These are the actual components, running in your browser. Open any of them to change its props live.</p></div><div class="wall">' + tiles + "</div></section>" +
       '<section class="sec"><div class="sec-head"><h2>Made to be owned</h2><p>No package to wrap or fight. A component is a file in your project.</p></div><div class="figs">' +
