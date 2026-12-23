@@ -1003,6 +1003,126 @@
         "react-native-reanimated",
         "@shopify/react-native-skia"
       ]
+    },
+    "paper-shredder": {
+      "description": "Drag or tap a card into the slot: the cutter rollers turn and it drops out below in curling strips. A fresh card slides into place afterwards.",
+      "files": [
+        "demo/components/glint/paper-shredder.tsx",
+        "demo/components/glint/use-haptics.ts"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia",
+        "expo-haptics"
+      ]
+    },
+    "pin-keypad": {
+      "description": "Keys sink as you press them and the dots fill. The right code springs the padlock open; a wrong one shakes it.",
+      "files": [
+        "demo/components/glint/pin-keypad.tsx",
+        "demo/components/glint/use-haptics.ts"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia",
+        "expo-haptics"
+      ]
+    },
+    "envelope-open": {
+      "description": "A sealed paper envelope: tap it and the flap lifts in perspective while the letter slides out. Tap again to put it away.",
+      "files": [
+        "demo/components/glint/envelope-open.tsx",
+        "demo/components/glint/use-haptics.ts"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia",
+        "expo-haptics"
+      ]
+    },
+    "punch-card": {
+      "description": "A paper loyalty card: each tap drives a steel punch through the next slot and the chad drops away. A full card throws confetti and gets a reward stamp.",
+      "files": [
+        "demo/components/glint/punch-card.tsx",
+        "demo/components/glint/use-haptics.ts"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia",
+        "expo-haptics"
+      ]
+    },
+    "piggy-bank": {
+      "description": "A glass piggy bank: tap to flip a coin into the slot and watch it land on the pile inside. The pig wobbles and the running total climbs toward your goal.",
+      "files": [
+        "demo/components/glint/piggy-bank.tsx",
+        "demo/components/glint/use-haptics.ts"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia",
+        "expo-haptics"
+      ]
+    },
+    "tear-off-calendar": {
+      "description": "A day-a-page desk pad. Drag the top page down to rip it off along the perforation; it flutters away and reveals the next date.",
+      "files": [
+        "demo/components/glint/tear-off-calendar.tsx",
+        "demo/components/glint/use-haptics.ts"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia",
+        "expo-haptics"
+      ]
+    },
+    "measuring-tape": {
+      "description": "Drag the hook to pull the tape out of its case and set a value, ticking past each step. Press the button on the case and it snaps back with a clack.",
+      "files": [
+        "demo/components/glint/measuring-tape.tsx",
+        "demo/components/glint/use-haptics.ts"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia",
+        "expo-haptics"
+      ]
+    },
+    "radio-tuner": {
+      "description": "Turn the knurled knob and a red needle slides along a lit station scale, then pulls into the nearest station. The dial lamp brightens as you come on frequency.",
+      "files": [
+        "demo/components/glint/radio-tuner.tsx",
+        "demo/components/glint/use-haptics.ts"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia",
+        "expo-haptics"
+      ]
+    },
+    "balance-scale": {
+      "description": "A brass two-pan balance. Drag weights onto either pan and the beam tips with a slow damped swing while the pans hang level.",
+      "files": [
+        "demo/components/glint/balance-scale.tsx",
+        "demo/components/glint/use-haptics.ts"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia",
+        "expo-haptics"
+      ]
+    },
+    "ticket-dispenser": {
+      "description": "A red take-a-number dispenser. Pull the paper tab until it tears off with your number and the next one peeks out.",
+      "files": [
+        "demo/components/glint/ticket-dispenser.tsx",
+        "demo/components/glint/use-haptics.ts"
+      ],
+      "dependencies": [
+        "react-native-reanimated",
+        "@shopify/react-native-skia",
+        "expo-haptics"
+      ]
     }
   }
 }

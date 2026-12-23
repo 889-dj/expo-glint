@@ -657,4 +657,44 @@ import { NumberTicker } from "./glint/number-ticker";`,
     imports: "import { VenetianBlinds } from './glint/venetian-blinds';",
     body: "<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#09090b' }}>\n  <VenetianBlinds slats={14} color=\"#efe8da\" />\n</View>",
   },
+  "paper-shredder": {
+    imports: "import { PaperShredder } from './glint/paper-shredder';",
+    body: "<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#09090b' }}>\n  <PaperShredder onShredded={(count) => {}} />\n</View>",
+  },
+  "pin-keypad": {
+    imports: "import { PinKeypad } from './glint/pin-keypad';",
+    body: "<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#09090b' }}>\n  <PinKeypad code=\"1234\" onUnlock={() => {}} />\n</View>",
+  },
+  "envelope-open": {
+    imports: "import { EnvelopeOpen } from './glint/envelope-open';",
+    body: "<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#09090b' }}>\n  <EnvelopeOpen title=\"Hello\" message=\"See you soon.\" onOpen={() => {}} />\n</View>",
+  },
+  "punch-card": {
+    imports: "import { PunchCard } from './glint/punch-card';",
+    body: "<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#09090b' }}>\n  <PunchCard slots={8} onPunch={() => {}} onComplete={() => {}} />\n</View>",
+  },
+  "piggy-bank": {
+    imports: "import { PiggyBank } from './glint/piggy-bank';",
+    body: "<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#09090b' }}>\n  <PiggyBank coinValue={1} goal={25} onDeposit={(total) => {}} />\n</View>",
+  },
+  "tear-off-calendar": {
+    imports: "import { TearOffCalendar } from './glint/tear-off-calendar';",
+    body: "<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#09090b' }}>\n  <TearOffCalendar onTear={(date) => {}} />\n</View>",
+  },
+  "measuring-tape": {
+    imports: "import { MeasuringTape } from './glint/measuring-tape';",
+    body: "<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#09090b' }}>\n  <MeasuringTape min={0} max={200} unit=\"cm\" onChange={(value) => {}} />\n</View>",
+  },
+  "radio-tuner": {
+    imports: "import { RadioTuner } from './glint/radio-tuner';",
+    body: "<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#09090b' }}>\n  <RadioTuner stations={[\"Jazz\", \"News\", \"Rock\"]} onChange={(index, station) => {}} />\n</View>",
+  },
+  "balance-scale": {
+    imports: "import { BalanceScale } from './glint/balance-scale';",
+    body: "<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#09090b' }}>\n  <BalanceScale onChange={(left, right) => {}} />\n</View>",
+  },
+  "ticket-dispenser": {
+    imports: "import { TicketDispenser } from './glint/ticket-dispenser';",
+    body: "<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#09090b' }}>\n  <TicketDispenser start={42} onTake={(n) => {}} />\n</View>",
+  },
 };
