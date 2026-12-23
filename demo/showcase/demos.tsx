@@ -1690,7 +1690,7 @@ export const DEMOS: Demo[] = [
   {
     id: "paper-shredder",
     name: "Paper Shredder",
-    category: "Test",
+    category: "Touch",
     accent: "#ef4444",
     blurb: "Drag or tap a card into the slot: the cutter rollers turn and it drops out below in curling strips. A fresh card slides into place afterwards.",
     props: ["onShredded","onFeed","title","cardColor","accentColor","bodyColor","feedDuration","haptics","style"],
@@ -1701,7 +1701,7 @@ export const DEMOS: Demo[] = [
   {
     id: "pin-keypad",
     name: "PIN Keypad",
-    category: "Test",
+    category: "Buttons",
     accent: "#d4a23c",
     blurb: "Keys sink as you press them and the dots fill. The right code springs the padlock open; a wrong one shakes it.",
     props: ["code","onUnlock","onFail","relockDelay","lockColor","keyColor","labelColor","plateColor","successColor","errorColor","haptics","style"],
@@ -1712,7 +1712,7 @@ export const DEMOS: Demo[] = [
   {
     id: "envelope-open",
     name: "Envelope Open",
-    category: "Test",
+    category: "Cards",
     accent: "#d9b98c",
     blurb: "A sealed paper envelope: tap it and the flap lifts in perspective while the letter slides out. Tap again to put it away.",
     props: ["children","title","message","open","defaultOpen","onOpen","onClose","width","color","liningColor","letterColor","sealColor","haptics","style"],
@@ -1723,7 +1723,7 @@ export const DEMOS: Demo[] = [
   {
     id: "punch-card",
     name: "Punch Card",
-    category: "Test",
+    category: "Cards",
     accent: "#d9480f",
     blurb: "A paper loyalty card: each tap drives a steel punch through the next slot and the chad drops away. A full card throws confetti and gets a reward stamp.",
     props: ["slots","punched","defaultPunched","onPunch","onComplete","onReset","title","subtitle","reward","width","color","inkColor","accentColor","haptics","style"],
@@ -1734,7 +1734,7 @@ export const DEMOS: Demo[] = [
   {
     id: "piggy-bank",
     name: "Piggy Bank",
-    category: "Test",
+    category: "Touch",
     accent: "#f472b6",
     blurb: "A glass piggy bank: tap to flip a coin into the slot and watch it land on the pile inside. The pig wobbles and the running total climbs toward your goal.",
     props: ["onDeposit","coinValue","goal","currency","color","coinColor","haptics","style"],
@@ -1745,7 +1745,7 @@ export const DEMOS: Demo[] = [
   {
     id: "tear-off-calendar",
     name: "Tear-off Calendar",
-    category: "Test",
+    category: "Cards",
     accent: "#d9382f",
     blurb: "A day-a-page desk pad. Drag the top page down to rip it off along the perforation; it flutters away and reveals the next date.",
     props: ["startDate","onTear","width","color","paperColor","inkColor","threshold","haptics","style"],
@@ -1756,7 +1756,7 @@ export const DEMOS: Demo[] = [
   {
     id: "measuring-tape",
     name: "Measuring Tape",
-    category: "Test",
+    category: "Touch",
     accent: "#f2b308",
     blurb: "Drag the hook to pull the tape out of its case and set a value, ticking past each step. Press the button on the case and it snaps back with a clack.",
     props: ["min","max","step","unit","value","defaultValue","onChange","color","tapeColor","accentColor","haptics","style"],
@@ -1767,7 +1767,7 @@ export const DEMOS: Demo[] = [
   {
     id: "radio-tuner",
     name: "Radio Tuner",
-    category: "Test",
+    category: "Buttons",
     accent: "#ffcf7a",
     blurb: "Turn the knurled knob and a red needle slides along a lit station scale, then pulls into the nearest station. The dial lamp brightens as you come on frequency.",
     props: ["stations","value","defaultValue","onChange","color","glowColor","needleColor","haptics","style"],
@@ -1778,7 +1778,7 @@ export const DEMOS: Demo[] = [
   {
     id: "balance-scale",
     name: "Balance Scale",
-    category: "Test",
+    category: "Touch",
     accent: "#c99a45",
     blurb: "A brass two-pan balance. Drag weights onto either pan and the beam tips with a slow damped swing while the pans hang level.",
     props: ["onChange","brassColor","woodColor","balancedColor","haptics","style"],
@@ -1789,7 +1789,7 @@ export const DEMOS: Demo[] = [
   {
     id: "ticket-dispenser",
     name: "Ticket Dispenser",
-    category: "Test",
+    category: "Touch",
     accent: "#d3222a",
     blurb: "A red take-a-number dispenser. Pull the paper tab until it tears off with your number and the next one peeks out.",
     props: ["start","onTake","color","paperColor","inkColor","haptics","style"],
